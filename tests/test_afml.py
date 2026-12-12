@@ -1,0 +1,125 @@
+"""Unit tests for the reference implementations, on synthetic data with known answers."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from afml import bars, cv, filters, fracdiff, labeling, weights
+
+
+def test_dollar_bars_conserve_flow(trades):
+    b = bars.dollar_bars(trades, 50_000)
+    assert b["dollar"].sum() == pytest.approx(trades["dollar"].sum())
+    assert b["n_ticks"].sum() == len(trades)
+    assert (b["high"] >= b[["open", "close"]].max(axis=1)).all()
+    assert b.index.is_monotonic_increasing
+
+
+def test_tick_bars_are_exact(trades):
+    b = bars.tick_bars(trades, 100)
+    assert (b["n_ticks"].iloc[:-1] == 100).all()
+
+
+def test_tick_rule_carries_sign():
+    assert list(bars.tick_rule([1, 2, 2, 1, 1, 3])) == [1, 1, 1, -1, -1, 1]
+
+
+@pytest.mark.parametrize("kind", ["imbalance", "run"])
+@pytest.mark.parametrize("weight", ["tick", "dollar"])
+def test_information_bars_partition_ticks(trades, kind, weight):
+    b = bars.information_bars(trades, kind=kind, weight=weight, expected_ticks=200)
+    assert b["n_ticks"].sum() == len(trades)
+    assert 10 < len(b) < len(trades) / 10
+
+
+def test_cusum_fires_on_a_jump():
+    idx = pd.date_range("2024", periods=100, freq="1min")
+    close = pd.Series(100.0, index=idx)
+    close.iloc[50:] = 110.0
+    assert list(filters.cusum_filter(close, 0.05)) == [idx[50]]
+
+
+def test_triple_barrier_hits_the_right_barrier():
+    idx = pd.date_range("2024", periods=10, freq="1min")
+    close = pd.Series([100, 101, 102, 103, 99, 98, 97, 96, 95, 94.0], index=idx)
+    ev = idx[[0, 3]]
+    t1 = labeling.vertical_barrier(ev, close, n_bars=5)
+    tgt = pd.Series(0.025, index=idx)
+    out = labeling.triple_barrier(close, ev, tgt, t1)
+    assert out.loc[idx[0], "barrier"] == "pt" and out.loc[idx[0], "t1"] == idx[3]
+    assert out.loc[idx[3], "barrier"] == "sl" and out.loc[idx[3], "label"] == -1
+    meta = labeling.triple_barrier(close, ev, tgt, t1, side=pd.Series(-1, index=ev))
+    assert list(meta["label"]) == [0, 1]
+
+
+def test_vertical_barrier_drops_unknowable_events(close):
+    t1 = labeling.vertical_barrier(close.index[-3:], close, n_bars=10)
+    assert t1.isna().all()
+
+
+def test_uniqueness_of_disjoint_and_identical_labels(close):
+    idx = close.index
+    disjoint = pd.Series([idx[9], idx[19]], index=[idx[0], idx[10]])
+    assert weights.average_uniqueness(idx, disjoint).tolist() == [1.0, 1.0]
+    same = pd.Series([idx[9], idx[9]], index=[idx[0], idx[0]])
+    assert weights.average_uniqueness(idx, same).tolist() == [0.5, 0.5]
+
+
+def test_sequential_bootstrap_beats_standard(close):
+    rng = np.random.default_rng(0)
+    idx = close.index
+    starts = np.sort(rng.choice(len(idx) - 50, 60, replace=False))
+    t1 = pd.Series(idx[starts + rng.integers(5, 50, 60)], index=idx[starts])
+    ind = weights.indicator_matrix(idx, t1)
+    seq = np.mean([weights.mean_uniqueness_of_sample(
+        ind, weights.sequential_bootstrap(ind, rng=rng)) for _ in range(20)])
+    std = np.mean([weights.mean_uniqueness_of_sample(ind, rng.integers(0, 60, 60))
+                   for _ in range(20)])
+    assert seq > std
+
+
+def test_ffd_weights_match_binomial_series():
+    w = fracdiff.ffd_weights(0.5, threshold=1e-3)[::-1]
+    assert w[:3] == pytest.approx([1, -0.5, -0.125])
+    assert fracdiff.ffd_weights(1.0, 1e-5)[::-1].tolist() == [1.0, -1.0]
+
+
+def test_ffd_with_d1_is_first_difference(close):
+    pd.testing.assert_series_equal(fracdiff.frac_diff_ffd(close, 1.0, 1e-5),
+                                   close.diff().dropna(), check_freq=False)
+
+
+def test_purged_kfold_never_trains_on_overlapping_labels(close):
+    idx = close.index
+    t1 = pd.Series(idx[np.arange(0, 2900, 10) + 30], index=idx[np.arange(0, 2900, 10)])
+    for train, test in cv.PurgedKFold(5, t1, embargo_pct=0.01).split(t1):
+        lo, hi = t1.index[test].min(), t1.iloc[test].max()
+        tr = t1.iloc[train]
+        assert not ((tr.index <= hi) & (tr.to_numpy() >= lo)).any()
+        assert len(set(train) & set(test)) == 0
+
+
+def test_bars_never_split_a_millisecond(trades):
+    t = trades.index.to_numpy().copy()
+    t[1::3] = t[0::3][: len(t[1::3])]  # every third pair shares a timestamp
+    tied = trades.set_axis(pd.DatetimeIndex(t, name="time"))
+    for b in (bars.tick_bars(tied, 7), bars.dollar_bars(tied, 30_000),
+              bars.information_bars(tied, "run", expected_ticks=50)):
+        assert b.index.is_unique
+        assert b["n_ticks"].sum() == len(tied)
+
+
+def test_check_reports_match_mismatch_and_skip(trades, capsys):
+    from afml.lab import check
+
+    def todo(*a):
+        raise NotImplementedError
+
+    def wrong(t, n):
+        return bars.tick_bars(t, n + 1)
+
+    check(bars.tick_bars, bars.tick_bars, trades, 100)
+    check(wrong, bars.tick_bars, trades, 100)
+    check(todo, bars.tick_bars, trades, 100)
+    out = capsys.readouterr().out
+    assert "✅" in out and "❌" in out and "⏭️" in out

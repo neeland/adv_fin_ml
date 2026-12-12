@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "afml"
+version = "0.1.0"
+description = "Advances in Financial Machine Learning (López de Prado), learned in code: one notebook per chapter on real, dirty tick data"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pyarrow>=16",
+    "scipy>=1.13",
+    "statsmodels>=0.14",
+    "scikit-learn>=1.5",
+    "matplotlib>=3.8",
+    "huggingface_hub>=0.25",
+]
+
+[dependency-groups]
+dev = [
+    "jupyterlab>=4",
+    "ipykernel",
+    "jupytext>=1.16",
+    "nbclient>=0.10",
+    "nbformat>=5.10",
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["notebooks: executes every notebook in smoke mode (downloads ~45 MB once)"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["notebooks/*.ipynb"]  # lint the paired .py instead
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*.py" = ["E402", "E501", "E702", "E703", "B018", "B905", "F821"]  # display(), plot one-liners
+
+[tool.jupytext]
+formats = "notebooks///ipynb,notebooks///py:percent"

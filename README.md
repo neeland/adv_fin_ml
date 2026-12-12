@@ -1,0 +1,62 @@
+# AFML in code
+
+Learn López de Prado's *Advances in Financial Machine Learning* by building it: one Jupyter notebook per idea,
+run on **real, dirty tick data**, with every method implemented twice: once by you in the notebook, once as a tested
+reference in `src/afml`.
+
+The data is every trade on Binance's DOGE/USDT perpetual future in October 2022: 9.7 million trades, three
+quiet weeks, then the price doubled on the Twitter-takeover news. One day of the pump is missing from the
+published file. Finding that is the first lesson.
+
+## Start
+
+```bash
+uv sync                      # Python 3.12 env with JupyterLab
+uv run jupyter lab notebooks/
+```
+
+The first notebook downloads 204 MB from Hugging Face into `data/raw/` (cached; never committed).
+
+## How a notebook works
+
+1. **Theory**: the chapter's key equations, briefly.
+2. **On real data**: the reference implementation run on the month, with plots.
+3. **✏️ Your turn**: a stub that raises `NotImplementedError`. Fill it in and run the `check(...)` cell below it:
+   ✅ matches the reference, ❌ shows the first difference, ⏭️ means not done yet (the notebook still runs).
+4. **Exercises**: open questions that extend the chapter.
+
+Results are reported honestly. When a model has no edge (most do not), the notebook says so.
+
+## Map
+
+| Part | Notebooks | Book |
+|---|---|---|
+| Data analysis | 00 data audit · 01 bars · 02 CUSUM events · 03 labelling · 04 sample weights · 05 fractional differentiation | ch. 1–5 |
+| Modelling | 06 ensembles · 07 purged CV · *08 feature importance · 09 hyperparameters* | ch. 6–9 |
+| Backtesting | *10–16: bet sizing, dangers, CPCV, synthetic data, statistics, strategy risk, HRP* | ch. 10–16 |
+| Features | *17 structural breaks · 18 entropy · 19 microstructure* | ch. 17–19 |
+
+Italics are planned. See [`docs/curriculum.md`](docs/curriculum.md) for the full syllabus and status.
+
+## Layout
+
+```
+notebooks/NN_topic.py     # source of truth (jupytext percent format, diffable)
+notebooks/NN_topic.ipynb  # paired notebook, outputs stripped; open this one
+src/afml/                 # reference implementations: data, bars, filters, labeling, weights, fracdiff, cv, features
+tests/                    # unit tests + every notebook executed in smoke mode
+docs/curriculum.md        # chapter → notebook → concepts → status
+```
+
+## Test
+
+```bash
+uv run pytest                 # unit tests + all notebooks on a small sample (~1 min)
+AFML_SMOKE=0 uv run jupyter nbconvert --execute --to notebook notebooks/01_bars.ipynb   # one notebook, full month
+```
+
+## References
+
+* M. López de Prado (2018), *Advances in Financial Machine Learning*, Wiley. ISBN 978-1-119-48208-6.
+* R. Martin, [notes on AFML](https://reasonabledeviations.com/notes/adv_fin_ml/), the outline this course follows.
+* Data: [`Obliviongt/binance-futures-aggtrades`](https://huggingface.co/datasets/Obliviongt/binance-futures-aggtrades) (Binance public market data).
