@@ -1,6 +1,6 @@
 # Agent guidelines
 
-`afml-in-code` teaches *Advances in Financial Machine Learning* through notebooks. The owner learns by implementing
+`adv_fin_ml` teaches *Advances in Financial Machine Learning* through notebooks. The owner learns by implementing
 each method; agents build and maintain the notebooks and the reference library.
 
 ## Rules

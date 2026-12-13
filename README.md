@@ -1,4 +1,4 @@
-# AFML in code
+# adv_fin_ml
 
 Learn López de Prado's *Advances in Financial Machine Learning* by building it: one Jupyter notebook per idea,
 run on **real, dirty tick data**, with every method implemented twice: once by you in the notebook, once as a tested
