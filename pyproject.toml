@@ -30,6 +30,10 @@ dev = [
     "pyyaml>=6",
     "ruff>=0.6",
 ]
+# Optional: `uv sync --group datasets` for the Numerai loader in afml.public
+datasets = ["numerapi>=2.19"]
+# Optional: `uv sync --group tutor` lets the Jupyter MCP server see and run your open notebook
+tutor = ["jupyter-collaboration>=4", "jupyter-mcp-tools>=0.1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

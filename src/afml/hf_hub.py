@@ -14,7 +14,6 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-import yaml
 from sklearn.ensemble import BaggingClassifier, RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 
@@ -66,6 +65,8 @@ def gift_eval_config(model_name: str = "adv-fin-ml-baseline",
 
 def build_dataset_card(root: Path) -> str:
     """Generate a Hugging Face Dataset Card documenting all 31-symbol-month frozen sweeps."""
+    import yaml  # dev dependency: only needed when publishing
+
     claims = yaml.safe_load((root / "research" / "claims.yml").read_text()) or []
     panel = pd.read_csv(root / "research" / "panel.csv")
     rows = "\n".join(

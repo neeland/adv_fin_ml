@@ -19,6 +19,10 @@ import numpy as np
 import pandas as pd
 
 HF_REPO = "Obliviongt/binance-futures-aggtrades"
+# The upstream of that dataset: Binance's own public market-data server. Monthly zips of CSV,
+# each with a SHA-256 ``.CHECKSUM`` file beside it. Used when Hugging Face is unreachable, or
+# always with AFML_SOURCE=binance.
+BINANCE_URL = "https://data.binance.vision/data/futures/um/monthly/aggTrades/{symbol}/{name}"
 SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "DOGEUSDT", "WIFUSDT",
            "1000PEPEUSDT", "1000SHIBUSDT", "1000BONKUSDT")
 
@@ -42,15 +46,80 @@ def smoke() -> bool:
 
 
 def raw_path(symbol: str, month: str) -> Path:
-    """Download (once) and return the local path of one symbol-month parquet file."""
+    """Download (once) and return the local path of one symbol-month parquet file.
+
+    Source order: the Hugging Face copy the course was written on, then Binance's own server
+    (``AFML_SOURCE=binance`` skips Hugging Face). The two are cached in separate folders.
+    """
     filename = f"aggTrades/{symbol}/{symbol}-aggTrades-{month}.parquet"
     local = DATA_DIR / "raw" / filename
     if local.exists():
         return local
-    from huggingface_hub import hf_hub_download
+    from_binance = DATA_DIR / "raw" / "binance" / filename
+    if from_binance.exists():
+        return from_binance
+    errors = []
+    if os.environ.get("AFML_SOURCE", "hf") != "binance":
+        try:
+            from huggingface_hub import hf_hub_download
 
-    return Path(hf_hub_download(HF_REPO, filename, repo_type="dataset",
-                                local_dir=DATA_DIR / "raw"))
+            return Path(hf_hub_download(HF_REPO, filename, repo_type="dataset",
+                                        local_dir=DATA_DIR / "raw"))
+        except Exception as e:  # offline, a blocked proxy, a missing file
+            errors.append(f"Hugging Face: {type(e).__name__}")
+    try:
+        path = binance_download(symbol, month, from_binance)
+        import warnings
+
+        warnings.warn(f"{symbol} {month} comes from Binance's own server, not the Hugging Face "
+                      "copy the notebooks' prose describes: rerun data.audit() before trusting "
+                      "the text.", stacklevel=2)
+        return path
+    except Exception as e:
+        errors.append(f"Binance: {type(e).__name__}: {e}")
+    raise RuntimeError(
+        f"Could not download {symbol} {month} ({'; '.join(errors)}).\n"
+        f"  * Allow huggingface.co, cdn-lfs.huggingface.co, *.hf.co or data.binance.vision "
+        f"on this network, or\n"
+        f"  * copy the parquet file to {local} (set AFML_DATA to use another data folder).")
+
+
+def binance_download(symbol: str, month: str, out: Path, fetch=None) -> Path:
+    """Fetch one month from data.binance.vision, verify its SHA-256 and save it as parquet.
+
+    ``fetch(url) -> bytes`` defaults to ``urllib``; tests pass a fake. Older files have no
+    header row, newer ones do; both become the named-column layout :func:`standardise` reads.
+    """
+    import hashlib
+    import io
+    import zipfile
+
+    if fetch is None:
+        import urllib.request
+
+        def fetch(url: str) -> bytes:
+            with urllib.request.urlopen(url, timeout=120) as r:
+                return r.read()
+
+    name = f"{symbol}-aggTrades-{month}.zip"
+    url = BINANCE_URL.format(symbol=symbol, name=name)
+    blob = fetch(url)
+    expected = fetch(url + ".CHECKSUM").decode().split()[0].lower()
+    if hashlib.sha256(blob).hexdigest() != expected:
+        raise ValueError(f"checksum mismatch for {name}")
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        raw = z.read(z.namelist()[0])
+    header = raw[: raw.find(b"\n")].decode().strip()
+    has_header = header.split(",")[0].isalpha() or header.startswith("agg_trade_id")
+    df = pd.read_csv(io.BytesIO(raw), header=0 if has_header else None,
+                     names=None if has_header else list(RAW_COLUMNS))
+    df = df.rename(columns={"timestamp": "transact_time"})
+    if df["is_buyer_maker"].dtype != bool:
+        df["is_buyer_maker"] = df["is_buyer_maker"].astype(str).str.lower().map(
+            {"true": True, "false": False})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df.astype(RAW_COLUMNS).to_parquet(out, index=False)
+    return out
 
 
 def load_raw(symbol: str | None = None, month: str | None = None,

@@ -204,13 +204,21 @@ def pbo(trials: pd.DataFrame, n_blocks: int = 10) -> float:
     """Probability of backtest overfitting by CSCV (AFML 11.6, 12; ``CSCV_1.py.txt``).
 
     ``trials``: one column of returns per strategy tried. Cut time into ``n_blocks``; for every
-    way to call half of them in-sample, pick the best in-sample strategy and rank it out of
-    sample. PBO is the share of splits in which that winner lands at or below the median.
+    way to call half of them in-sample, pick the best in-sample strategy and find its relative
+    rank out of sample, ``ω = rank / (N + 1)`` (rank 1 = worst of N, ties averaged), as in
+    Bailey, Borwein, López de Prado and Zhu (2017). PBO is the share of splits with
+    ``λ = log(ω / (1 - ω)) ≤ 0``, i.e. ``ω ≤ ½``: the in-sample winner is no better than median.
+
+    Dividing by ``N + 1`` (not ``N``) is what makes PBO = ½ for skill-less strategies: with
+    ``N`` strategies, ``#worse / N ≤ ½`` also counts a winner that beat more than half the field.
     """
+    from scipy.stats import rankdata
+
     blocks = np.array_split(trials.to_numpy(dtype=float), n_blocks)
     n = np.array([len(b) for b in blocks])[:, None]
     s1 = np.array([b.sum(axis=0) for b in blocks])
     s2 = np.array([(b**2).sum(axis=0) for b in blocks])
+    n_strategies = trials.shape[1]
 
     def block_sharpe(idx):
         m = n[idx].sum()
@@ -222,8 +230,8 @@ def pbo(trials: pd.DataFrame, n_blocks: int = 10) -> float:
     for ins in splits:
         outs = [i for i in range(n_blocks) if i not in ins]
         best = np.argmax(block_sharpe(list(ins)))
-        oos = block_sharpe(outs)
-        bad += (oos < oos[best]).mean() + (np.sum(oos == oos[best]) - 1) / 2 / len(oos) <= 0.5
+        omega = rankdata(block_sharpe(outs))[best] / (n_strategies + 1)
+        bad += omega <= 0.5
     return bad / len(splits)
 
 
