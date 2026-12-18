@@ -142,3 +142,35 @@ def test_check_reports_match_mismatch_and_skip(trades, capsys):
     check(todo, bars.tick_bars, trades, 100)
     out = capsys.readouterr().out
     assert "✅" in out and "❌" in out and "⏭️" in out
+
+
+def test_purged_kfold_embargo_starts_after_the_purge():
+    # 20-bar labels: the purge already drops the 20 rows after each test fold, so a 3%
+    # embargo (30 rows) must drop 30 *more* (AFML Snippet 7.3), not overlap the purge.
+    idx = pd.date_range("2024-01-01", periods=1000, freq="1min")
+    t1 = pd.Series(idx[np.minimum(np.arange(1000) + 20, 999)], index=idx)
+    gap = {}
+    for emb in (0.0, 0.03):
+        train, test = list(cv.PurgedKFold(5, t1, embargo_pct=emb).split(t1))[1]
+        gap[emb] = train[train > test[-1]].min() - test[-1]
+    assert gap[0.03] - gap[0.0] == 30
+
+
+def test_purged_kfold_rejects_misaligned_inputs(close):
+    t1 = pd.Series(close.index[10:], index=close.index[:-10])
+    with pytest.raises(ValueError, match="rows"):
+        next(cv.PurgedKFold(5, t1).split(np.zeros(len(t1) - 1)))
+    with pytest.raises(ValueError, match="sorted"):
+        next(cv.PurgedKFold(5, t1.iloc[::-1]).split(t1))
+
+
+def test_missing_data_says_what_to_do(tmp_path, monkeypatch):
+    import huggingface_hub
+
+    def offline(*args, **kwargs):
+        raise OSError("proxy said no")
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", offline)
+    monkeypatch.setattr(data, "DATA_DIR", tmp_path)
+    with pytest.raises(RuntimeError, match="AFML_DATA"):
+        data.raw_path("DOGEUSDT", "2022-10")

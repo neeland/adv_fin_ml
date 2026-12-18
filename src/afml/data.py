@@ -49,8 +49,19 @@ def raw_path(symbol: str, month: str) -> Path:
         return local
     from huggingface_hub import hf_hub_download
 
-    return Path(hf_hub_download(HF_REPO, filename, repo_type="dataset",
-                                local_dir=DATA_DIR / "raw"))
+    try:
+        return Path(hf_hub_download(HF_REPO, filename, repo_type="dataset",
+                                    local_dir=DATA_DIR / "raw"))
+    except Exception as e:  # offline, a blocked proxy, a missing file: say what to do
+        raise RuntimeError(
+            f"Could not download {filename} from the Hugging Face dataset {HF_REPO} "
+            f"({type(e).__name__}).\n"
+            f"  * Allow huggingface.co and its file hosts (cdn-lfs.huggingface.co, *.hf.co) "
+            f"on this network, or\n"
+            f"  * copy the parquet file to {local} (set AFML_DATA to use another data folder).\n"
+            f"Binance's own monthly file (data.binance.vision) is the upstream source, but it is "
+            f"not the same file: the course's prose describes the Hugging Face copy."
+        ) from e
 
 
 def load_raw(symbol: str | None = None, month: str | None = None,

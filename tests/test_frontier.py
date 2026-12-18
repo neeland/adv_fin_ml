@@ -82,6 +82,11 @@ def test_pbo_is_near_half_for_noise_and_zero_for_real_skill():
     rng = np.random.default_rng(2)
     pbos = [stats.pbo(pd.DataFrame(rng.normal(0, 1, (1000, 30))), 8) for _ in range(20)]
     assert np.mean(pbos) == pytest.approx(0.5, abs=0.12)
+    # The rank is out of N + 1: with two skill-less strategies PBO is a coin flip, not certain.
+    # (Dividing by N gave 1.0 for N = 2 and 0.6 for N = 10.)
+    for n in (2, 10):
+        few = [stats.pbo(pd.DataFrame(rng.normal(0, 1, (240, n))), 6) for _ in range(300)]
+        assert np.mean(few) == pytest.approx(0.5, abs=0.05)
     skilled = pd.DataFrame(rng.normal(0, 1, (1000, 30)))
     skilled[0] += 0.5
     assert stats.pbo(skilled, 8) == 0
