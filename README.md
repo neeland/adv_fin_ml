@@ -16,6 +16,10 @@ uv run jupyter lab notebooks/
 ```
 
 The first notebook downloads 204 MB from Hugging Face into `data/raw/` (cached; never committed).
+If Hugging Face is blocked on your network, the loader falls back to the upstream source, Binance's own
+public market-data server (`data.binance.vision`, checksum-verified), and warns you: that file is the
+exchange's original, so re-run the data audit before trusting prose written on the Hugging Face copy.
+`AFML_SOURCE=binance` uses Binance directly; `AFML_DATA=/some/folder` keeps the data elsewhere.
 
 ## How a notebook works
 

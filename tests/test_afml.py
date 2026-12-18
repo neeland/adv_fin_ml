@@ -171,6 +171,33 @@ def test_missing_data_says_what_to_do(tmp_path, monkeypatch):
         raise OSError("proxy said no")
 
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", offline)
+    monkeypatch.setattr(data, "binance_download", offline)
     monkeypatch.setattr(data, "DATA_DIR", tmp_path)
     with pytest.raises(RuntimeError, match="AFML_DATA"):
         data.raw_path("DOGEUSDT", "2022-10")
+
+
+@pytest.mark.parametrize("header", [True, False])
+def test_binance_download_verifies_and_matches_the_published_schema(tmp_path, header):
+    import hashlib
+    import io
+    import zipfile
+
+    rows = "1,0.0612,100.0,10,12,1664582400000,true\n2,0.0613,5.0,13,13,1664582400001,false\n"
+    csv = ("agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,"
+           "is_buyer_maker\n" if header else "") + rows
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("DOGEUSDT-aggTrades-2022-10.csv", csv)
+    blob = buf.getvalue()
+    files = {".zip": blob, ".CHECKSUM": f"{hashlib.sha256(blob).hexdigest()}  x.zip".encode()}
+
+    def fetch(url):
+        return files[".CHECKSUM" if url.endswith(".CHECKSUM") else ".zip"]
+
+    out = data.binance_download("DOGEUSDT", "2022-10", tmp_path / "m.parquet", fetch)
+    ticks = data.clean(pd.read_parquet(out))
+    assert ticks["side"].tolist() == [-1, 1] and ticks["n_fills"].tolist() == [3, 1]
+    files[".CHECKSUM"] = b"0" * 64
+    with pytest.raises(ValueError, match="checksum"):
+        data.binance_download("DOGEUSDT", "2022-10", tmp_path / "n.parquet", fetch)
