@@ -83,6 +83,14 @@ The sweep runs on a [gpu-swarm](https://github.com/neeland/gpu-swarm) work queue
 [`socratic-tutor`](https://github.com/janestreet/agent_skills) skill asks one question at a time and keeps your levels in
 [`docs/mastery.md`](docs/mastery.md).
 
+## Learn with an agent
+
+Ask Claude Code (or Antigravity) to *"quiz me on chapter 7"*, *"check my work on 07 section 5.2"* or
+*"is this backtest leaking?"*. The skills behind those asks, the MCP servers that let the tutor see
+your live notebook, and how to hand work between agents are in [`docs/tutor-setup.md`](docs/tutor-setup.md).
+Start with the two [bug hunts](exercises/bug_hunts/): real bugs this repo shipped, found by tests
+that know the answer. Which public data serves which chapter: [`docs/datasets.md`](docs/datasets.md).
+
 ## Layout
 
 ```
@@ -94,6 +102,9 @@ scripts/                  # research.py (papers + guides), sweep.py (experiments
 wiki/afml/                # compiled 28-deck Marp learning wiki (6 overviews + 22 ch01–ch22 summaries + interactive progress tracker)
 src/afml/                 # reference implementations: data, bars, filters, labeling, weights, fracdiff, cv, features, stats, roughness, entropy, experiments, hf_hub
 tests/                    # unit tests + every notebook executed in smoke mode
+exercises/bug_hunts/      # real bugs from this repo's history, each with a failing test and a hint ladder
+docs/datasets.md          # chapter → public data source (Binance, Numerai, Ken French, FRED), and what was left out
+docs/tutor-setup.md       # skills, MCP servers (.mcp.json) and the agent handoff (HANDOFF.md)
 docs/curriculum.md        # chapter → notebook → Audible PDF pages → concepts → status
 docs/progress.md          # study progress tracker generated from docs/progress.yml via scripts/progress.py
 docs/quantresearch.md     # chapter → quantresearch.org ORIE 5256 slides, videos, code & post-AFML papers
