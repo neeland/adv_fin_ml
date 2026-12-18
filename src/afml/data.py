@@ -28,6 +28,10 @@ DEFAULT = ("DOGEUSDT", "2022-10")
 SMOKE = ("DOGEUSDT", "2023-09")
 SMOKE_ROWS = 300_000
 
+RAW_COLUMNS = {"agg_trade_id": "int64", "price": "float64", "quantity": "float64",
+               "first_trade_id": "int64", "last_trade_id": "int64", "transact_time": "int64",
+               "is_buyer_maker": "bool"}
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.environ.get("AFML_DATA", ROOT / "data"))
 
@@ -60,11 +64,33 @@ def load_raw(symbol: str | None = None, month: str | None = None,
     return df.iloc[:max_rows] if max_rows else df
 
 
+def standardise(raw: pd.DataFrame) -> pd.DataFrame:
+    """One set of column names and types for every file in the dataset.
+
+    The same dataset is published in three shapes: named columns; ``timestamp`` instead of
+    ``transact_time`` (early 2022); and, for some symbols, no header at all, with columns
+    ``f0``-``f6`` holding text (prices like ``"8.008E-4"``, sides like ``"false"``) and sometimes
+    an embedded CSV header row (``"agg_trade_id", ..., "is_buyer_maker"``) left inside the data.
+    """
+    if "f0" in raw.columns:
+        if list(raw.columns) != [f"f{i}" for i in range(len(RAW_COLUMNS))]:
+            raise ValueError(f"unknown headerless layout: {list(raw.columns)}")
+        raw = raw.set_axis(list(RAW_COLUMNS), axis=1)
+        raw = raw[raw["agg_trade_id"] != "agg_trade_id"].copy()
+        is_true = {"true": True, "false": False}
+        raw["is_buyer_maker"] = raw["is_buyer_maker"].str.lower().map(is_true)
+        if raw["is_buyer_maker"].isna().any():
+            raise ValueError("is_buyer_maker holds something other than true/false")
+    raw = raw.rename(columns={"timestamp": "transact_time"})
+    return raw.astype(RAW_COLUMNS)
+
+
 def audit(raw: pd.DataFrame, gap: str = "1min", jump_sigmas: float = 8.0) -> pd.DataFrame:
     """Count the defects a careful data curator would check for before building bars.
 
     Each row is one check: how many records fail it and what that means.
     """
+    raw = standardise(raw)
     t = raw["transact_time"].to_numpy()
     ids = raw["agg_trade_id"].to_numpy()
     px = raw["price"].to_numpy()
@@ -115,6 +141,7 @@ def clean(raw: pd.DataFrame) -> pd.DataFrame:
     Cleaning is deliberately minimal (drop duplicates, sort, drop non-positive
     quantities). Outliers stay in: deciding what to do with them is part of the course.
     """
+    raw = standardise(raw)
     df = raw.drop_duplicates("agg_trade_id").sort_values(["transact_time", "agg_trade_id"])
     df = df[df["quantity"] > 0]
     out = pd.DataFrame({

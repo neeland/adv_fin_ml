@@ -1,0 +1,146 @@
+# Claims from recent papers, each tied to an experiment on this repo's data.
+#   quote:    copied word for word from the paper's abstract (scripts/research.py checks it)
+#   status:   what it is in the paper: established (a measurement), interpretation (a conclusion), open
+#   test:     the decision rule, written before the sweep was run. Do not edit it afterwards.
+#   verdict:  supported | not supported | mixed | not run. About this data only, not about the paper.
+#   finding:  one or two sentences with the number that decided it
+# Intervals are 95%, resampling whole calendar months (afml.stats.cluster_ci).
+
+- id: ch02-intrinsic-time-constant
+  chapter: "02"
+  source: arxiv:2511.14408
+  claim: In intrinsic time, directional changes settle at 1 - 1/e of all events.
+  quote: the proportion of directional changes to total events stabilizes near $1 - 1/e = 0.632$
+  status: established
+  test: Yours to write. Extend notebook 02's CUSUM filter to count reversals and continuations.
+  experiment: null
+  verdict: not run
+
+- id: ch03-cusum-triple-barrier-wins
+  chapter: "03"
+  source: doi:10.1186/s40854-025-00866-w
+  claim: CUSUM sampling with triple-barrier labels beats time bars with next-bar labels, and makes money after costs.
+  quote: >-
+    CUSUM-filtered data with Triple Barrier labeling outperforms traditional time bars and next-bar
+    prediction, achieving consistently positive trading performance even after accounting for transaction costs
+  status: established
+  test: >-
+    Supported if both intervals are above zero: net return per bet of the CUSUM arm, and its net return
+    minus that of time bars with next-bar labels. Mixed if only one is.
+  experiment: 03x_bars_and_labels
+  verdict: not supported
+  finding: >-
+    Across 31 symbol-months (23 calendar months), CUSUM + triple barrier nets -9.08 bps per bet
+    (95% CI [-12.75, -6.35], positive in 5/31) and beats time bars + next-bar by only +0.41 bps
+    ([-3.23, +3.09]). Neither interval is above zero; here we use a 200-tree random forest on
+    basic bar features under purged 5-fold CV and 10 bps round-trip taker fees, rather than deep
+    networks.
+
+- id: ch03-no-basis-for-deployment
+  chapter: "03"
+  source: doi:10.1080/23322039.2026.2749158
+  claim: Whatever the bar type, the classifier barely beats the majority class and is not tradable.
+  quote: These findings provide no basis for deployment.
+  status: interpretation
+  test: Supported if no arm's net return per bet has an interval above zero.
+  experiment: 03x_bars_and_labels
+  verdict: supported
+  finding: >-
+    Every arm's 95% CI for net return per bet sits strictly below zero: time+next -9.49 bps
+    ([-9.74, -9.20]), time+TB -6.59 bps ([-9.62, -3.06]), dollar+TB -8.52 bps ([-11.57, -5.96]),
+    and CUSUM+TB -9.08 bps ([-12.75, -6.35]). Mean accuracy edge over the training majority class
+    is at most 1.1 percentage points across all four arms.
+
+- id: ch04-overlap-inflates-momentum
+  chapter: "04"
+  source: doi:10.3390/jrfm19010046
+  claim: Overlapping returns manufacture momentum signals; with disjoint returns the pattern weakens.
+  quote: >-
+    the monotonic look-back profile becomes weaker and less systematic when non-overlapping returns are used
+  status: established
+  test: >-
+    Supported if, at look-back 48, the overlapping test's false-alarm rate on shuffled returns has an
+    interval above 10%, the disjoint test's lies below 10%, and |t| on real returns falls when disjoint.
+  experiment: 04x_overlapping_returns
+  verdict: supported
+  finding: >-
+    At look-back 48 across 31 symbol-months, the overlapping test's false-alarm rate on shuffled
+    returns is 73.9% (95% CI [72.2%, 75.5%], well above 10%) versus 4.5% ([3.9%, 5.2%]) when
+    disjoint. On real returns, mean |t| falls from 3.65 to 0.77 (drop +2.88, [1.99, 3.77]), and
+    |t| > 1.96 detections fall from 19/31 (61%) to 2/31 (6%).
+
+- id: ch05-roughness-is-an-artefact
+  chapter: "05"
+  source: doi:10.1007/s13571-024-00322-2
+  claim: Realised volatility looks rough even when the true volatility is not.
+  quote: >-
+    the origin of the roughness observed in realized volatility time series lies in the estimation error
+    rather than the volatility process itself
+  status: interpretation
+  test: >-
+    Simulate smooth volatility (H = 0.5) matched to each month. Supported if the simulated realised
+    volatility has H no higher than the data's (interval of data minus simulation not below zero).
+    Mixed if simulation is rough (below 0.4) but the data is rougher still.
+  experiment: 05x_rough_volatility
+  verdict: mixed
+  finding: >-
+    Smooth OU twins (true spot H = 0.486, 95% CI [0.485, 0.488]) measure rough once estimated from
+    thirty 10-second returns per 5-minute window: simulated realised H = 0.113 ([0.105, 0.121],
+    below 0.4 in all 31/31 symbol-months). Real crypto realised variance is slightly rougher still
+    at H = 0.093 ([0.086, 0.102]), giving data minus twin = -0.020 ([-0.031, -0.007]), though the
+    smooth twin matches or undercuts the data in 8/31 months (including 4/6 DOGE months).
+
+- id: ch11-leaky-oracle-passes
+  chapter: "11"
+  source: arxiv:2608.27734
+  claim: Overfitting tests do not catch look-ahead leakage.
+  quote: >-
+    a deliberately leaky oracle posting a Sharpe ratio of 35 survives Deflated Sharpe and
+    probability-of-backtest-overfitting testing completely
+  status: established
+  test: >-
+    Supported if the leaky winner has DSR above 0.95 and PBO below 0.05 in at least 90% of
+    symbol-months. Mixed if only one of the two holds.
+  experiment: 11x_leaky_oracle
+  verdict: supported
+  finding: >-
+    Across 31/31 symbol-months (100%), the single-bar look-ahead oracle wins the 49-trial search
+    with DSR > 0.95 (min 0.9999, mean 1.000) and PBO < 0.05 (max 0.000), yet its Sharpe collapses
+    from +1.047 ([0.984, 1.096]) to -0.121 ([-0.141, -0.099]) once delayed by one bar. None of
+    the 48 honest rules pass both checks in any month (0/31 net or gross).
+
+- id: ch18-randomness-grows-with-aggregation
+  chapter: "18"
+  source: arxiv:2312.16637
+  claim: The tape is predictable trade by trade and looks random once aggregated.
+  quote: the degree of randomness grows with the increase of aggregation level in transaction time
+  status: established
+  test: >-
+    Supported if predictability at every trade minus predictability at every 256th trade has an
+    interval above zero.
+  experiment: 18x_entropy_of_the_tape
+  verdict: supported
+  finding: >-
+    Predictability falls from 0.0789 bits/symbol (95% CI [0.0520, 0.1121]) at every trade to
+    0.0002 ([0.0001, 0.0003]) at every 256th trade: fine minus coarse = +0.0787 ([0.0519, 0.1119],
+    positive in 31/31 symbol-months; mean Spearman rank correlation -0.89). Fine-scale order is
+    split between bid-ask bounce (17/31, e.g. SOL flip share 0.80) and sweeps (14/31, e.g. BONK
+    0.39), both vanishing by 256 trades.
+
+- id: ch19-flow-persistence
+  chapter: "19"
+  source: arxiv:2601.23172
+  claim: Signed order flow is persistent with H0 near 3/4, and that one number fixes the roughness of volatility.
+  quote: The analysis of signed order flow data yields an estimate $H_0 \approx 3/4$.
+  status: established
+  test: >-
+    Supported if the interval of H0 (signed dollars) covers 0.75 and the interval of measured minus
+    predicted volatility roughness (2*H0 - 3/2) covers zero. Mixed if only one does.
+  experiment: 19x_order_flow_memory
+  verdict: not supported
+  finding: >-
+    Signed dollar flow is genuinely persistent in 30/31 symbol-months (plain slope 0.567 vs
+    shuffled 0.515), yet its two-part H0 averages 0.633 (95% CI [0.602, 0.670]), below 0.75, while
+    signed trade count averages 0.827 ([0.796, 0.853]). Measured minus predicted volatility
+    roughness is +0.328 ([+0.255, +0.390]) because 2*H0 - 3/2 turns negative (-0.235); by
+    contrast, volume roughness H_volume = 0.114 matches H0 - 1/2 = 0.133 (gap -0.019, [-0.055, +0.014]).

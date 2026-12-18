@@ -49,3 +49,12 @@ def _assert_close(a, b, rtol):
     else:
         np.testing.assert_allclose(np.asarray(a, dtype=float), np.asarray(b, dtype=float),
                                    rtol=rtol)
+
+
+def compare_prediction(guess, actual: float, unit: str = "") -> None:
+    """Show your prediction next to the result. ``None`` means you have not made one yet."""
+    if guess is None:
+        print("⏭️  no prediction yet: set it above, before you look at the result")
+        return
+    print(f"you said {guess:g}{unit}, the data says {actual:.3g}{unit} "
+          f"(off by {abs(guess - actual):.3g}{unit})")

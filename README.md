@@ -38,11 +38,40 @@ Results are reported honestly. When a model has no edge (most do not), the noteb
 
 Italics are planned. See [`docs/curriculum.md`](docs/curriculum.md) for the full syllabus and status.
 
+## Keep up with the research
+
+Notebooks ending in `x` test a claim from a recent paper on this data, with your prediction first and a placebo beside the result.
+
+| Notebook | Question | Book |
+|---|---|---|
+| `03x_bars_and_labels` | Two papers disagree: do better bars and labels make money after fees? | ch. 2–3 |
+| `04x_overlapping_returns` | How much momentum is just overlapping rows? | ch. 4 |
+| `05x_rough_volatility` | Is rough volatility a fact, or estimation error? | ch. 5 |
+| `11x_leaky_oracle` | Do overfitting tests notice a look-ahead bug? | ch. 11, 12, 14 |
+| `18x_entropy_of_the_tape` | How random is the tape, trade by trade? | ch. 18 |
+| `19x_order_flow_memory` | Does one number explain order flow and volatility? | ch. 19 |
+
+```bash
+uv run python scripts/research.py               # what is new per chapter → docs/frontier.md (about 1 min, no keys)
+uv run python scripts/sweep.py run --workers 3  # repeat every experiment on 31 symbol-months (about 3.4 GB of downloads)
+uv run python scripts/sweep.py collect          # freeze the results the notebooks read
+```
+
+[`docs/frontier.md`](docs/frontier.md) holds the verdicts and a reading queue for each chapter. The sweep runs on a
+[gpu-swarm](https://github.com/neeland/gpu-swarm) work queue, so Kaggle or Colab can share it (see `scripts/sweep.py`).
+
+**Be taught, not told.** In Claude Code, say *"teach me chapter 4"*. Jane Street's
+[`socratic-tutor`](https://github.com/janestreet/agent_skills) skill asks one question at a time and keeps your levels in
+[`docs/mastery.md`](docs/mastery.md).
+
 ## Layout
 
 ```
 notebooks/NN_topic.py     # source of truth (jupytext percent format, diffable)
 notebooks/NN_topic.ipynb  # paired notebook, outputs stripped; open this one
+notebooks/NNx_topic.*     # frontier experiments
+research/                 # chapters.yml (what to look for), claims.yml (checked quotes), radar.json, results/
+scripts/                  # research.py (papers), sweep.py (experiments at scale)
 src/afml/                 # reference implementations: data, bars, filters, labeling, weights, fracdiff, cv, features
 tests/                    # unit tests + every notebook executed in smoke mode
 docs/curriculum.md        # chapter → notebook → concepts → status

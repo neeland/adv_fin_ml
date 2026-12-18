@@ -1,0 +1,116 @@
+# What the research pipeline looks for, one entry per book chapter.
+#   query:     arXiv search clause (abstracts). The pipeline adds the category filter and date sort.
+#   keywords:  regular expressions scored against title + abstract; a paper must match at least one.
+#   require:   optional regular expression that must also match, where the keywords are common words.
+#   skills:    the subskills the socratic-tutor skill places and drills you on (levels 0-5).
+"02":
+  title: Bars and event sampling
+  notebooks: [01_bars, 02_event_sampling]
+  query: '"information-driven bars" OR "dollar bars" OR "volume bars" OR "imbalance bars" OR "volume clock" OR "intrinsic time" OR "directional change"'
+  keywords: ['information.driven', '(dollar|volume|tick|imbalance|run) bars?', 'volume clock', 'intrinsic time', 'directional change', 'CUSUM filter']
+  skills: [why clock time misleads, dollar vs volume vs tick bars, imbalance-bar feedback, CUSUM event sampling]
+"03":
+  title: Labelling
+  notebooks: [03_labelling]
+  query: '"triple barrier" OR "triple-barrier" OR "meta-labeling" OR "meta-labelling" OR "trend scanning"'
+  keywords: ['triple.barrier', 'meta.?label', 'trend.scanning']
+  skills: [fixed horizon vs path-dependent labels, volatility-scaled barriers, meta-labelling, precision vs recall of a primary model]
+"04":
+  title: Sample weights
+  notebooks: [04_sample_weights]
+  query: '"sequential bootstrap" OR "overlapping returns" OR "overlapping labels" OR "sample uniqueness" OR "overlapping observations"'
+  keywords: ['sequential bootstrap', 'overlapping (returns|labels|observations|samples|windows)', 'uniqueness', 'effective sample size']
+  skills: [label concurrency, average uniqueness, sequential bootstrap, return attribution and time decay]
+"05":
+  title: Fractional differentiation
+  notebooks: [05_fractional_differentiation]
+  query: '"fractional differentiation" OR "fractional differencing" OR "fractionally differenced" OR "rough volatility" OR "long memory"'
+  keywords: ['fractional(ly)? differen', 'rough volatility', 'long memory', 'hurst']
+  skills: [memory vs stationarity, FFD weights, choosing d, what ADF does and does not prove]
+"06":
+  title: Ensembles
+  notebooks: [06_ensembles]
+  query: '("random forest" OR "gradient boosting" OR "bagging" OR "ensemble") AND abs:"return prediction"'
+  keywords: ['random forest', 'gradient.boost', 'bagging', 'ensemble']
+  require: '(stock|asset|equity|crypto\w*|excess|market|future) returns?|return predict|asset pricing|trading (strateg|rule|signal)|factor zoo|backtest'
+  skills: [bias-variance of bagging, correlated learners, OOB inflation, bagging vs boosting on noise]
+"07":
+  title: Cross-validation in finance
+  notebooks: [07_purged_cv]
+  query: '"purged cross-validation" OR "combinatorial purged" OR "look-ahead bias" OR "lookahead bias" OR "temporal leakage" OR "walk-forward"'
+  keywords: ['purged', 'purging', 'embargo', 'look.?ahead bias', 'leakage', 'walk.forward']
+  skills: [why shuffled k-fold leaks, purging, embargo, weighted scoring]
+"08":
+  title: Feature importance
+  notebooks: [08_feature_importance]
+  query: '("feature importance" OR "Shapley" OR "SHAP" OR "permutation importance" OR "factor zoo")'
+  keywords: ['feature importance', 'shap(ley)?', 'permutation importance', 'factor zoo', 'interpretab']
+  require: '(stock|asset|equity|crypto\w*|excess|market|future) returns?|return predict|asset pricing|trading (strateg|rule|signal)|factor zoo|backtest'
+  skills: [MDI vs MDA vs SFI, substitution effects, clustered importance, importance is not causality]
+"09":
+  title: Hyper-parameter tuning
+  notebooks: [09_hyperparameters]
+  query: '"hyperparameter" AND (abs:"trading" OR abs:"backtest" OR abs:"financial")'
+  keywords: ['hyper.?parameter']
+  require: '(stock|asset|equity|crypto\w*|excess|market|future) returns?|return predict|asset pricing|trading (strateg|rule|signal)|factor zoo|backtest'
+  skills: [tuning inside purged CV, log-uniform priors, log-loss vs accuracy, tuning as multiple testing]
+"10":
+  title: Bet sizing
+  notebooks: [10_bet_sizing]
+  query: '"bet sizing" OR "position sizing" OR "Kelly criterion" OR "fractional Kelly"'
+  keywords: ['bet siz', 'position siz', 'kelly']
+  skills: [probability to size, averaging active bets, discretisation, calibration]
+"11":
+  title: The dangers of backtesting
+  notebooks: [11_backtest_dangers]
+  query: '"backtest overfitting" OR "data snooping" OR "p-hacking" OR "replication crisis" OR "false discoveries"'
+  keywords: ['backtest overfit', 'overfitting', 'data.snooping', 'p.hacking', 'replication', 'false discover', 'multiple testing']
+  skills: [selection bias, expected maximum Sharpe, false strategy theorem, research protocol]
+"12":
+  title: Backtesting through cross-validation
+  notebooks: [12_cpcv]
+  query: '"combinatorial purged" OR "probability of backtest overfitting" OR "CSCV" OR "out-of-sample backtest"'
+  keywords: ['combinatorial (purged|symmetric)', 'probability of backtest overfitting', 'cpcv', 'cscv', 'out.of.sample']
+  skills: [walk-forward weaknesses, CPCV paths, probability of backtest overfitting, reading a Sharpe distribution]
+"13":
+  title: Backtesting on synthetic data
+  notebooks: [13_synthetic_backtests]
+  query: '("synthetic data" OR "generative model" OR "diffusion model" OR "market simulator" OR "Ornstein-Uhlenbeck") AND (abs:"trading" OR abs:"financial time series")'
+  keywords: ['synthetic', 'generative', 'diffusion model', 'simulator', 'ornstein', 'stylized facts']
+  skills: [OU calibration, optimal trading rules, stylised facts, synthetic does not mean unbiased]
+"14":
+  title: Backtest statistics
+  notebooks: [14_backtest_statistics]
+  query: '"deflated Sharpe" OR "probabilistic Sharpe" OR "Sharpe ratio inference" OR "minimum track record" OR "Sharpe ratio"'
+  keywords: ['deflated sharpe', 'probabilistic sharpe', 'sharpe ratio', 'track record', 'drawdown']
+  skills: [PSR, DSR, non-normal returns, effective number of trials]
+"15":
+  title: Strategy risk
+  notebooks: [15_strategy_risk]
+  query: '"strategy risk" OR "alpha decay" OR "probability of ruin" OR "strategy failure"'
+  keywords: ['strategy risk', 'alpha decay', 'ruin', 'strategy failure']
+  skills: [precision-frequency-payout, implied precision, probability of failure, alpha decay]
+"16":
+  title: Asset allocation
+  notebooks: [16_hrp]
+  query: '"hierarchical risk parity" OR "covariance shrinkage" OR "nonlinear shrinkage" OR "portfolio optimization"'
+  keywords: ['hierarchical risk parity', 'hierarchical', 'shrinkage', 'covariance', 'risk parity']
+  skills: [Markowitz instability, quasi-diagonalisation, recursive bisection, covariance cleaning]
+"17":
+  title: Structural breaks
+  notebooks: [17_structural_breaks]
+  query: '"structural break" OR "structural breaks" OR "explosive" OR "bubble detection" OR "change point" OR "changepoint"'
+  keywords: ['structural break', 'explosive', 'bubble', 'change.?point', 'regime']
+  skills: [CUSUM tests, explosive roots, SADF and GSADF, size distortions under volatility]
+"18":
+  title: Entropy features
+  notebooks: [18_entropy]
+  query: '("entropy" OR "Lempel-Ziv") AND (abs:"order flow" OR abs:"market efficiency" OR abs:"predictability" OR abs:"high-frequency")'
+  keywords: ['entropy', 'lempel', 'predictability']
+  skills: [plug-in vs LZ estimators, encoding choices, finite-sample bias, entropy as an efficiency measure]
+"19":
+  title: Microstructural features
+  notebooks: [19_microstructure]
+  query: '"VPIN" OR "order flow imbalance" OR "Kyle''s lambda" OR "price impact" OR "order flow toxicity"'
+  keywords: ['vpin', 'order.flow imbalance', 'kyle', 'price impact', 'toxic', 'market impact', 'square.root law']
+  skills: [spread estimators, Kyle and Amihud lambda, VPIN, impact vs prediction]

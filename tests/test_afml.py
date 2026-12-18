@@ -4,7 +4,26 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from afml import bars, cv, filters, fracdiff, labeling, weights
+from afml import bars, cv, data, filters, fracdiff, labeling, weights
+
+
+def test_clean_gives_the_same_ticks_for_every_published_schema():
+    named = pd.DataFrame({"agg_trade_id": [2, 1], "price": [0.0008008, 0.2], "quantity": [3, 1],
+                          "first_trade_id": [5, 4], "last_trade_id": [6, 4],
+                          "transact_time": [1693526403948, 1693526403000],
+                          "is_buyer_maker": [False, True]})
+    early = named.rename(columns={"transact_time": "timestamp"})
+    headerless = pd.DataFrame({"f0": ["2", "1"], "f1": ["8.008E-4", "0.2"], "f2": ["3.0", "1.0"],
+                               "f3": ["5", "4"], "f4": ["6", "4"],
+                               "f5": ["1693526403948", "1693526403000"], "f6": ["false", "true"]})
+    embedded_header = pd.concat(
+        [pd.DataFrame([dict(zip(headerless.columns, data.RAW_COLUMNS, strict=True))]), headerless],
+        ignore_index=True,
+    )
+    expected = data.clean(named)
+    assert expected["side"].tolist() == [-1, 1] and expected["n_fills"].tolist() == [1, 2]
+    for variant in (early, headerless, embedded_header):
+        pd.testing.assert_frame_equal(data.clean(variant), expected)
 
 
 def test_dollar_bars_conserve_flow(trades):

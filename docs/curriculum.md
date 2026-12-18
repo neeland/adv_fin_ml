@@ -50,6 +50,20 @@ Status: ✅ built and tested · 🟡 planned (ask an agent to build it with [`AG
 Chapters 20–22 (multiprocessing, quantum computing, HPC) are out of scope. Where a notebook is slow, its exercises
 ask you to vectorise or parallelise it instead.
 
+## Frontier experiments
+
+One claim from a recent paper, tested on the default month and then on a panel of symbol-months. Verdicts are in
+[`frontier.md`](frontier.md).
+
+| Notebook | Ch. | Concepts | You implement | Status |
+|---|---|---|---|---|
+| `03x_bars_and_labels` | 2, 3, 7 | four sampling/labelling arms, edge over the majority class, fees | `edge` | ✅ |
+| `04x_overlapping_returns` | 4 | placebo by shuffling, false-alarm rate, uniqueness as effective sample size | `momentum_tstat` | ✅ |
+| `05x_rough_volatility` | 5 | Hurst exponent, measurement error, simulated twin | `hurst` | ✅ |
+| `11x_leaky_oracle` | 11, 12, 14 | PSR, DSR, PBO, leakage audit | `psr` | ✅ |
+| `18x_entropy_of_the_tape` | 18 | plug-in entropy, small-sample bias, bid–ask bounce | `block_entropy` | ✅ |
+| `19x_order_flow_memory` | 19 | long memory of signed flow, structure functions | `structure_function` | ✅ |
+
 ## Data used
 
 | Dataset | Where | Used for |
@@ -57,4 +71,5 @@ ask you to vectorise or parallelise it instead.
 | DOGEUSDT perpetual aggTrades, 2022-10 (9.7M trades, 204 MB) | HF `Obliviongt/binance-futures-aggtrades` | default for every notebook: three quiet weeks, then a doubling. **29 Oct 2022 is missing** (00 teaches you to find it) |
 | DOGEUSDT 2023-09, first 300k trades | same | smoke mode (`AFML_SMOKE=1`), used by the tests |
 | BTC, ETH, SOL, DOGE, WIF, PEPE, SHIB, BONK perpetuals | same | cross-asset work: 08 (importance across a universe), 16 (HRP), exercises |
+| 31 symbol-months of the same dataset (`research/panel.csv`) | same | the sweep behind every `x` notebook. Files come in **three schemas**, one with no header (and sometimes an embedded CSV header row); `data.standardise` handles them |
 | Missing day 2022-10-29 | `data.binance.vision` daily archive | exercise in 00 |
