@@ -34,6 +34,13 @@
 # series and identification placebo; **Sections 5–6** report single-month and 31-symbol-month panel results;
 # **Section 7** outlines open diagnostics.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 19, Snippets 19.1–19.2 · Audible PDF pp. 180–186).** Companion slides:
+# > [ORIE 5256 Lecture 8/10 — Useful Financial Features](https://ssrn.com/abstract=3270269) ·
+# > [*Market Microstructure in the Age of ML*](https://ssrn.com/abstract=3193702) ·
+# > Code & PDF: [`OEH.py.txt`](https://quantresearch.org/OEH.py.txt) · [`VPIN.pdf`](https://quantresearch.org/VPIN.pdf) ·
+# > Video: [*Optimal Execution Horizon* (2026)](https://youtu.be/GtmYvs2G6K8) ·
+# > Paper: [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
+#
 # ## 2 · Background
 # Let $q_t = \sum_{i \in \text{min } t} \text{side}_i \cdot \text{dollar}_i$ be the **signed dollar flow** in minute
 # $t$ and $X_t = \sum_{s \le t} q_s$ its cumulative process. Suppose $X_t$ is the sum of an uncorrelated noise flow

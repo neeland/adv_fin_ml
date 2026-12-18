@@ -1,0 +1,135 @@
+# Verified open-source GitHub repositories and Hugging Face datasets & models
+# complementing Advances in Financial Machine Learning (all live-verified via GitHub & HF APIs).
+# Rendered into docs/ecosystem.md by scripts/research.py and summarized in wiki/afml/.
+
+verified_date: "2026-12-18"
+
+github:
+  afml_companions:
+    - repo: BlackArbsCEO/Adv_Fin_ML_Exercises
+      url: https://github.com/BlackArbsCEO/Adv_Fin_ML_Exercises
+      chapters: "02-19"
+      role: "Community exercise notebooks & snippet reference (bars, labels, weights, fracdiff)"
+    - repo: jjakimoto/finance_ml
+      url: https://github.com/jjakimoto/finance_ml
+      chapters: "02-19"
+      role: "Clean Python library porting AFML & ML for Asset Managers utilities"
+    - repo: hudson-and-thames/mlfinlab
+      url: https://github.com/hudson-and-thames/mlfinlab
+      chapters: "02-19"
+      role: "Historical open-source AFML package (archived/commercialized later; useful reference)"
+    - repo: fracdiff/fracdiff
+      url: https://github.com/fracdiff/fracdiff
+      chapters: "05"
+      role: "Fast scikit-learn-compatible FFD implementation (NumPy/PyTorch)"
+  portfolio_and_cv:
+    - repo: skfolio/skfolio
+      url: https://github.com/skfolio/skfolio
+      chapters: "07, 12, 16"
+      role: "Actively maintained scikit-learn portfolio optimization: HRP, HERC, NCO, CombinatorialPurgedCV"
+    - repo: robertmartin8/PyPortfolioOpt
+      url: https://github.com/robertmartin8/PyPortfolioOpt
+      chapters: "16"
+      role: "Classical + HRP portfolio allocation by Robert Martin (author of the AFML notes linked in curriculum)"
+    - repo: dcajasn/Riskfolio-Lib
+      url: https://github.com/dcajasn/Riskfolio-Lib
+      chapters: "16"
+      role: "Convex, HRP, HERC, NCO, tail-risk and factor-model portfolio optimization"
+  backtesting_and_research:
+    - repo: microsoft/qlib
+      url: https://github.com/microsoft/qlib
+      chapters: "01-16"
+      role: "End-to-end AI quantitative research platform (factor workflows, rolling evaluation, benchmarks)"
+    - repo: stefan-jansen/machine-learning-for-trading
+      url: https://github.com/stefan-jansen/machine-learning-for-trading
+      chapters: "01-19"
+      role: "Comprehensive Python ML-for-trading notebooks (3rd ed.), complementing AFML with applied pipelines"
+    - repo: nautechsystems/nautilus_trader
+      url: https://github.com/nautechsystems/nautilus_trader
+      chapters: "11, 19, 20"
+      role: "Production-grade Rust/Python event-driven backtesting & live execution engine (parity with live fills)"
+    - repo: polakowo/vectorbt
+      url: https://github.com/polakowo/vectorbt
+      chapters: "11, 14, 20"
+      role: "Numba-vectorized backtesting engine for fast multi-trial sweeps (use with DSR/PBO!)"
+    - repo: ranaroussi/quantstats
+      url: https://github.com/ranaroussi/quantstats
+      chapters: "14, 15"
+      role: "Tearsheets, drawdowns, Sharpe/Sortino analytics (compare against AFML PSR/DSR/oFDR)"
+  foundation_models:
+    - repo: shiyu-coder/Kronos
+      url: https://github.com/shiyu-coder/Kronos
+      chapters: "05, 13, 18"
+      role: "Financial market foundation model pre-trained on K-line series (BSQ tokenizer; test with purged CV)"
+    - repo: amazon-science/chronos-forecasting
+      url: https://github.com/amazon-science/chronos-forecasting
+      chapters: "05, 13"
+      role: "Pre-trained probabilistic time-series foundation models (Chronos-T5 & Chronos-Bolt)"
+    - repo: google-research/timesfm
+      url: https://github.com/google-research/timesfm
+      chapters: "05, 13"
+      role: "Google Research patched-decoder time-series foundation model"
+
+huggingface_datasets:
+  - id: Obliviongt/binance-futures-aggtrades
+    url: https://huggingface.co/datasets/Obliviongt/binance-futures-aggtrades
+    chapters: "00-19 (default)"
+    granularity: "Tick-level aggTrades (exact aggressor side)"
+    role: "Primary dataset of this repo: 8 Binance USDT perpetuals across multiple years"
+  - id: cryptohftdata/binance-futures-top10
+    url: https://huggingface.co/datasets/cryptohftdata/binance-futures-top10
+    chapters: "01, 02, 18, 19"
+    granularity: "High-frequency L1/L2 futures data"
+    role: "Top-10 Binance Futures HFT extension for microstructure, spreads, and order-book imbalance"
+  - id: predict-quant/binance-future-orderbook
+    url: https://huggingface.co/datasets/predict-quant/binance-future-orderbook
+    chapters: "18, 19"
+    granularity: "Order book snapshots"
+    role: "Order book depth for testing LOB imbalance, Kyle's lambda, and adverse selection beyond aggTrades"
+  - id: Torch-Trade/btcusdt_perp_bookticker_features_1m_05_2023_to_03_2024
+    url: https://huggingface.co/datasets/Torch-Trade/btcusdt_perp_bookticker_features_1m_05_2023_to_03_2024
+    chapters: "08, 19"
+    granularity: "1-minute book-ticker features"
+    role: "Ready-made BTCUSDT perpetual book-ticker features for Chapter 8 feature importance"
+  - id: tradecatlabs/binance-futures-ohlcv-2018-2026
+    url: https://huggingface.co/datasets/tradecatlabs/binance-futures-ohlcv-2018-2026
+    chapters: "11, 14, 16, 17"
+    granularity: "Multi-year OHLCV (2018-2026)"
+    role: "Long multi-asset panel for Chapter 16 HRP/NCO allocation and Chapter 17 structural breaks"
+  - id: commanderzee/1s-crypto-data
+    url: https://huggingface.co/datasets/commanderzee/1s-crypto-data
+    chapters: "05x, 17, 19"
+    granularity: "1-second bars"
+    role: "Ultra-high-frequency 1s series for volatility signature plots (05x exercise 1) and break tests"
+  - id: Zihan1004/FNSPID
+    url: https://huggingface.co/datasets/Zihan1004/FNSPID
+    chapters: "03, 07, 08"
+    granularity: "Prices + timestamped financial news"
+    role: "Financial News & Stock Price Integration Dataset for point-in-time news features & look-ahead audits"
+  - id: takala/financial_phrasebank
+    url: https://huggingface.co/datasets/takala/financial_phrasebank
+    chapters: "03, 08"
+    granularity: "Annotated financial sentences"
+    role: "Benchmark for financial sentiment classifiers feeding meta-labeling or alternative-data features"
+
+huggingface_models:
+  - id: NeoQuasar/Kronos-base
+    url: https://huggingface.co/NeoQuasar/Kronos-base
+    chapters: "05, 13, 18"
+    role: "Financial K-line foundation model checkpoint (also NeoQuasar/Kronos-small) for synthetic/zero-shot tests"
+  - id: amazon/chronos-bolt-base
+    url: https://huggingface.co/amazon/chronos-bolt-base
+    chapters: "05, 13"
+    role: "Fast probabilistic zero-shot time-series forecaster (also amazon/chronos-t5-base)"
+  - id: google/timesfm-2.0-500m-pytorch
+    url: https://huggingface.co/google/timesfm-2.0-500m-pytorch
+    chapters: "05, 13"
+    role: "500M-parameter patched-decoder time-series foundation model (PyTorch)"
+  - id: Salesforce/moirai-1.1-R-base
+    url: https://huggingface.co/Salesforce/moirai-1.1-R-base
+    chapters: "05, 13, 16"
+    role: "Any-variate universal time-series foundation model for multivariate return/vol experiments"
+  - id: ProsusAI/finbert
+    url: https://huggingface.co/ProsusAI/finbert
+    chapters: "03, 08"
+    role: "Financial-domain BERT sentiment encoder (also yiyanghkust/finbert-tone) for alternative-data features"

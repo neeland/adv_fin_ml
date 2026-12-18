@@ -41,6 +41,13 @@
 # and asks for a prediction; **Section 6** presents the audit findings, tick-rule accuracy, and burst distributions;
 # **Section 7** sets follow-up data-curation exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Tables 1.1–1.2 · Audible PDF pp. 11–14).** Companion slides:
+# > [Lecture 1/10 — Pitfalls of Econometric Analysis](https://ssrn.com/abstract=3270329) ·
+# > [Lecture 2/10 — Financial Applications of ML](https://ssrn.com/abstract=3257415) ·
+# > [Lecture 10/10 — 7 Reasons Most ML Funds Fail](https://ssrn.com/abstract=3447398) ·
+# > Video: [Strategy Assembly Line (2026)](https://youtu.be/LvYEBUTEGS8) ·
+# > Paper: [*Escaping the Sisyphean Trap* (2021)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3916692).
+#
 # ## 2 · Background
 # An **aggregated trade** (`aggTrade`) records a single taker order filled at one price level, potentially matching
 # multiple resting limit orders (`first_trade_id` through `last_trade_id`). Unlike equity consolidated tapes, Binance

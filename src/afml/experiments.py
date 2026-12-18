@@ -218,6 +218,79 @@ def run_11x(trades: pd.DataFrame) -> dict:
            "oracle_fixed_sharpe": stats.sharpe(rule_returns(close, 1, 1, 1, delay=1))}
 
 
+# ---------------------------------------------------------------- 14x · Sharpe inference (ch. 14)
+
+SHARPE_RHOS = (0.0, 0.25, 0.5, 0.75)
+
+
+def sharpe_inference_placebo(r: np.ndarray, rhos=SHARPE_RHOS, n_sims: int = 200,
+                             seed: int = 0) -> pd.DataFrame:
+    """False-alarm rate (PSR(0) > 0.95) on zero-skill AR(1) series built from real bar returns.
+
+    Permuting and demeaning ``r`` keeps the exact crypto skewness and kurtosis while removing all
+    skill (true SR = 0). Filtering with AR(1) coefficient ``rho`` tests whether naive i.i.d.
+    Normal PSR, AFML-2018 i.i.d. PSR, and 2026 AR(1)+non-Normal PSR hold their nominal 5% level.
+    """
+    from scipy.signal import lfilter
+
+    rng = np.random.default_rng(seed)
+    r0 = np.asarray(r, dtype=float)
+    r0 = r0 - r0.mean()
+    n = len(r0)
+    burn = min(100, max(n // 10, 10))
+    rows = {}
+    for rho in rhos:
+        naive, iid, ar1 = [], [], []
+        scale = np.sqrt(max(1.0 - rho**2, 1e-12))
+        for _ in range(n_sims):
+            e = rng.choice(r0, size=n + burn, replace=True)
+            x = lfilter([scale], [1.0, -rho], e)[burn:] if rho != 0 else e[burn:]
+            naive.append(stats.psr(x, normal=True) > 0.95)
+            iid.append(stats.psr(x) > 0.95)
+            ar1.append(stats.psr(x, autocorr=True) > 0.95)
+        rows[rho] = {"false alarms naive normal": float(np.mean(naive)),
+                     "false alarms iid PSR": float(np.mean(iid)),
+                     "false alarms AR(1) PSR": float(np.mean(ar1))}
+    return pd.DataFrame(rows).T.rename_axis("lag-1 autocorr ρ")
+
+
+def run_14x(trades: pd.DataFrame) -> dict:
+    close = bars.dollar_bars(trades, trades["dollar"].sum() / 3000)["close"]
+    r = np.log(close).diff().dropna().to_numpy()
+    tab = sharpe_inference_placebo(r, rhos=(0.0, 0.5), n_sims=200)
+    trials = rule_search(close, fee=0.0)
+    sr = trials.apply(stats.sharpe)
+    best = trials[sr.idxmax()]
+    n_eff = stats.effective_trials(trials)
+    psr_naive = stats.psr(best, normal=True)
+    psr_iid = stats.psr(best)
+    psr_ar1 = stats.psr(best, autocorr=True)
+    pwr = stats.sharpe_power(best, sr_alt=0.05, alpha=0.05, autocorr=True)
+    return {
+        "fa_naive_00": tab.loc[0.0, "false alarms naive normal"],
+        "fa_iid_00": tab.loc[0.0, "false alarms iid PSR"],
+        "fa_ar1_00": tab.loc[0.0, "false alarms AR(1) PSR"],
+        "fa_naive_50": tab.loc[0.5, "false alarms naive normal"],
+        "fa_iid_50": tab.loc[0.5, "false alarms iid PSR"],
+        "fa_ar1_50": tab.loc[0.5, "false alarms AR(1) PSR"],
+        "best_sharpe": float(sr.max()),
+        "best_rho1": stats.lag1_autocorr(best),
+        "best_skew": float(sps.skew(best)),
+        "best_kurt": float(sps.kurtosis(best, fisher=False)),
+        "psr_naive": psr_naive,
+        "psr_iid": psr_iid,
+        "psr_ar1": psr_ar1,
+        "psr_abs_diff": abs(psr_naive - psr_ar1),
+        "min_trl_naive": min(stats.min_trl(best, normal=True), 1e7),
+        "min_trl_ar1": min(stats.min_trl(best, autocorr=True), 1e7),
+        "n_eff": n_eff,
+        "dsr_raw": stats.dsr(best, sr),
+        "dsr_ar1_neff": stats.dsr(best, sr, autocorr=True, n_eff=n_eff),
+        "power_005": pwr,
+        "ofdr_005": stats.bayesian_fdr(1.0 - psr_ar1, pwr, prior_true=0.05),
+    }
+
+
 # ---------------------------------------------------------------- 18x · entropy (ch. 18)
 
 LEVELS = (1, 4, 16, 64, 256)
@@ -282,8 +355,8 @@ def run_19x(trades: pd.DataFrame) -> dict:
             "H_volatility": roughness.hurst(log_realised_variance(trades))}
 
 
-RUNS = {"03x": run_03x, "04x": run_04x, "05x": run_05x, "11x": run_11x, "18x": run_18x,
-        "19x": run_19x}
+RUNS = {"03x": run_03x, "04x": run_04x, "05x": run_05x, "11x": run_11x, "14x": run_14x,
+        "18x": run_18x, "19x": run_19x}
 
 
 # ---------------------------------------------------------------- the frozen panel

@@ -31,6 +31,10 @@
 # implementation, and asks for a prediction; **Section 6** presents empirical findings — including an honest assessment
 # of meta-labelling performance; **Section 7** lists follow-up exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 3.1–3.8 · Audible PDF pp. 26–34).** Companion slides:
+# > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
+# > Video: [*Meta-Labeling* (2026)](https://youtu.be/XkchUyk6eOI).
+#
 # ## 2 · Background
 # Consider an event opened at time $t_0$ with price $p_{t_0}$ and trailing volatility scale $\sigma_{t_0}$:
 #

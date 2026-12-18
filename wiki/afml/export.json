@@ -1,0 +1,22 @@
+{
+ "built_at": "2026-12-18T19:23:11+00:00",
+ "html_dir": "wiki/afml/html",
+ "marp_cli": "4.5.1",
+ "files": [
+  "01-course-map.html",
+  "02-part1-data-analysis.html",
+  "03-part2-modelling.html",
+  "04-part3-backtesting.html",
+  "05-part4-features-and-hpc.html",
+  "06-frontier-and-ecosystem.html",
+  "index.html"
+ ],
+ "sources": [
+  "01-course-map.md",
+  "02-part1-data-analysis.md",
+  "03-part2-modelling.md",
+  "04-part3-backtesting.md",
+  "05-part4-features-and-hpc.md",
+  "06-frontier-and-ecosystem.md"
+ ]
+}

@@ -109,6 +109,28 @@
     from +1.047 ([0.984, 1.096]) to -0.121 ([-0.141, -0.099]) once delayed by one bar. None of
     the 48 honest rules pass both checks in any month (0/31 net or gross).
 
+- id: ch14-sharpe-inference-pitfalls
+  chapter: "14"
+  source: doi:10.3905/jpm.2026.1.837
+  claim: Assuming i.i.d. Normal returns biases Sharpe ratio inference; jointly adjusting for autocorrelation and non-Normality restores calibration and shifts real backtest p-values.
+  quote: biased inference caused by wrongly assuming independent and identically distributed Normal returns
+  status: established
+  test: >-
+    Resample each month's real bar returns into 200 zero-skill AR(1) series (rho = 0.5). Supported
+    if the naive i.i.d. Normal 5% test's false-alarm rate has an interval above 10%, the AR(1)
+    non-Normal PSR's interval lies below 10%, and on real 48-rule gross winners |psr_naive - psr_ar1|
+    has an interval above 0.02. Mixed if the placebo calibration holds without the real-winner shift.
+  experiment: 14x_sharpe_inference
+  verdict: mixed
+  finding: >-
+    On 200 zero-skill AR(1) (rho = 0.5) resamples of real crypto bar returns across 31
+    symbol-months, the naive i.i.d. Normal 5% test over-rejects at 18.3% (95% CI [17.1%, 19.2%])
+    and i.i.d. PSR at 18.2%, whereas AR(1)+non-Normal PSR restores nominal 5.2% ([4.5%, 5.8%]).
+    On real 48-rule gross winners, however, per-bar Sharpe (0.0345) and lag-1 autocorrelation
+    (0.0155) are small, so |psr_naive - psr_ar1| averages only 0.0033 ([0.0021, 0.0049], below
+    0.02); instead, multiple testing (DSR 0.406 raw / 0.820 at N_eff = 3.63) and Bayesian oFDR
+    (43.5%, exceeding 50% in 16/31 months despite PSR > 0.95 in 18/31) dominate the correction.
+
 - id: ch18-randomness-grows-with-aggregation
   chapter: "18"
   source: arxiv:2312.16637

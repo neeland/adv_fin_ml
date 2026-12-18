@@ -31,6 +31,10 @@
 # and asks for a prediction; **Section 6** compares OOB claims against purged-CV reality; **Section 7** sets follow-up
 # ensemble exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 6.1–6.2 · Audible PDF pp. 56–61).** Companion slides:
+# > [ORIE 5256 Lecture 4/10 — Modelling](https://ssrn.com/abstract=3257420) ·
+# > [*Three Machine Learning Solutions to the Bias-Variance Dilemma* (2020)](https://ssrn.com/abstract=3588594).
+#
 # ## 2 · Background
 # Decomposing prediction mean-squared error into $\text{bias}^2 + \text{variance} + \text{irreducible noise}$,
 # bagging averages $N$ base estimators $\varphi_1, \dots, \varphi_N$ each having prediction variance $\bar\sigma^2$ and

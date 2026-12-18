@@ -35,6 +35,15 @@
 # constructs the honest search and the single-bar leak; **Sections 5–6** present findings on one month and across all
 # 31 symbol-months; **Section 7** outlines code-level leakage audits and exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 11–12, Snippet 11.1, Eqs. 37–44 · Audible PDF pp. 94–99).** Companion slides:
+# > [ORIE 5256 Lecture 5/10 — Backtesting I](https://ssrn.com/abstract=3257497) ·
+# > [Lecture 6/10 — Backtesting II](https://ssrn.com/abstract=3261943) ·
+# > Official code: [`PSR.py.txt`](https://quantresearch.org/PSR.py.txt), [`DSR.py.txt`](https://quantresearch.org/DSR.py.txt),
+# > [`CSCV_1.py.txt`](https://quantresearch.org/CSCV_1.py.txt) ·
+# > 2026 updates: [*Being Honest in Backtest Reporting*](https://ssrn.com/abstract=3232452) ·
+# > [*The Deflated Sharpe Ratio* (JPM 2026)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7198158) ·
+# > Video: [*The False Discovery Rate in Finance* (2026)](https://www.youtube.com/watch?v=Nw1GsVKN9hc).
+#
 # ## 2 · Background
 # All Sharpe ratios here are **per bar** ($\widehat{SR} = \bar r / s_r$ with `ddof=1`), matching the sample length $T$.
 # Accounting for non-normality and multiple trials proceeds in three steps:

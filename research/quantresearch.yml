@@ -1,0 +1,292 @@
+# Primary resources from Marcos López de Prado's portal (https://quantresearch.org/),
+# mapped by AFML chapter. Every URL is sourced directly from Lectures.htm, Software.htm,
+# Videos.htm, Innovations.htm, and Publications.htm on quantresearch.org.
+#
+# Rendered into docs/quantresearch.md and linked per chapter in docs/frontier.md by scripts/research.py.
+
+"01":
+  title: Financial machine learning as a distinct subject
+  notebooks: [00_data]
+  lectures:
+    - title: "ORIE 5256 Lecture 1/10: The Pitfalls of Econometric Analysis"
+      url: https://ssrn.com/abstract=3270329
+    - title: "ORIE 5256 Lecture 2/10: Financial Applications of Machine Learning"
+      url: https://ssrn.com/abstract=3257415
+    - title: "ORIE 5256 Lecture 10/10: The 7 Reasons Most Machine Learning Funds Fail"
+      url: https://ssrn.com/abstract=3447398
+  videos:
+    - title: "Advances in Financial Machine Learning: Strategy Assembly Line (2026)"
+      url: https://youtu.be/LvYEBUTEGS8
+    - title: "Cornell ORIE 5256 Course Introduction"
+      url: https://youtu.be/UQSWzkqLp0U
+  papers:
+    - title: "Escaping the Sisyphean Trap: How Quants Can Achieve Their Full Potential (2021)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3916692
+    - title: "Beyond Econometrics: A Roadmap Towards Financial Machine Learning (JFDS 2022)"
+      url: https://ssrn.com/abstract=3365282
+    - title: "Ten Applications of Financial Machine Learning (JPM 2025)"
+      url: https://ssrn.com/abstract=3365271
+
+"02":
+  lectures:
+    - title: "ORIE 5256 Lecture 3/10: Data Analysis"
+      url: https://ssrn.com/abstract=3257419
+  papers:
+    - title: "Bulk Volume Classification of Trading Activity (BVC)"
+      url: https://ssrn.com/abstract=1989555
+    - title: "Microstructure in the Machine Age (RFS 2021)"
+      url: https://ssrn.com/abstract=3345183
+
+"03":
+  lectures:
+    - title: "ORIE 5256 Lecture 3/10: Data Analysis"
+      url: https://ssrn.com/abstract=3257419
+  videos:
+    - title: "Meta-Labeling (2026)"
+      url: https://youtu.be/XkchUyk6eOI
+
+"04":
+  lectures:
+    - title: "ORIE 5256 Lecture 3/10: Data Analysis"
+      url: https://ssrn.com/abstract=3257419
+  papers:
+    - title: "Uniqueness Weighting & Sequential Bootstrap (Innovations)"
+      url: https://quantresearch.org/Innovations.htm
+
+"05":
+  lectures:
+    - title: "ORIE 5256 Lecture 3/10: Data Analysis"
+      url: https://ssrn.com/abstract=3257419
+  papers:
+    - title: "Beyond Econometrics: A Roadmap Towards Financial Machine Learning (JFDS 2022)"
+      url: https://ssrn.com/abstract=3365282
+
+"06":
+  lectures:
+    - title: "ORIE 5256 Lecture 4/10: Modelling"
+      url: https://ssrn.com/abstract=3257420
+    - title: "Three Machine Learning Solutions to the Bias-Variance Dilemma (2020)"
+      url: https://ssrn.com/abstract=3588594
+
+"07":
+  lectures:
+    - title: "ORIE 5256 Lecture 4/10: Modelling"
+      url: https://ssrn.com/abstract=3257420
+    - title: "Overfitting: Causes and Solutions (2020)"
+      url: https://ssrn.com/abstract=3544431
+  papers:
+    - title: "The Three Types of Backtests (JPM 2024)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4897573
+
+"08":
+  lectures:
+    - title: "ORIE 5256 Lecture 4/10: Modelling"
+      url: https://ssrn.com/abstract=3257420
+    - title: "Clustered Feature Importance (2020)"
+      url: https://ssrn.com/abstract=3517595
+    - title: "Interpretable Machine Learning: Shapley Values (2020)"
+      url: https://ssrn.com/abstract=3637020
+  videos:
+    - title: "Causal Factor Investing (2026)"
+      url: https://youtu.be/1J5GKfcedE0
+    - title: "Can AI Help Discover Causality in Finance? (2026)"
+      url: https://youtu.be/OxvFM6oBTMA
+  papers:
+    - title: "Causality and Factor Investing: A Primer (CFA Institute 2025)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5277078
+    - title: "Why Has Factor Investing Failed? Specification Errors (JPM 2026)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4697929
+
+"09":
+  lectures:
+    - title: "ORIE 5256 Lecture 4/10: Modelling"
+      url: https://ssrn.com/abstract=3257420
+    - title: "Overfitting: Causes and Solutions (2020)"
+      url: https://ssrn.com/abstract=3544431
+  papers:
+    - title: "Data Driven Dimensionality Reduction to Improve Modeling Performance (ACM 2023)"
+      url: https://ssrn.com/abstract=4485887
+
+"10":
+  lectures:
+    - title: "ORIE 5256 Lecture 5/10: Backtesting I"
+      url: https://ssrn.com/abstract=3257497
+  videos:
+    - title: "Meta-Labeling (2026)"
+      url: https://youtu.be/XkchUyk6eOI
+  papers:
+    - title: "Optimal Risk Budgeting Under a Finite Investment Horizon (Risks 2019)"
+      url: https://ssrn.com/abstract=2364092
+
+"11":
+  lectures:
+    - title: "ORIE 5256 Lecture 5/10: Backtesting I"
+      url: https://ssrn.com/abstract=3257497
+    - title: "What is the False Discovery Rate in Finance? (2026)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6543458
+  videos:
+    - title: "The False Discovery Rate in Finance (2026)"
+      url: https://www.youtube.com/watch?v=Nw1GsVKN9hc
+    - title: "Why Are Most Published Investment Factors False? (2026)"
+      url: https://youtu.be/jILpfM5e6RI
+  code:
+    - title: "CSCV_3.py.txt (seasonal strategy overfitting simulator)"
+      url: https://quantresearch.org/CSCV_3.py.txt
+  papers:
+    - title: "Pseudo-Mathematics and Financial Charlatanism: MinBTL (2014)"
+      url: https://ssrn.com/abstract=2308659
+    - title: "Being Honest in Backtest Reporting: Template for Disclosing Multiple Tests (2018)"
+      url: https://ssrn.com/abstract=3232452
+    - title: "The False Strategy Theorem (AMM 2021)"
+      url: https://ssrn.com/abstract=3221798
+
+"12":
+  lectures:
+    - title: "ORIE 5256 Lecture 6/10: Backtesting II"
+      url: https://ssrn.com/abstract=3261943
+  code:
+    - title: "CSCV_1.py.txt (PBO via Monte Carlo)"
+      url: https://quantresearch.org/CSCV_1.py.txt
+    - title: "CSCV_2.py.txt (PBO via Extreme Value Theory)"
+      url: https://quantresearch.org/CSCV_2.py.txt
+  papers:
+    - title: "The Probability of Backtest Overfitting (CSCV)"
+      url: https://ssrn.com/abstract=2326253
+    - title: "The Three Types of Backtests (JPM 2024)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4897573
+
+"13":
+  lectures:
+    - title: "ORIE 5256 Lecture 6/10: Backtesting II"
+      url: https://ssrn.com/abstract=3261943
+  code:
+    - title: "OTR.py.txt (Optimal Trading Rule on discrete OU)"
+      url: https://quantresearch.org/OTR.py.txt
+  papers:
+    - title: "Determining Optimal Trading Rules without Backtesting (2014)"
+      url: https://arxiv.org/abs/1408.1159
+    - title: "Closed-Form Optimal Ornstein-Uhlenbeck Trading Strategies (IJTAF 2020)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3534445
+
+"14":
+  lectures:
+    - title: "ORIE 5256 Lecture 6/10: Backtesting II"
+      url: https://ssrn.com/abstract=3261943
+    - title: "Sharpe Ratio Inference: A New Standard for Decision-Making and Reporting (2026)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5950754
+  videos:
+    - title: "How to Use the Sharpe Ratio (2026)"
+      url: https://youtu.be/c2oMeVytj2c
+    - title: "The Deflated Sharpe Ratio (2026)"
+      url: https://youtu.be/jPI1oo_Ss5U
+    - title: "The Variance of the Sharpe Ratio (2026)"
+      url: https://youtu.be/F4WxiiDai1U
+  code:
+    - title: "PSR.py.txt (PSR & MinTRL)"
+      url: https://quantresearch.org/PSR.py.txt
+    - title: "DSR.py.txt (expected max Sharpe & DSR)"
+      url: https://quantresearch.org/DSR.py.txt
+    - title: "DD1.py.txt (Drawdown & Triple Penance)"
+      url: https://quantresearch.org/DD1.py.txt
+  papers:
+    - title: "The Sharpe Ratio Efficient Frontier: PSR & MinTRL (2012)"
+      url: https://ssrn.com/abstract=1821643
+    - title: "The Deflated Sharpe Ratio (2014)"
+      url: https://ssrn.com/abstract=2460551
+    - title: "Confidence and Power of the Sharpe Ratio under Multiple Testing (JPM 2022)"
+      url: https://ssrn.com/abstract=3193697
+    - title: "How to Use the Sharpe Ratio / Sharpe Ratio Inference (JPM 2026)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5520741
+    - title: "The Deflated Sharpe Ratio: A Unified Framework (JPM 2026)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7198158
+
+"15":
+  lectures:
+    - title: "ORIE 5256 Lecture 6/10: Backtesting II"
+      url: https://ssrn.com/abstract=3261943
+  videos:
+    - title: "Rethinking Portfolio Risk: A Taxonomy for Asset Management (2026)"
+      url: https://youtu.be/vQQMe5GH1sM
+  code:
+    - title: "EF3M.py.txt (Gaussian mixture & Probability of Divergence)"
+      url: https://quantresearch.org/EF3M.py.txt
+  papers:
+    - title: "Markowitz Meets Darwin: Portfolio Oversight & EF3M (2012)"
+      url: https://ssrn.com/abstract=1931734
+    - title: "Rethinking Portfolio Risk: A Taxonomy for Asset Management (JAM 2026)"
+      url: https://link.springer.com/article/10.1057/s41260-026-00471-1
+
+"16":
+  lectures:
+    - title: "ORIE 5256 Lecture 7/10: Machine Learning Portfolio Construction"
+      url: https://ssrn.com/abstract=3266136
+    - title: "Machine Learning Asset Allocation: NCO (2019)"
+      url: https://ssrn.com/abstract=3469964
+  videos:
+    - title: "Beyond Markowitz: HRP, NCO and MCOS (2026)"
+      url: https://youtu.be/M5slyq7w9mw
+    - title: "Covariance Matrix HRP-Clustering"
+      url: https://youtu.be/wtd3K-Ubr1g
+  code:
+    - title: "HRP.py.txt (Hierarchical Risk Parity)"
+      url: https://quantresearch.org/HRP.py.txt
+    - title: "HRP_MC.py.txt (HRP vs CLA Monte Carlo)"
+      url: https://quantresearch.org/HRP_MC.py.txt
+    - title: "CLA.py.txt (Critical Line Algorithm)"
+      url: https://quantresearch.org/CLA.py.txt
+  papers:
+    - title: "Building Diversified Portfolios that Outperform Out-Of-Sample: HRP (2016)"
+      url: https://ssrn.com/abstract=2708678
+    - title: "Overcoming Markowitz's Instability with HRP: Theoretical Evidence (Risk 2025)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4748151
+    - title: "Causal Factor Analysis is a Necessary Condition for Investment Efficiency (JPM 2025)"
+      url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5131050
+
+"17":
+  lectures:
+    - title: "ORIE 5256 Lecture 8/10: Useful Financial Features"
+      url: https://ssrn.com/abstract=3270269
+  code:
+    - title: "KCA_1.py.txt (Kinetic Component Analysis)"
+      url: https://quantresearch.org/KCA_1.py.txt
+  papers:
+    - title: "Kinetic Component Analysis (2014)"
+      url: https://ssrn.com/abstract=2422183
+    - title: "Tactical Investment Algorithms (CAIA 2020)"
+      url: https://ssrn.com/abstract=3459866
+
+"18":
+  lectures:
+    - title: "ORIE 5256 Lecture 8/10: Useful Financial Features"
+      url: https://ssrn.com/abstract=3270269
+    - title: "Statistical Association: Information-Theoretic Codependence (2020)"
+      url: https://ssrn.com/abstract=3512994
+  papers:
+    - title: "Microstructure in the Machine Age (RFS 2021)"
+      url: https://ssrn.com/abstract=3345183
+
+"19":
+  lectures:
+    - title: "ORIE 5256 Lecture 8/10: Useful Financial Features"
+      url: https://ssrn.com/abstract=3270269
+    - title: "Market Microstructure in the Age of Machine Learning (2018)"
+      url: https://ssrn.com/abstract=3193702
+  videos:
+    - title: "Optimal Execution Horizon (2026)"
+      url: https://youtu.be/GtmYvs2G6K8
+    - title: "The Microstructure of the Flash Crash (VPIN)"
+      url: https://youtu.be/IngpJ18AhWU
+  code:
+    - title: "OEH.py.txt (Optimal Execution Horizon)"
+      url: https://quantresearch.org/OEH.py.txt
+  papers:
+    - title: "VPIN: Volume-Synchronized Probability of Informed Trading"
+      url: https://ssrn.com/abstract=1695596
+    - title: "VPIN Summary PDF (quantresearch.org)"
+      url: https://quantresearch.org/VPIN.pdf
+    - title: "Bulk Volume Classification of Trading Activity (BVC)"
+      url: https://ssrn.com/abstract=1989555
+    - title: "Optimal Execution Horizon (OEH)"
+      url: https://ssrn.com/abstract=2038387
+    - title: "Microstructure in the Machine Age (RFS 2021)"
+      url: https://ssrn.com/abstract=3345183

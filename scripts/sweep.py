@@ -65,7 +65,7 @@ def choose_panel() -> pd.DataFrame:
     return pd.concat(picks).round({"mb": 0}).reset_index(drop=True)
 
 
-def create(target: str) -> None:
+def create(target: str, only: list[str] | None = None) -> None:
     """Fill the queue. Items already in it keep their status, so this is safe to repeat."""
     remote = not target.startswith("file://")
     panel = pd.read_csv(PANEL)
@@ -76,8 +76,9 @@ def create(target: str) -> None:
             for r in panel.itertuples()))
         python = "python" if remote else shlex.quote(sys.executable)
         where = "AFML_DATA=. " if remote else ""  # the item's temporary directory
+        only_flag = (" --only " + " ".join(only)) if only else ""
         run = (f"{where}AFML_SMOKE=0 {python} -m afml.experiments "
-               "--symbol {arg_symbol} --month {arg_month} --out {out}")
+               f"--symbol {{arg_symbol}} --month {{arg_month}} --out {{out}}{only_flag}")
         setup = ""
         if remote:
             subprocess.run(["uv", "build", "--wheel", "-q", "-o", tmp, str(data.ROOT)], check=True)
@@ -101,13 +102,13 @@ def work(target: str, workers: int) -> int:
     return max(p.wait() for p in procs)
 
 
-def collect(target: str) -> None:
+def collect(target: str, only: list[str] | None = None) -> None:
     """Freeze finished items into one CSV per experiment, and say what is missing."""
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(gpu_swarm("map", "fetch", target, "--out", tmp), check=True)
         RESULTS.mkdir(parents=True, exist_ok=True)
         wanted = set(pd.read_csv(PANEL)[["symbol", "month"]].itertuples(index=False, name=None))
-        for exp in RUNS:
+        for exp in (only or list(RUNS)):
             rows = [json.loads(f.read_text()) for f in Path(tmp).glob(f"outputs/*/{exp}.json")]
             rows = [r for r in rows if (r["symbol"], r["month"]) in wanted]
             if not rows:
@@ -123,23 +124,27 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["panel", "create", "run", "collect"])
-    ap.add_argument("--target", default=f"file://{QUEUE}", help="HF repo id, or file:///dir")
+    ap.add_argument("--target", default=None, help="HF repo id, or file:///dir")
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--only", nargs="+", choices=sorted(RUNS),
+                    help="run/collect only these experiments")
     ap.add_argument("--fresh", action="store_true", help="run: forget finished items first")
     a = ap.parse_args()
+    default_queue = QUEUE if not a.only else QUEUE.parent / ("sweep-" + "-".join(a.only))
+    target = a.target or f"file://{default_queue}"
     if a.command == "panel":
         p = choose_panel()
         p.to_csv(PANEL, index=False)
         print(p.groupby("symbol")["month"].agg(", ".join).to_string())
     elif a.command == "create":
-        create(a.target)
+        create(target, a.only)
     elif a.command == "run":
-        if a.fresh and a.target == f"file://{QUEUE}":
-            shutil.rmtree(QUEUE, ignore_errors=True)
-        create(a.target)
-        return work(a.target, a.workers)
+        if a.fresh and target == f"file://{default_queue}":
+            shutil.rmtree(default_queue, ignore_errors=True)
+        create(target, a.only)
+        return work(target, a.workers)
     else:
-        collect(a.target)
+        collect(target, a.only)
     return 0
 
 

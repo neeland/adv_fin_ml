@@ -31,6 +31,11 @@
 # **Section 6** compares return distributions, checks gap sensitivity, and diagnoses imbalance-bar feedback collapse;
 # **Section 7** lists stabilisation and multi-product exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 2.1–2.3 · Audible PDF pp. 14–22).** Companion slides:
+# > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
+# > Papers: [*Bulk Volume Classification* (BVC)](https://ssrn.com/abstract=1989555) ·
+# > [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
+#
 # ## 2 · Background
 # A **bar** aggregates consecutive trades from open to close and is stamped with the timestamp of its **last trade**
 # (so its OHLC values are causal). Standard bar families differ only in the stopping rule that closes bar $k$:

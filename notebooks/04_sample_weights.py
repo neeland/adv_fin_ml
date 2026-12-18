@@ -32,6 +32,10 @@
 # CUSUM versus dense labels, compares standard versus sequential bootstrap, and inspects return/time-decay weights;
 # **Section 7** provides follow-up exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 4.1–4.11 · Audible PDF pp. 35–45).** Companion slides:
+# > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
+# > Overview: [Uniqueness Weighting & Sequential Bootstrap](https://quantresearch.org/Innovations.htm).
+#
 # ## 2 · Background
 # Let $\mathbf{1}_{t,i} \in \{0, 1\}$ be the **indicator matrix** equal to $1$ whenever bar $t$ lies inside label $i$'s
 # closed span $[t_{i,0}, t_{i,1}]$, and let $T_i = \sum_t \mathbf{1}_{t,i}$ be label $i$'s span length in bars. AFML's

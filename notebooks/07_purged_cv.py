@@ -32,6 +32,11 @@
 # implementation, and prompts a prediction; **Section 6** compares all four CV scores and visualises the excised
 # boundary regions; **Section 7** lists follow-up exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 7.1–7.4, Sec. 7.5 · Audible PDF pp. 62–67).** Companion slides:
+# > [ORIE 5256 Lecture 4/10 — Modelling](https://ssrn.com/abstract=3257420) ·
+# > [*Overfitting: Causes and Solutions* (2020)](https://ssrn.com/abstract=3544431) ·
+# > Paper: [*The Three Types of Backtests* (JPM 2024)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4897573).
+#
 # ## 2 · Background
 # Partition the chronologically ordered observations $0, \dots, N-1$ into $K$ contiguous test folds. For a test fold
 # $\mathcal{I}_{\text{test}}$ spanning $[t_{\text{lo}}, t_{\text{hi}}]$, where

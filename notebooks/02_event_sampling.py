@@ -31,6 +31,10 @@
 # your implementation, and sets a prediction; **Section 6** evaluates regime stability and directional event placement;
 # **Section 7** outlines follow-up exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippet 2.4 · Audible PDF pp. 23–25).** Companion slides:
+# > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
+# > Paper: [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
+#
 # ## 2 · Background
 # Let $r_t = \log(p_t / p_{t-1})$ be bar-to-bar log-returns and $h_t > 0$ a (possibly time-varying) threshold. The
 # **symmetric CUSUM filter** tracks cumulative upward and downward excursions from the last reset in three steps:

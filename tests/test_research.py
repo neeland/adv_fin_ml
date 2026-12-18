@@ -62,12 +62,45 @@ def test_report_marks_only_papers_new_since_the_first_run():
 
 
 def test_committed_claims_and_report_are_current():
-    """Every committed claim passes, and docs/frontier.md matches what the pipeline would write."""
+    """Every committed claim passes, and generated frontier + quantresearch docs are current."""
     import json
 
     import yaml
 
     chapters = yaml.safe_load(research.CHAPTERS.read_text())
     store, claims = json.loads(research.RADAR.read_text()), research.load_claims()
+    qr = research.load_quantresearch()
+    eco = research.load_ecosystem()
     assert research.verify(claims, store, chapters) == []
-    assert research.REPORT.read_text() == research.report(store, claims, chapters)
+    assert research.REPORT.read_text() == research.report(store, claims, chapters, qr=qr)
+    assert research.QR_DOC.read_text() == research.quantresearch_guide(qr, chapters)
+    assert research.ECO_DOC.read_text() == research.ecosystem_guide(eco)
+    # Every quantresearch.yml entry has valid https URLs and covers every chapter in chapters.yml
+    assert set(chapters) <= set(qr)
+    for entry in qr.values():
+        for kind in ("lectures", "videos", "code", "papers"):
+            for item in entry.get(kind, []):
+                assert item["title"].strip() and item["url"].startswith("https://")
+    for group in (eco.get("github") or {}).values():
+        for item in group:
+            assert item["url"].startswith("https://github.com/")
+    for item in eco.get("huggingface_datasets", []):
+        assert item["url"].startswith("https://huggingface.co/datasets/")
+    for item in eco.get("huggingface_models", []):
+        assert item["url"].startswith("https://huggingface.co/")
+
+
+def test_marp_wiki_sources_build_cleanly():
+    """All 6 Marp wiki decks render cleanly with zero unreplaced placeholders."""
+    import build_wiki
+
+    decks, meta = build_wiki.build_decks()
+    assert len(decks) == 6
+    assert len(meta["sources"]) == 6
+    for slug, label, md in decks:
+        assert label.strip()
+        assert "marp: true" in md and "math: katex" in md
+        assert "@@" not in md, f"unreplaced placeholder in {slug}"
+        src = build_wiki.SRC / f"{slug}.md"
+        assert src.exists(), f"missing rendered Marp source {src}"
+        assert "@@" not in src.read_text()

@@ -13,6 +13,46 @@ def test_psr_is_half_at_its_own_sharpe_and_rises_with_sample():
     assert stats.psr(np.tile(r, 4)) > stats.psr(r) > 0.5
 
 
+def test_min_trl_matches_psr_threshold_and_min_btl_grows_with_trials():
+    r = np.random.default_rng(1).normal(0.1, 1, 400)
+    # At T = min_trl, PSR(benchmark) equals 1 - alpha exactly
+    n_req = stats.min_trl(r, benchmark=0.0, alpha=0.05)
+    sr = stats.sharpe(r)
+    var = stats.sharpe_var(r)
+    assert stats.norm.cdf(sr * np.sqrt(n_req - 1) / np.sqrt(var)) == pytest.approx(0.95)
+    assert np.isinf(stats.min_trl(r, benchmark=sr + 0.01))
+    assert stats.min_btl(100, 1.0) > stats.min_btl(10, 1.0) > 0
+
+
+def test_ar1_psr_restores_calibration_on_autocorrelated_non_normal_noise():
+    from scipy.signal import lfilter
+
+    rng = np.random.default_rng(10)
+    rho = 0.5
+    eps = (rng.chisquare(4, size=(400, 700)) - 4) / np.sqrt(8)
+    z = lfilter([np.sqrt(1 - rho**2)], [1.0, -rho], eps, axis=1)[:, 100:]
+    naive_fa = np.mean([stats.psr(x, normal=True) > 0.95 for x in z])
+    ar1_fa = np.mean([stats.psr(x, autocorr=True) > 0.95 for x in z])
+    assert naive_fa > 0.15  # i.i.d. Normal badly over-rejects
+    assert 0.02 < ar1_fa < 0.09  # AR(1) + non-Normal restores ~5% calibration
+
+
+def test_power_fdr_and_effective_trials():
+    r = np.random.default_rng(11).normal(0.0, 1.0, 500)
+    # At the null (sr_alt == benchmark), power equals alpha
+    p0 = stats.sharpe_power(r, sr_alt=0.0, benchmark=0.0, alpha=0.05)
+    assert p0 == pytest.approx(0.05, abs=0.01)
+    assert stats.sharpe_power(r, sr_alt=0.2, benchmark=0.0, alpha=0.05) > 0.95
+    # With 5% prior and 50% power, a 5% p-value still leaves ~66% posterior FDR
+    fdr = stats.bayesian_fdr(0.05, power=0.5, prior_true=0.05)
+    assert fdr == pytest.approx(0.05 * 0.95 / (0.05 * 0.95 + 0.5 * 0.05))
+    # Identical or sign-flipped columns -> N_eff = 1; independent columns -> N_eff ≈ N
+    dup = pd.DataFrame({f"c{i}": (r if i % 2 == 0 else -r) for i in range(10)})
+    ind = pd.DataFrame(np.random.default_rng(12).normal(size=(2000, 10)))
+    assert stats.effective_trials(dup) == pytest.approx(1.0)
+    assert stats.effective_trials(ind) > 9.5
+
+
 def test_expected_max_sharpe_matches_simulation():
     draws = np.random.default_rng(0).normal(0, 0.1, (4000, 50))
     assert stats.expected_max_sharpe(draws[0] / draws[0].std(ddof=1) * 0.1) == pytest.approx(
@@ -107,6 +147,6 @@ def test_only_the_undelayed_rule_sees_the_future(close):
 
 def test_every_experiment_runs_on_synthetic_trades(trades):
     """Keys stay stable and numbers finite: the frozen CSVs and the notebooks depend on both."""
-    for exp in ("04x", "11x", "18x"):
+    for exp in ("04x", "11x", "14x", "18x"):
         out = experiments.RUNS[exp](trades)
         assert all(np.isfinite(float(v)) for v in out.values()), exp

@@ -1,0 +1,151 @@
+# Structural cross-reference to Advances in Financial Machine Learning (López de Prado, 2018)
+# and the Audible companion PDF (data/raw/bk_gdan_002894.pdf, 218 pp., gitignored).
+# Contains only chapter/section/snippet identifiers and page pointers — never raw book text.
+
+laws:
+  - number: 1
+    chapter: "08"
+    title: "Marcos' First Law of Backtesting"
+    statement: "Backtesting is not a research tool. Feature importance is."
+  - number: 2
+    chapter: "11"
+    title: "Marcos' Second Law of Backtesting (Snippet 11.1)"
+    statement: "Backtesting while researching is like drinking and driving. Do not research under the influence of a backtest."
+  - number: 3
+    chapter: "14"
+    title: "Marcos' Third Law of Backtesting (Snippet 14.5)"
+    statement: "Every backtest result must be reported in conjunction with all the trials involved in its production."
+
+chapters:
+  "01":
+    part: "Preamble"
+    title: "Financial Machine Learning as a Distinct Subject"
+    audible_pdf: "pp. 11-12"
+    snippets: "Tables 1.1-1.2"
+    key_ideas: ["Quant production chain (data curator -> feature analyst -> strategist -> backtester -> oversight)", "Why lone-wolf quants fail"]
+  "02":
+    part: "Part 1 · Data Analysis"
+    title: "Financial Data Structures"
+    audible_pdf: "pp. 13-25"
+    snippets: "Snippets 2.1-2.4 (PCA weights, futures roll, CUSUM)"
+    key_ideas: ["Tick/volume/dollar bars", "Tick/volume/dollar imbalance & run bars", "ETF trick & continuous futures roll", "Symmetric CUSUM event filter"]
+  "03":
+    part: "Part 1 · Data Analysis"
+    title: "Labeling"
+    audible_pdf: "pp. 26-34"
+    snippets: "Snippets 3.1-3.8 (EWM vol, triple barrier, meta-labeling, drop rare)"
+    key_ideas: ["Fixed-horizon regime drift", "Path-dependent triple barrier (pt, sl, t1)", "Meta-labeling (side vs size, F1 precision/recall trade-off)", "Quantamental integration"]
+  "04":
+    part: "Part 1 · Data Analysis"
+    title: "Sample Weights"
+    audible_pdf: "pp. 35-45"
+    snippets: "Snippets 4.1-4.11 (concurrency, uniqueness, sequential bootstrap, return attribution, time decay)"
+    key_ideas: ["Bar concurrency c_t & average uniqueness u_bar", "Sequential bootstrap", "Return-attributed sample weights", "Cumulative-uniqueness time decay"]
+  "05":
+    part: "Part 1 · Data Analysis"
+    title: "Fractionally Differentiated Features"
+    audible_pdf: "pp. 46-56"
+    snippets: "Snippets 5.1-5.4 (weights, expanding fracdiff, FFD, min d ADF)"
+    key_ideas: ["Stationarity vs memory dilemma", "Binomial weight recursion (1-B)^d", "Fixed-width window fractional differentiation (FFD)", "Minimum stationary d* via ADF"]
+  "06":
+    part: "Part 2 · Modelling"
+    title: "Ensemble Methods"
+    audible_pdf: "pp. 56-61"
+    snippets: "Snippets 6.1-6.2 (bagging accuracy, three RF setups)"
+    key_ideas: ["Bias-variance-noise decomposition", "Correlated learner variance floor", "OOB inflation under overlapping labels", "max_samples = u_bar & bagging vs boosting on noise"]
+  "07":
+    part: "Part 2 · Modelling"
+    title: "Cross-Validation in Finance"
+    audible_pdf: "pp. 62-67"
+    snippets: "Snippets 7.1-7.4 (purge, embargo, PurgedKFold, weighted cvScore)"
+    key_ideas: ["Why shuffled k-fold leaks", "Purging overlapping spans", "Post-test embargo buffer", "Sklearn cross_val_score weighting bug (Sec. 7.5)"]
+  "08":
+    part: "Part 2 · Modelling"
+    title: "Feature Importance"
+    audible_pdf: "pp. 68-78"
+    snippets: "Snippets 8.2-8.10 (MDI, MDA, SFI, PCA orthogonal features, weighted Kendall tau)"
+    key_ideas: ["Marcos' First Law", "MDI vs MDA vs SFI", "Substitution effects & clustered importance", "Orthogonal PCA eigen-importance check"]
+  "09":
+    part: "Part 2 · Modelling"
+    title: "Hyper-Parameter Tuning with Cross-Validation"
+    audible_pdf: "pp. 79-85"
+    snippets: "Snippets 9.1-9.4 (Purged grid/random search, logUniform, sample-weight pipeline)"
+    key_ideas: ["Grid vs randomized search inside PurgedKFold", "Log-uniform priors", "Neg log-loss vs accuracy scoring", "Tuning as multiple testing"]
+  "10":
+    part: "Part 3 · Backtesting"
+    title: "Bet Sizing"
+    audible_pdf: "pp. 86-93"
+    snippets: "Snippets 10.1-10.4 (probability->size, averaging active bets, discretization, dynamic sizing)"
+    key_ideas: ["Predicted probability -> z-score -> bet size", "Averaging overlapping active bets", "Size discretization to curb turnover", "Dynamic limit prices & sizes"]
+  "11":
+    part: "Part 3 · Backtesting"
+    title: "The Dangers of Backtesting"
+    audible_pdf: "pp. 94-95"
+    snippets: "Snippet 11.1 (Second Law), Eqs. 37-38, Figs. 11.1-11.2"
+    key_ideas: ["Seven sins of quantitative investing", "Selection bias under multiple testing", "Minimum Backtest Length (MinBTL)", "Marcos' Second Law"]
+  "12":
+    part: "Part 3 · Backtesting"
+    title: "Backtesting through Cross-Validation"
+    audible_pdf: "pp. 96-99"
+    snippets: "Eqs. 39-44, Figs. 12.1-12.2 (CPCV paths & PBO)"
+    key_ideas: ["Walk-forward weaknesses (one path, overfitting)", "Combinatorial Purged CV (CPCV)", "Multiple backtest paths & Sharpe distribution", "Probability of Backtest Overfitting (PBO)"]
+  "13":
+    part: "Part 3 · Backtesting"
+    title: "Backtesting on Synthetic Data"
+    audible_pdf: "pp. 100-119"
+    snippets: "Snippets 13.1-13.2 (OU optimal trading rule mesh), Figs. 13.1-13.25"
+    key_ideas: ["Discrete Ornstein-Uhlenbeck (OU) calibration", "Optimal profit-take & stop-loss rules without historical backtests", "Synthetic stress-testing across regimes"]
+  "14":
+    part: "Part 3 · Backtesting"
+    title: "Backtest Statistics"
+    audible_pdf: "pp. 120-130"
+    snippets: "Snippets 14.1-14.5 (bet timing, holding period, HHI, DD/TuW, Third Law)"
+    key_ideas: ["Bet timing, holding periods & HHI return concentration", "Drawdown & Time under Water", "PSR, MinTRL, DSR & Marcos' Third Law", "2026 AR(1)+non-Normal PSR, power & Bayesian oFDR"]
+  "15":
+    part: "Part 3 · Backtesting"
+    title: "Understanding Strategy Risk"
+    audible_pdf: "pp. 130-135"
+    snippets: "Snippets 15.1-15.5 (target Sharpe, SymPy, implied precision/frequency, strategy failure)"
+    key_ideas: ["Symmetric & asymmetric payout Sharpe equations", "Implied precision & minimum bet frequency", "Probability of strategy failure (mixture of Gaussians)"]
+  "16":
+    part: "Part 3 · Backtesting"
+    title: "Machine Learning Asset Allocation"
+    audible_pdf: "pp. 136-150"
+    snippets: "Snippets 16.1-16.5 (clustering, quasi-diagonalization, recursive bisection, HRP MC)"
+    key_ideas: ["Markowitz's curse (covariance condition number)", "Tree clustering + quasi-diagonalization + recursive bisection (HRP)", "Post-AFML: NCO & A2A-MCOS"]
+  "17":
+    part: "Part 4 · Useful Financial Features"
+    title: "Structural Breaks"
+    audible_pdf: "pp. 156-166"
+    snippets: "Snippets 17.1-17.4 (SADF inner loop, getXY, lagDF, ADF fit)"
+    key_ideas: ["CUSUM-type & Chow-type DF tests", "Explosive bubble detection via SADF / GSADF", "Sub- and super-martingale tests"]
+  "18":
+    part: "Part 4 · Useful Financial Features"
+    title: "Entropy Features"
+    audible_pdf: "pp. 167-179"
+    snippets: "Snippets 18.1-18.4 (plug-in, LZ library, Kontoyiannis match length, Gao estimators)"
+    key_ideas: ["Shannon, plug-in & Lempel-Ziv / Kontoyiannis entropy", "Binary, quantile & sigma encodings", "Entropy as market efficiency & adverse-selection gauge"]
+  "19":
+    part: "Part 4 · Useful Financial Features"
+    title: "Microstructural Features"
+    audible_pdf: "pp. 180-186"
+    snippets: "Snippets 19.1-19.2 (Corwin-Schultz spread & high-low volatility)"
+    key_ideas: ["First-gen: tick rule, Roll, High-Low volatility, Corwin-Schultz", "Second-gen: Kyle's lambda, Amihud's lambda, Hasbrouck", "Third-gen: PIN, VPIN, BVC & order-flow toxicity"]
+  "20":
+    part: "Part 5 · High-Performance Computing"
+    title: "Multiprocessing and Vectorization"
+    audible_pdf: "pp. 187-200"
+    snippets: "Snippets 20.1-20.14 (vectorization, linParts, nestedParts, mpPandasObj)"
+    key_ideas: ["Vectorizing Cartesian loops", "Atoms vs molecules job partitioning", "Linear vs nested triangle partitions for O(n^2) tasks"]
+  "21":
+    part: "Part 5 · High-Performance Computing"
+    title: "Brute Force and Quantum Computers"
+    audible_pdf: "pp. 201-206"
+    snippets: "Snippets 21.1-21.7 (integer partitions, static/dynamic trajectory optimization)"
+    key_ideas: ["Dynamic portfolio trading trajectories as integer programming", "Quantum annealing formulation"]
+  "22":
+    part: "Part 5 · High-Performance Computing"
+    title: "High-Performance Computational Intelligence and Forecasting Technologies"
+    audible_pdf: "pp. 207-218"
+    snippets: "HPC architecture case studies"
+    key_ideas: ["Cluster/GPU scheduling for large backtest sweeps (mapped here to gpu-swarm)"]

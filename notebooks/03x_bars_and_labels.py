@@ -39,6 +39,10 @@
 # the experimental protocol and cost model; **Sections 5–6** present findings on one month and across the frozen
 # 31-symbol-month panel; **Section 7** lists follow-up research exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 3.1–3.8 · Audible PDF pp. 26–34).** Companion slides:
+# > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
+# > Video: [*Meta-Labeling* (2026)](https://youtu.be/XkchUyk6eOI).
+#
 # ## 2 · Background
 # Comparing bar types and labelling schemes with raw accuracy is misleading: changing the labelling horizon or bar
 # clock alters both **class balance** and **return magnitude**. We therefore track two scale-comparable quantities

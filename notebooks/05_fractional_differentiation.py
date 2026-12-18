@@ -32,6 +32,10 @@
 # implementations, and prompts a prediction; **Section 6** traces the ADF-versus-memory trade-off (including its
 # structural-break caveat); **Section 7** lists follow-up exercises.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 5.1–5.4 · Audible PDF pp. 46–56).** Companion slides:
+# > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
+# > Paper: [*Beyond Econometrics: A Roadmap Towards Financial Machine Learning* (JFDS 2022)](https://ssrn.com/abstract=3365282).
+#
 # ## 2 · Background
 # Using the **backshift operator** $B$ ($B x_t = x_{t-1}$), fractional differentiation of order $d \in [0, 1]$ is
 # derived from the generalised binomial series in three steps:

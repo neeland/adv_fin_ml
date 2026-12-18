@@ -33,6 +33,11 @@
 # research questions; **Section 4** sets up equal-length transaction-time sampling and a shuffle baseline;
 # **Sections 5–6** present findings on one month and across all 31 symbol-months; **Section 7** suggests extensions.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 18, Snippets 18.1–18.4 · Audible PDF pp. 167–179).** Companion slides:
+# > [ORIE 5256 Lecture 8/10 — Useful Financial Features](https://ssrn.com/abstract=3270269) ·
+# > [*Statistical Association: Information-Theoretic Codependence* (2020)](https://ssrn.com/abstract=3512994) ·
+# > Paper: [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
+#
 # ## 2 · Background
 # Encode non-zero tick price changes as a binary message $m_1, \dots, m_n \in \{0, 1\}$ (`1` = up-move, `0` = down-move;
 # zero changes dropped, AFML 18.5.1). Measuring serial order proceeds in three steps:

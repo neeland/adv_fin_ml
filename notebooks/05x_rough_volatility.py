@@ -35,6 +35,10 @@
 # matched Ornstein–Uhlenbeck twin; **Sections 5–6** present single-month and 31-symbol-month findings; **Section 7**
 # outlines follow-up diagnostics.
 #
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 5.1–5.4 · Audible PDF pp. 46–56).** Companion slides:
+# > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
+# > Paper: [*Beyond Econometrics: A Roadmap Towards Financial Machine Learning* (JFDS 2022)](https://ssrn.com/abstract=3365282).
+#
 # ## 2 · Background
 # For a process $X_t$, the **second-order structure function** at lag $\Delta$ is
 #
