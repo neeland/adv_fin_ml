@@ -62,7 +62,8 @@ uv run python scripts/sweep.py collect          # freeze the results the noteboo
 [`docs/quantresearch.md`](docs/quantresearch.md) maps every chapter to López de Prado's Cornell ORIE 5256 slides,
 official Python scripts, companion videos, and post-2018 papers from [quantresearch.org](https://quantresearch.org/),
 [`docs/ecosystem.md`](docs/ecosystem.md) catalogs verified GitHub repos and Hugging Face datasets/models, and
-[`wiki/afml/html/index.html`](wiki/afml/html/index.html) is a compiled Marp slide-deck learning wiki (`scripts/build_wiki.py`).
+[`wiki/afml/html/index.html`](wiki/afml/html/index.html) is a compiled Marp slide-deck learning wiki
+([live on GitHub Pages](https://neeland.github.io/adv_fin_ml/), built by `scripts/build_wiki.py`).
 The sweep runs on a [gpu-swarm](https://github.com/neeland/gpu-swarm) work queue, so Kaggle or Colab can share it
 (see `scripts/sweep.py`).
 
