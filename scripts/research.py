@@ -366,6 +366,7 @@ def ecosystem_guide(eco: dict) -> str:
         "",
     ]
     groups = (
+        ("official_author", "Official author repository (github.com/lopezdeprado)"),
         ("afml_companions", "AFML companions & direct implementations"),
         ("portfolio_and_cv", "Portfolio construction & leakage-safe cross-validation"),
         ("backtesting_and_research", "Backtesting engines, analytics & research platforms"),
@@ -399,6 +400,30 @@ def ecosystem_guide(eco: dict) -> str:
     ]
     for m in eco.get("huggingface_models") or []:
         out.append(f"| [`{m['id']}`]({m['url']}) | {m['chapters']} | {m['role']} |")
+    proj = eco.get("huggingface_project") or {}
+    if proj:
+        out += [
+            "",
+            "## Hugging Face project (`neelan/adv-fin-ml`)",
+            "",
+            "| Artifact | Hugging Face Repo | Role |",
+            "|---|---|---|",
+        ]
+        for kind, entry in proj.items():
+            out.append(
+                f"| **{kind.title()}** | [`{entry['id']}`]({entry['url']}) | {entry['role']} |"
+            )
+    lbs = eco.get("huggingface_leaderboards") or []
+    if lbs:
+        out += [
+            "",
+            "## Relevant Hugging Face leaderboards",
+            "",
+            "| Leaderboard Space | AFML Ch. | Role & Submission Path |",
+            "|---|---|---|",
+        ]
+        for lb in lbs:
+            out.append(f"| [`{lb['id']}`]({lb['url']}) | {lb['chapters']} | {lb['role']} |")
     return "\n".join(out).rstrip() + "\n"
 
 

@@ -10,7 +10,7 @@ not change a level.
 
 ## Chapter 2 · Bars and event sampling
 
-Notebooks: `01_bars` · `02_event_sampling`
+Notebooks: `02a_bars` · `02b_event_sampling`
 
 | Subskill | Level | Last checked | Misconceptions to revisit |
 |---|---|---|---|

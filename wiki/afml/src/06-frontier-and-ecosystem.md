@@ -54,7 +54,7 @@ Every claim tested against a **pre-committed decision rule** on 31 Binance perpe
   <div class="tile"><b class="ok">4</b><span>supported</span></div>
   <div class="tile"><b class="mix">2</b><span>mixed</span></div>
   <div class="tile"><b class="bad">2</b><span>not supported</span></div>
-  <div class="tile"><b>19</b><span>quantresearch chapters</span></div>
+  <div class="tile"><b>22</b><span>quantresearch chapters</span></div>
 </div>
 
 ---
@@ -85,6 +85,7 @@ Every claim tested against a **pre-committed decision rule** on 31 Binance perpe
 
 | Repository | Ch. | Role |
 |---|---|---|
+| [`lopezdeprado/FDR-in-Finance`](https://github.com/lopezdeprado/FDR-in-Finance) | 11, 14 | Official Marcos López de Prado (2026) repo: identification failure… |
 | [`BlackArbsCEO/Adv_Fin_ML_Exercises`](https://github.com/BlackArbsCEO/Adv_Fin_ML_Exercises) | 02-19 | Community exercise notebooks & snippet reference (bars, labels… |
 | [`jjakimoto/finance_ml`](https://github.com/jjakimoto/finance_ml) | 02-19 | Clean Python library porting AFML & ML for Asset Managers utilities |
 | [`hudson-and-thames/mlfinlab`](https://github.com/hudson-and-thames/mlfinlab) | 02-19 | Historical open-source AFML package (archived/commercialized later… |
@@ -105,7 +106,7 @@ Every claim tested against a **pre-committed decision rule** on 31 Binance perpe
 
 | Hugging Face dataset | AFML Ch. | Granularity |
 |---|---|---|
-| [`Obliviongt/binance-futures-aggtrades`](https://huggingface.co/datasets/Obliviongt/binance-futures-aggtrades) | 00-19 (default) | Tick-level aggTrades (exact aggressor side) |
+| [`Obliviongt/binance-futures-aggtrades`](https://huggingface.co/datasets/Obliviongt/binance-futures-aggtrades) | 01-19 (default) | Tick-level aggTrades (exact aggressor side) |
 | [`cryptohftdata/binance-futures-top10`](https://huggingface.co/datasets/cryptohftdata/binance-futures-top10) | 01, 02, 18, 19 | High-frequency L1/L2 futures data |
 | [`predict-quant/binance-future-orderbook`](https://huggingface.co/datasets/predict-quant/binance-future-orderbook) | 18, 19 | Order book snapshots |
 | [`Torch-Trade/btcusdt_perp_bookticker_features_1m_05_2023_to_03_2024`](https://huggingface.co/datasets/Torch-Trade/btcusdt_perp_bookticker_features_1m_05_2023_to_03_2024) | 08, 19 | 1-minute book-ticker features |

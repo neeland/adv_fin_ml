@@ -16,7 +16,7 @@
 # %% [markdown]
 # # 03 · Labelling: the triple-barrier method and meta-labelling
 #
-# **AFML chapter 3 (Labelling: fixed-horizon, triple-barrier, and meta-labelling)**
+# **AFML Chapter 3 (§3.1–3.9: Fixed-horizon flaws, dynamic thresholds, triple barriers, meta-labelling, quantamental integration, and rare labels)**
 #
 # ## 1 · Introduction
 # Most financial ML pipelines label observations with a **fixed horizon**: take the $h$-bar return and assign $+1$,
@@ -31,37 +31,53 @@
 # implementation, and asks for a prediction; **Section 6** presents empirical findings — including an honest assessment
 # of meta-labelling performance; **Section 7** lists follow-up exercises.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 3.1–3.8 · Audible PDF pp. 26–34).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 3, §3.1–3.9, Snippets 3.1–3.8 · Audible PDF pp. 26–34).** Companion slides:
 # > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
 # > Video: [*Meta-Labeling* (2026)](https://youtu.be/XkchUyk6eOI).
 #
 # ## 2 · Background
-# Consider an event opened at time $t_0$ with price $p_{t_0}$ and trailing volatility scale $\sigma_{t_0}$:
+# Consider an event opened at time $t_0$ with price $p_{t_0}$ and trailing volatility scale $\sigma_{t_0}$
+# (Snippet 3.1, §3.3). AFML §3.2 highlights two fatal flaws of **fixed-time horizon** labelling: pairing static
+# thresholds $\tau$ with volatile regimes (e.g. $\sigma \approx 10^{-4}$ overnight vs. $10^{-2}$ at open collapses
+# quiet labels into `0`), and ignoring the **intra-horizon path** (crediting profits to trades that would have hit
+# stop-losses or margin calls along the way).
 #
-# 1. **Fixed-horizon label** with horizon $h$ and constant dead-zone $\tau$:
+# 1. **Fixed-horizon label (§3.2)** with horizon $h$ and constant dead-zone $\tau$:
 #
 # $$y_i^{\text{FH}} = \begin{cases} +1 & r_{t_0, t_0+h} > \tau \\ -1 & r_{t_0, t_0+h} < -\tau \\ 0 & |r_{t_0, t_0+h}| \le \tau. \end{cases} \tag{2.1}$$
 #
-# 2. **Triple-barrier first touch** over path returns $r(t) = p_t / p_{t_0} - 1$ for $t \in [t_0, t_1^{\max}]$ with
-#    profit-take and stop-loss multipliers $(\pi, \varsigma)$:
+# 2. **Triple-barrier first touch (§3.4–3.5, Snippets 3.2–3.5)** over path returns $r(t) = p_t / p_{t_0} - 1$ for
+#    $t \in [t_0, t_1^{\max}]$ with profit-take and stop-loss multipliers $(\pi, \varsigma)$:
 #
 # $$t_{\text{pt}} = \min\{t : r(t) \ge \pi\sigma_{t_0}\}, \qquad t_{\text{sl}} = \min\{t : r(t) \le -\varsigma\sigma_{t_0}\}, \qquad t_1 = \min(t_{\text{pt}}, t_{\text{sl}}, t_1^{\max}). \tag{2.2}$$
 #
-# 3. **Directional versus meta-label:** without a primary side, $y_i = \operatorname{sign}(r(t_1))$ (or $+1/-1$ on
-#    `pt`/`sl`). When a **primary model** already supplies a side $s_i \in \{-1, +1\}$, compute the signed path return
-#    $s_i \cdot r(t)$ and set the binary **meta-label**:
+#    Notice an essential symmetry rule (§3.5): without an exogenous primary side, profit-taking and stop-loss are
+#    indistinguishable, so barriers must be **symmetric** ($\pi = \varsigma$, e.g. `[1, 1, 1]` with vertical expiry).
+#    Only once a primary model provides the side can barriers become asymmetric (e.g. `[1, 2, 1]` or `[0, 1, 1]`).
 #
-# $$y_i^{\text{meta}} = \mathbf{1}\!\left[s_i \cdot r(t_1) > 0\right] \in \{0, 1\}. \tag{2.3}$$
+# 3. **Directional versus meta-label (§3.6–3.7, Snippets 3.6–3.7):** without a primary side,
+#    $y_i = \operatorname{sign}(r(t_1))$ (AFML's default on vertical touches; Exercise 3.3 tests setting vertical
+#    touches to `0`). When a **primary model** already supplies a side $s_i \in \{-1, +1\}$, compute the signed path
+#    return $s_i \cdot r(t)$ and set the binary **meta-label**:
 #
-# > **A note on why meta-labelling separates precision from recall.** A simple primary rule (e.g., CUSUM breakout) can
-# > achieve high **recall** by betting on every move, at the cost of low **precision**. A secondary ML classifier then
-# > focuses exclusively on filtering false positives — trading away recall to lift precision and size bets intelligently.
+# $$y_i^{\text{meta}} = \mathbf{1}\!\left[s_i \cdot r(t_1) > 0\right] \in \{0, 1\}, \qquad F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}. \tag{2.3}$$
 #
-# | Labelling scheme | Path-dependent? | Volatility-scaled? | Output meaning |
+# > **A note on why meta-labelling lifts $F_1$ and enables the "Quantamental Way" (AFML §3.6–3.8).** A high-recall,
+# > low-precision primary model (e.g., CUSUM breakout, fundamental thesis, or discretionary PM call) flags candidate
+# > bets; the secondary ML model learns purely *whether to act and how much to size*, filtering out false positives to
+# > boost **precision** and **$F_1$**. AFML §3.6–3.8 highlights four structural benefits: (1) wrapping white-box or
+# > fundamental theories cleanly, (2) limiting overfitting since ML only sizes, (3) allowing separate long vs. short
+# > secondary models, and (4) keeping ML capacity focused on avoiding large losing bets.
+#
+# > **A note on rare labels (AFML §3.9, Snippet 3.8).** When wide barriers leave a minority class under ~5% of events,
+# > `labeling.drop_rare_labels` (`dropLabels`) recursively drops rare classes while retaining at least two classes so
+# > tree probability calibration is not distorted.
+#
+# | Labelling scheme (AFML Ch. 3) | Path-dependent? | Volatility-scaled? | Output meaning |
 # |---|---|---|---|
-# | **Fixed horizon** (eq. 2.1) | No | No | Terminal sign outside $\pm\tau$ (drifts with regime) |
-# | **Triple barrier** (eq. 2.2) | Yes | Yes | First barrier touched (`pt`, `sl`, or `t1` expiry) |
-# | **Meta-labelling** (eq. 2.3) | Yes | Yes | Binary $1/0$: did the primary model's side make money? |
+# | **Fixed horizon (§3.2, eq. 2.1)** | No | No | Terminal sign outside $\pm\tau$ (drifts with regime) |
+# | **Triple barrier (§3.4–3.5, eq. 2.2)** | Yes | Yes | First barrier touched (`pt`, `sl`, or `t1` expiry); symmetric when side unknown |
+# | **Meta-labelling (§3.6–3.8, eq. 2.3)** | Yes | Yes | Binary $1/0$: act/pass & bet size on top of a primary side model |
 #
 # ## 3 · Hypotheses and research questions
 # ### 3.1 Hypotheses
@@ -114,7 +130,7 @@ trades = data.load_trades()
 db = bars.dollar_bars(trades, trades["dollar"].sum() / 6000)
 close = db["close"]
 vol = labeling.ewm_vol(close, span=100)
-side = filters.cusum_filter(close, 1.5 * vol, return_side=True)  # events + primary side (from 02)
+side = filters.cusum_filter(close, 1.5 * vol, return_side=True)  # events + primary side (from 02b)
 t1 = labeling.vertical_barrier(side.index, close, n_bars=20)
 print(f"{len(db):,} dollar bars, {len(side):,} CUSUM events")
 
@@ -235,11 +251,15 @@ ax.set_xlabel("secondary-model threshold"); ax.legend(loc="upper left"); ax2.leg
 #   CV confirms no tradable filter edge (**RQ 3.3**).
 #
 # ## 7 · Future research and exercises
-# 1. **Asymmetric barriers.** Repeat with `pt_sl=(2, 1)` and `(1, 2)`. How does the label balance shift, and what
-#    payoff profile (trend-following vs mean-reversion) does each asymmetry represent?
-# 2. **Mean-reversion primary.** Flip the primary side to `-side`. Is primary precision the exact complement
-#    $1 - p_{\text{cont}}$? Explain why `ret == 0` or vertical-barrier touches break exact symmetry.
-# 3. **Rare-label dropping (AFML 3.8).** With wide barriers `pt_sl=(3, 3)`, most events expire at `t1`. Apply
-#    `labeling.drop_rare_labels` and examine what information is discarded.
-# 4. **Fixed horizon versus triple barrier.** Train the same purged-CV forest on both label sets over the exact same
-#    CUSUM events and compare out-of-sample log-loss.
+# 1. **Asymmetric barriers & trend vs. mean-reversion primaries (AFML Ex 3.4, Ex 3.5).** Repeat meta-labelling with
+#    (a) a moving-average crossover trend primary and `pt_sl=(1, 2)`, and (b) a Bollinger-band mean-reversion primary
+#    with `pt_sl=(0, 2)` (no profit cap, stop-loss + expiry only). Compare accuracy, precision, recall, and $F_1$
+#    before vs. after meta-labelling under purged CV.
+# 2. **Vertical-barrier zero labelling (AFML Ex 3.3).** Modify `triple_barrier` so events expiring at `t1` receive label
+#    `0` instead of `sign(ret)`. How does class balance change across `pt_sl=(1, 1)` vs. `(2, 2)`?
+# 3. **Rare-label dropping (AFML §3.9, Ex 3.2).** With wide barriers `pt_sl=(3, 3)`, most events expire at `t1`. Apply
+#    `labeling.drop_rare_labels` (`Snippet 3.8`) and examine what information is discarded.
+# 4. **Mean-reversion symmetry check.** Flip the CUSUM primary side to `-side`. Is primary precision the exact
+#    complement $1 - p_{\text{cont}}$? Explain why `ret == 0` or vertical-barrier touches break exact symmetry.
+# 5. **Fixed horizon versus triple barrier.** Train the same purged-CV forest on both label sets over the exact same
+#    CUSUM events and compare out-of-sample log-loss (and compare with the 31-month panel in `03x_bars_and_labels`).

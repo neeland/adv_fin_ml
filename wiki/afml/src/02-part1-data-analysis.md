@@ -50,7 +50,7 @@ style: |
 
 **Chapters 2–5** · Bars, CUSUM Event Sampling, Triple-Barrier & Meta-Labelling, Sample Weights, and Fractional Differentiation.
 
-<div class="note">Notebooks: <code>00_data</code> · <code>01_bars</code> · <code>02_event_sampling</code> · <code>03_labelling</code> · <code>04_sample_weights</code> · <code>05_fractional_differentiation</code> · Frontier: <code>03x</code>, <code>04x</code>, <code>05x</code></div>
+<div class="note">Notebooks: <code>01_data</code> · <code>02a_bars</code> · <code>02b_event_sampling</code> · <code>03_labelling</code> · <code>04_sample_weights</code> · <code>05_fractional_differentiation</code> · Frontier: <code>03x</code>, <code>04x</code>, <code>05x</code></div>
 
 ---
 
@@ -60,14 +60,14 @@ style: |
 
 <div class="cols"><div>
 
-**Standard vs Information Bars (`01_bars`):**
+**Standard vs Information Bars (`02a_bars`):**
 * **Time bars** oversample dead hours, undersample bursts.
 * **Dollar bars** ($\sum p_t v_t \ge D$) stay invariant when price doubles.
 * **Imbalance bars** ($|\sum b_t w_t| \ge \mathbb{E}_0[T]|\mathbb{E}_0[b_t w_t]|$) suffer **EWMA threshold feedback** — unclipped, they collapse to 1-tick bars on DOGE 2022-10. **Run bars** stay bounded.
 
 </div><div>
 
-**Symmetric CUSUM Filter (`02_event_sampling`, Snippet 2.4):**
+**Symmetric CUSUM Filter (`02b_event_sampling`, Snippet 2.4):**
 $$S^+_t = \max(0, S^+_{t-1} + r_t), \quad S^-_t = \min(0, S^-_{t-1} + r_t)$$
 * Fires when $S^+_t > h_t$ or $S^-_t < -h_t$, then resets to $0$.
 * Unlike Bollinger bands, hovering never triggers duplicate events.
@@ -75,7 +75,7 @@ $$S^+_t = \max(0, S^+_{t-1} + r_t), \quad S^-_t = \min(0, S^-_{t-1} + r_t)$$
 
 </div></div>
 
-> **Real-data trap (`00_data`):** 29 Oct 2022 is missing from DOGEUSDT 2022-10, ~25% of trades share a millisecond, and 7 panel files had an embedded CSV header row (`data.standardise`).
+> **Real-data trap (`01_data`):** 29 Oct 2022 is missing from DOGEUSDT 2022-10, ~25% of trades share a millisecond, and 7 panel files had an embedded CSV header row (`data.standardise`).
 
 ---
 

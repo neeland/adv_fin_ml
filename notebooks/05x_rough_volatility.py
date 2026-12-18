@@ -48,23 +48,33 @@
 # (Brownian / Ornstein–Uhlenbeck at short lags), $H > \tfrac{1}{2}$ is persistent, and $H < \tfrac{1}{2}$ is **rough**.
 #
 # Crucially, you never observe spot variance $\sigma_t^2$. You observe **realised variance** $RV_t$, the sum of $M$
-# noisy squared intraday returns inside a window. Writing the log-estimation error as $\varepsilon_t$:
+# noisy squared intraday returns inside a window. Writing the log-estimation error as $\varepsilon_t$ (approximately
+# independent across disjoint windows with $\mathbb{E}[\varepsilon_t] = 0$ and $\mathbb{V}[\varepsilon_t] = \sigma_\varepsilon^2$),
+# we begin with the measurement model in equation (2.2a), take lag-$\Delta$ increments in (2.2b), expand the squared
+# increment expectation in (2.2c), and drop vanishing cross-covariances for $\Delta \ge 1$ to obtain the observed
+# structure function in (2.2d):
 #
-# 1. **Measurement model:** $\log RV_t = \log\sigma_t^2 + \varepsilon_t$, where $\varepsilon_t$ is approximately
-#    independent across disjoint windows with variance $\mathbb{V}[\varepsilon]$.
-# 2. **Lag-$\Delta$ increment:** $\log RV_{t+\Delta} - \log RV_t = (\log\sigma_{t+\Delta}^2 - \log\sigma_t^2) + (\varepsilon_{t+\Delta} - \varepsilon_t)$.
-# 3. **Observed structure function** (for $\Delta \ge 1$):
-#
-# $$m_{\text{obs}}(\Delta) = m_\sigma(\Delta) + 2\,\mathbb{V}[\varepsilon]. \tag{2.2}$$
+# $$\begin{aligned}
+# \log RV_t &= \log\sigma_t^2 + \varepsilon_t, \tag{2.2a} \\
+# \log RV_{t+\Delta} - \log RV_t &= \bigl(\log\sigma_{t+\Delta}^2 - \log\sigma_t^2\bigr) + (\varepsilon_{t+\Delta} - \varepsilon_t), \tag{2.2b} \\
+# m_{\text{obs}}(\Delta) &= \mathbb{E}\!\left[\bigl(\log\sigma_{t+\Delta}^2 - \log\sigma_t^2\bigr)^2\right]
+#   + \mathbb{E}\!\left[(\varepsilon_{t+\Delta} - \varepsilon_t)^2\right] \tag{2.2c} \\
+# &= m_\sigma(\Delta) + 2\,\mathbb{V}[\varepsilon]. \tag{2.2d}
+# \end{aligned}$$
 #
 # Because $2\,\mathbb{V}[\varepsilon]$ is a **positive constant that does not shrink as $\Delta \to 0$**, it lifts the
 # left end of the log–log plot, flattens the slope, and pulls the estimated $\hat H$ down towards zero even when
 # $\log\sigma_t^2$ is perfectly smooth ($H = \tfrac{1}{2}$).
 #
-# > **A note on calibrating the smooth twin.** Independent estimation noise $\varepsilon_t$ contributes zero to
-# > autocovariances at non-zero lags $\Delta \ge 1$. Matching the twin's mean-reversion rate $\kappa$ and stationary
-# > spread $\text{sd}$ to the data's lag-12 and lag-72 autocovariances (1 hour and 6 hours) therefore isolates the slow
-# > volatility dynamics without fitting the short-lag noise floor.
+# > **A note on linking AFML Chapter 5 ($d$) to the Hurst exponent ($H$) and calibrating the twin.** In fractional
+# > integration (Hosking 1981, AFML §5.3–5.4), a fractional Brownian increment with Hurst exponent $H$ has memory
+# > parameter $d_{\text{mem}} = H - \tfrac{1}{2}$ (so ordinary Brownian log-prices sit at $H = \tfrac{1}{2}$ and need
+# > $d^* < 0.6$ in AFML Table 5.1, whereas "rough" log-volatility at $H \approx 0.1$ looks *anti-persistent* with
+# > $d_{\text{mem}} \approx -0.4$ — just like an over-differenced series in AFML Ex 5.1). Crucially, independent
+# > estimation noise $\varepsilon_t$ contributes zero to autocovariances at non-zero lags $\Delta \ge 1$. Matching the
+# > twin's mean-reversion rate $\kappa$ and stationary spread $\text{sd}$ to the data's lag-12 and lag-72
+# > autocovariances (1 hour and 6 hours) therefore isolates the slow volatility dynamics without fitting the short-lag
+# > noise floor.
 #
 # | Series compared | True spot $H$ | Estimation error $\varepsilon_t$ | What its measured $\hat H$ tests |
 # |---|---|---|---|
@@ -246,5 +256,6 @@ panel.groupby("symbol")[["H_data", "H_realised", "data_minus_twin"]].mean().roun
 #    then cross zero?
 # 4. **Noise-adjusted fit.** Fit $m(\Delta) = c + b\Delta^{2H}$ (equation 2.2) instead of a straight log–log line. What
 #    $H$ survives once the noise floor $c = 2\,\mathbb{V}[\varepsilon]$ is subtracted?
-# 5. **Link to Chapter 5.** Notebook `05_fractional_differentiation` picks $d$ for log-prices using an ADF test. Which
-#    part of that procedure can be fooled by additive measurement noise in the same way?
+# 5. **Link to AFML Chapter 5 (Ex 5.1, §5.6).** Notebook `05_fractional_differentiation` picks $d^*$ for log-prices
+#    using an ADF test (where over-differencing creates anti-persistent negative autocorrelation, Ex 5.1). Which part
+#    of that $d^*$ search can be fooled by additive measurement noise or bid–ask bounce in the same way?

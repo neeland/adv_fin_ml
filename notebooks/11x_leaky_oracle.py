@@ -35,14 +35,18 @@
 # constructs the honest search and the single-bar leak; **Sections 5–6** present findings on one month and across all
 # 31 symbol-months; **Section 7** outlines code-level leakage audits and exercises.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 11–12, Snippet 11.1, Eqs. 37–44 · Audible PDF pp. 94–99).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 11 §11.2–11.6, Snippet 11.1; Ch. 12 §12.2–12.5 · Audible PDF pp. 94–99).** Companion slides:
 # > [ORIE 5256 Lecture 5/10 — Backtesting I](https://ssrn.com/abstract=3257497) ·
 # > [Lecture 6/10 — Backtesting II](https://ssrn.com/abstract=3261943) ·
-# > Official code: [`PSR.py.txt`](https://quantresearch.org/PSR.py.txt), [`DSR.py.txt`](https://quantresearch.org/DSR.py.txt),
+# > Official code: [`lopezdeprado/FDR-in-Finance`](https://github.com/lopezdeprado/FDR-in-Finance),
+# > [`PSR.py.txt`](https://quantresearch.org/PSR.py.txt), [`DSR.py.txt`](https://quantresearch.org/DSR.py.txt),
 # > [`CSCV_1.py.txt`](https://quantresearch.org/CSCV_1.py.txt) ·
-# > 2026 updates: [*Being Honest in Backtest Reporting*](https://ssrn.com/abstract=3232452) ·
-# > [*The Deflated Sharpe Ratio* (JPM 2026)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7198158) ·
-# > Video: [*The False Discovery Rate in Finance* (2026)](https://www.youtube.com/watch?v=Nw1GsVKN9hc).
+# > YouTube lectures: [*The False Discovery Rate in Finance* (2026)](https://www.youtube.com/watch?v=Nw1GsVKN9hc) ·
+# > [*Why Are Most Published Investment Factors False?* (2026)](https://youtu.be/jILpfM5e6RI) ·
+# > [*How Easy Is It to Overfit a Backtest?* (2014)](https://youtu.be/7REU98IjHAw) ·
+# > [*Illegitimate Science* (Wharton 2015)](https://youtu.be/KKduDAbZ4Uk) ·
+# > 2026 papers: [*Being Honest in Backtest Reporting*](https://ssrn.com/abstract=3232452) ·
+# > [*The Deflated Sharpe Ratio* (JPM 2026)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7198158).
 #
 # ## 2 · Background
 # All Sharpe ratios here are **per bar** ($\widehat{SR} = \bar r / s_r$ with `ddof=1`), matching the sample length $T$.
@@ -59,14 +63,28 @@
 # $$SR^*_{\text{luck}} \approx \sigma_{SR}\left[(1 - \gamma)\,\Phi^{-1}\!\left(1 - \frac{1}{N}\right) + \gamma\,\Phi^{-1}\!\left(1 - \frac{1}{Ne}\right)\right]. \tag{2.2}$$
 #
 # 3. **Deflated Sharpe Ratio (DSR):** evaluate equation (2.1) at $SR^* = SR^*_{\text{luck}}$.
-# 4. **Probability of Backtest Overfitting (PBO, AFML 11.6 / 12):** split the $T \times N$ trial return matrix into
-#    $S = 10$ contiguous blocks; across all $\binom{10}{5} = 252$ in-sample / out-of-sample partitions, PBO is the
-#    fraction of splits in which the in-sample winner ranks at or below the out-of-sample median.
+# 4. **Probability of Backtest Overfitting (PBO, AFML §11.6) & Combinatorial Purged CV (CPCV, AFML §12.4):**
+#    In CSCV (§11.6), split the $T \times N$ trial return matrix $M$ into an even number $S$ of contiguous blocks (here
+#    $S = 10$, giving $\binom{10}{5} = 252$ half-sample splits $c \in C_S$). On each split, find the in-sample winner
+#    $n^*$ on $J$, locate its out-of-sample relative rank $\bar\omega_c \in (0, 1)$ on $\bar J$, form the rank logit
+#    $\lambda_c = \ln(\bar\omega_c / (1 - \bar\omega_c))$, and integrate the empirical logit density below zero:
 #
-# > **A note on what return-matrix statistics can and cannot see.** DSR and PBO test whether a strategy's performance
-# > is an artefact of **searching across many random trials** (variance across rows/splits). A look-ahead bug succeeds
-# > in *every* block — in sample and out of sample alike — so to any return-only statistic it looks indistinguishable
-# > from genuine, rock-solid alpha.
+# $$\text{PBO} = \phi = \int_{-\infty}^{0} f(\lambda)\,d\lambda = P(\bar\omega_c \le 0.5). \tag{2.3}$$
+#
+#    Complementarily, **CPCV (§12.4)** partitions $T$ observations into $N$ sequential groups and tests all
+#    $\binom{N}{k}$ splits of $k$ test groups (with purging and embargo), stitching forecasts into
+#    $\varphi[N, k] = \frac{k}{N}\binom{N}{k} = \binom{N-1}{k-1}$ complete backtest paths (eliminating walk-forward's
+#    single-path overfitting and warm-up loss $\frac{T+3t_0}{4T}$, §12.2.1) and cutting path-mean Sharpe variance to
+#    $\sigma^2[\bar y] = \sigma^2(\bar\rho + \frac{1-\bar\rho}{\varphi})$ (§12.5).
+#
+# > **A note on AFML's Seven Sins (§11.2), Marcos's Second Law (Snippet 11.1), and what return-matrix statistics cannot see.**
+# > AFML §11.2 catalogues Luo et al.'s **Seven Sins of Quantitative Investing**: (1) survivorship bias, (2) **look-ahead
+# > bias** (release lags, backfills, same-bar close fills — Ex 11.1–11.2), (3) ex-post storytelling, (4) data mining &
+# > snooping, (5) transaction costs, (6) outliers, and (7) shorting/borrow constraints. **Marcos's Second Law** (§11.5,
+# > Snippet 11.1) warns never to research under the influence of a backtest. Crucially, DSR and PBO defend specifically
+# > against **Sin #4 (data snooping across $N$ trials)** — they inspect only the return matrix $M$. **Sin #2
+# > (look-ahead bias)** succeeds in *every* block — in sample and out of sample alike — so to any return-only statistic
+# > it looks indistinguishable from genuine, rock-solid alpha.
 #
 # | Diagnostic | What it inspects | Catches multiple-testing luck? | Catches look-ahead leakage? |
 # |---|---|---|---|
@@ -235,14 +253,16 @@ panel[panel["honest_pbo"] < 0.05][["symbol", "month", "honest_sharpe", "honest_d
 # * **Overall claim verdict (`ch11-leaky-oracle-passes` in `research/claims.yml`):** **Supported**.
 #
 # ## 7 · Future research and exercises
-# 1. **Effective number of trials.** The 48 honest rules are strongly correlated with one another. Cluster their return
-#    matrix by correlation (AFML 14.7) and deflate with the effective number of clusters $N_{\text{eff}} < 48$. Does
-#    any honest search now clear `DSR > 0.95`?
-# 2. **A subtler leak.** Blend $p\%$ of the `delay=0` oracle into an honest rule. How small can $p$ be while still
-#    winning the 49-trial search and passing DSR and PBO? Does the 1-bar delay check still flag it?
-# 3. **Automated causality guard.** Turn *"perturb future prices $t > t_0$ and verify past signals $t \le t_0$ do not
-#    change"* into a reusable unit test `assert_causal(signal_fn, bars)` and run it on every column of
-#    `afml.features.bar_features`.
-# 4. **Serial correlation in PSR.** Equation (2.1) assumes serially independent returns, whereas holding periods
-#    `hold > 1` smooth positions across bars. Which direction does positive autocorrelation push PSR, and how does
-#    Chapter 4's uniqueness adjustment relate?
+# 1. **Diagnosing the Seven Sins & walk-backward symmetry (AFML Ex 11.1, Ex 11.2, Ex 12.1).** Why does trading at the
+#    same bar close used to compute the signal (Ex 11.2) correspond directly to `delay=0` here? Reverse the time order
+#    of `close` and rerun a walk-forward momentum rule (Ex 12.1): what does a sharp forward-vs-reversed Sharpe flip
+#    expose about single-path walk-forward backtests?
+# 2. **CPCV path design (AFML §12.4, Ex 12.4).** Find valid $(N, k)$ pairs producing $\varphi[N, k] = \binom{N-1}{k-1} = 1{,}000$
+#    complete backtest paths (comparing $k=2$ where $N = \varphi + 1$ vs. larger $k$), and check how many `PurgedKFold`
+#    fits each choice requires.
+# 3. **Effective number of trials (AFML §14.7 & notebook `14x`).** The 48 honest rules are strongly correlated with one
+#    another. Deflate with `stats.effective_trials(trials)` ($N_{\text{eff}} < 48$) — see notebook `14x_sharpe_inference`
+#    for the 31-month panel answer.
+# 4. **A subtler leak & automated causality guard.** Blend $p\%$ of the `delay=0` oracle into an honest rule to find
+#    the minimum $p$ that still clears DSR and PBO, then turn *"perturb future prices $t > t_0$ and verify past signals
+#    $t \le t_0$ do not change"* into a unit test `assert_causal(signal_fn, bars)` over `afml.features.bar_features`.

@@ -5,7 +5,7 @@
 #   skills:    the subskills the socratic-tutor skill places and drills you on (levels 0-5).
 "02":
   title: Bars and event sampling
-  notebooks: [01_bars, 02_event_sampling]
+  notebooks: [02a_bars, 02b_event_sampling]
   query: '"information-driven bars" OR "dollar bars" OR "volume bars" OR "imbalance bars" OR "volume clock" OR "intrinsic time" OR "directional change"'
   keywords: ['information.driven', '(dollar|volume|tick|imbalance|run) bars?', 'volume clock', 'intrinsic time', 'directional change', 'CUSUM filter']
   skills: [why clock time misleads, dollar vs volume vs tick bars, imbalance-bar feedback, CUSUM event sampling]

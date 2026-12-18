@@ -34,11 +34,14 @@
 # series and identification placebo; **Sections 5–6** report single-month and 31-symbol-month panel results;
 # **Section 7** outlines open diagnostics.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 19, Snippets 19.1–19.2 · Audible PDF pp. 180–186).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 19 §19.2–19.7, Snippets 19.1–19.2 · Audible PDF pp. 180–186).** Companion slides:
 # > [ORIE 5256 Lecture 8/10 — Useful Financial Features](https://ssrn.com/abstract=3270269) ·
 # > [*Market Microstructure in the Age of ML*](https://ssrn.com/abstract=3193702) ·
 # > Code & PDF: [`OEH.py.txt`](https://quantresearch.org/OEH.py.txt) · [`VPIN.pdf`](https://quantresearch.org/VPIN.pdf) ·
-# > Video: [*Optimal Execution Horizon* (2026)](https://youtu.be/GtmYvs2G6K8) ·
+# > YouTube lectures: [*Optimal Execution Horizon* (2026)](https://youtu.be/GtmYvs2G6K8) ·
+# > [*Microstructure of the Flash Crash (VPIN)*](https://youtu.be/IngpJ18AhWU) ·
+# > [*VPIN Flow Toxicity & Liquidity Crashes*](https://youtu.be/0vPMZXGHMpc) ·
+# > [*What Is High Frequency Trading?*](https://youtu.be/FGHbddeUBuQ) ·
 # > Paper: [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
 #
 # ## 2 · Background
@@ -65,6 +68,23 @@
 # > so the optimiser outputs an arbitrary number (often near $0.8$–$0.9$). An $H_0$ estimate is therefore only
 # > interpretable **after** the plain log–log slope (`roughness.hurst`) proves that the real flow is more persistent
 # > than shuffled flow.
+#
+# > **A note on AFML Chapter 19's three generations of microstructure features (§19.2–19.7).** Our experiment sits
+# > directly inside AFML §19.6.5 (*Serial Correlation of Signed Order Flow*: Toth et al. 2011 show persistence below a
+# > few hours stems overwhelmingly from **order splitting**, not herding). AFML organises the broader microstructure
+# > literature into three generations:
+# > * **1st gen — price sequences (§19.3):** Tick Rule (+ 5 derived transforms: Kalman $\mathbb{E}_t[b_{t+1}]$, structural
+# >   breaks, entropy, Wald–Wolfowitz runs, FFD of $\sum b_t$), **Roll spread** $c = \sqrt{\max(0, -\operatorname{Cov}[\Delta p_t, \Delta p_{t-1}])}$,
+# >   Parkinson/Beckers High–Low vol, and **Corwin–Schultz spread / Becker–Parkinson vol** (Snippets 19.1–19.2, vital in OTC/bond markets).
+# > * **2nd gen — strategic trade models (§19.4):** **Kyle's $\lambda$** ($\Delta p_t = \lambda\, b_t V_t + \varepsilon_t$,
+# >   equilibrium $\lambda = \frac{1}{2}\sqrt{\Sigma_0/\sigma_u^2}$), **Amihud's $\lambda$** ($|\Delta\ln\tilde p_\tau| \propto \sum p_t V_t$),
+# >   and **Hasbrouck's $\lambda$** ($\Delta\ln\tilde p_\tau \propto \sum b_t\sqrt{p_t V_t}$). AFML emphasises passing
+# >   regression **$t$-values** rather than raw $\hat\lambda$ point estimates into ML models.
+# > * **3rd gen — sequential trade & behavioral footprints (§19.5–19.7):** EKOP **PIN**, **VPIN**
+# >   ($\widehat{\text{VPIN}} = \frac{1}{nV}\sum_{\tau=1}^n |V_\tau^B - V_\tau^S|$ on volume bars), round-size GUI vs.
+# >   silicon order sizes (§19.6.1), four predatory HFT archetypes (quote stuffers, danglers, liquidity squeezers, pack
+# >   hunters, §19.6.2), TWAP first-5-second minute spikes (§19.6.3), and **microstructural information**
+# >   $\varphi_\tau = F[-L_\tau]$ measured via market-maker cross-entropy failure (§19.7).
 #
 # | Quantity | Definition | What it tests |
 # |---|---|---|
@@ -245,13 +265,17 @@ panel[panel["persistent"] == 0][["symbol", "month", "H0", "H0_count", "plain", "
 #   flow in this crypto perpetual panel (neither pre-committed interval holds).
 #
 # ## 7 · Future research and exercises
-# 1. **Kyle's lambda vs prediction.** Regress contemporaneous 1-minute log-returns on signed dollar flow $q_t$, then
-#    regress the *next* minute's return $r_{t+1}$ on $q_t$. Explain the economic difference between price impact and
-#    return predictability.
-# 2. **True side versus tick rule (AFML 19.3).** Rebuild `minute_flow` using `bars.tick_rule` instead of Binance's
-#    exact `side`. How far does $H_0$ shift, and what does that imply for studies without true aggressor flags?
-# 3. **Winsorising whale prints.** Cap individual trade dollar sizes at the 99.9th percentile and re-estimate signed-
-#    dollar $H_0$. Does it move from `0.633` towards `0.75` or `H0_count = 0.827`?
+# 1. **1st & 2nd gen liquidity suite (AFML Ex 19.2, Ex 19.4–19.7).** On DOGE/USDT dollar bars, estimate **Roll's spread**,
+#    **Corwin–Schultz spread** (`Snippet 19.1`), and **Kyle / Amihud / Hasbrouck's $\lambda$** (extracting both $\hat\lambda$
+#    and its regression $t$-value, §19.4). Also regress next-minute return $r_{t+1}$ on $q_t$ to separate contemporaneous
+#    price impact from return predictability.
+# 2. **True side vs. tick rule & VPIN toxicity (AFML Ex 19.1, Ex 19.8, Ex 19.12).** Rebuild `minute_flow` using
+#    `bars.tick_rule` instead of Binance's exact `side` (`Ex 19.1`, `Ex 19.12`), and compute volume-bar **VPIN** across
+#    the October 2022 DOGE pump (`Ex 19.8`).
+# 3. **TWAP execution footprints & whale winsorising (AFML §19.6.1, §19.6.3, Ex 19.9, Ex 19.11).** Run a 95% KS test
+#    comparing trade volume in the first 5 seconds of each minute against all other seconds (`Ex 19.11`), and cap
+#    individual trade dollar sizes at the 99.9th percentile to see if signed-dollar $H_0$ moves from `0.633` toward `0.75`
+#    or `H0_count = 0.827`.
 # 4. **Cross-notebook synthesis (`05x` + `19x`).** Notebook `05x` demonstrated that measured `H_volatility` is biased
 #    downward by finite-sample estimation error. Which side of `volatility_gap` does that contaminate, and in which
 #    direction would correcting it move the gap?

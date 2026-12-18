@@ -36,49 +36,88 @@
 # zero-skill AR(1) bootstrap placebo from real crypto return tails; **Sections 5–6** report findings on one month and
 # across all 31 symbol-months; **Section 7** outlines open extensions.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 14, Snippets 14.1–14.5 · Audible PDF pp. 120–130).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 14 §14.2–14.9, Snippets 14.1–14.5, Table 14.1 · Audible PDF pp. 120–130).** Companion slides:
 # > [ORIE 5256 Lecture 6/10 — Backtesting II](https://ssrn.com/abstract=3261943) ·
 # > [Sharpe Ratio Inference Seminar (2026)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5950754) ·
-# > Videos: [*How to Use the Sharpe Ratio* (2026)](https://youtu.be/c2oMeVytj2c) ·
+# > YouTube lectures: [*How to Use the Sharpe Ratio: 5 Mistakes* (2026)](https://youtu.be/c2oMeVytj2c) ·
+# > [*Sharpe Ratio Inference Primer* (2026)](https://youtu.be/unhTZMpOtqc) ·
 # > [*The Variance of the Sharpe Ratio* (2026)](https://youtu.be/F4WxiiDai1U) ·
 # > [*The Deflated Sharpe Ratio* (2026)](https://youtu.be/jPI1oo_Ss5U) ·
-# > Official code: [`PSR.py.txt`](https://quantresearch.org/PSR.py.txt), [`DSR.py.txt`](https://quantresearch.org/DSR.py.txt) ·
+# > [*The False Discovery Rate in Finance* (2026)](https://www.youtube.com/watch?v=Nw1GsVKN9hc) ·
+# > Official code: [`lopezdeprado/FDR-in-Finance`](https://github.com/lopezdeprado/FDR-in-Finance),
+# > [`PSR.py.txt`](https://quantresearch.org/PSR.py.txt), [`DSR.py.txt`](https://quantresearch.org/DSR.py.txt) ·
 # > Companion paper: [*The Deflated Sharpe Ratio: A Unified Framework* (JPM 2026)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7198158).
 #
 # ## 2 · Background
 # Let $r_1, \dots, r_T$ be a stationary return stream with per-observation Sharpe ratio $\widehat{SR} = \bar r / s_r$,
 # skewness $\gamma_3$, non-excess kurtosis $\gamma_4$, and lag-1 autocorrelation $\rho \in (-1, 1)$.
 #
-# 1. **Asymptotic variance under AR(1) serial correlation and non-Normality:** applying the delta method to
-#    $\psi_t = z_t - \tfrac{SR}{2}(z_t^2 - 1)$ for stationary AR(1) $z_t = \rho z_{t-1} + \sqrt{1 - \rho^2}\,\varepsilon_t$
-#    and summing geometric autocovariance series $\sum_{k=1}^\infty \rho^k$ and $\sum_{k=1}^\infty \rho^{2k}$ yields
-#    $\operatorname{Var}(\widehat{SR}) \approx v(\rho) / (T - 1)$ with
+# 1. **Asymptotic variance under AR(1) serial correlation and non-Normality:** let $z_t = (r_t - \mu)/\sigma$ be
+#    standardised returns with skewness $\gamma_3 = \mathbb{E}[z_t^3]$, raw kurtosis $\gamma_4 = \mathbb{E}[z_t^4]$,
+#    and stationary AR(1) dependence $z_t = \rho z_{t-1} + \sqrt{1 - \rho^2}\,\varepsilon_t$. Applying the delta method
+#    to the influence function $\psi_t = z_t - \tfrac{1}{2}SR\,(z_t^2 - 1)$ in (2.1a), writing the long-run variance
+#    as lag-0 variance plus twice the autocovariance sum in (2.1b), inserting the geometric sums
+#    $\sum_{k=1}^{\infty}\rho^k = \rho/(1-\rho)$ and $\sum_{k=1}^{\infty}\rho^{2k} = \rho^2/(1-\rho^2)$ in (2.1c),
+#    and collecting terms gives $\mathbb{V}[\widehat{SR}] \approx v(\rho)/(T - 1)$ in (2.1d):
 #
-# $$v(\rho) = \frac{1 + \rho}{1 - \rho} - \frac{1 + \rho + \rho^2}{1 - \rho^2}\,\gamma_3\,\widehat{SR} + \frac{1 + \rho^2}{1 - \rho^2}\,\frac{\gamma_4 - 1}{4}\,\widehat{SR}^2. \tag{2.1}$$
+# $$\begin{aligned}
+# \psi_t &= z_t - \frac{SR}{2}\bigl(z_t^2 - 1\bigr), \tag{2.1a} \\
+# v(\rho) &= \mathbb{V}[\psi_t] + 2\sum_{k=1}^{\infty}\operatorname{Cov}(\psi_t,\, \psi_{t-k}) \tag{2.1b} \\
+# &= \left(1 + \frac{2\rho}{1 - \rho}\right)
+#    - \left(1 + \frac{\rho}{1 - \rho} + \frac{\rho^2}{1 - \rho^2}\right)\gamma_3\,\widehat{SR}
+#    + \left(1 + \frac{2\rho^2}{1 - \rho^2}\right)\frac{\gamma_4 - 1}{4}\,\widehat{SR}^2 \tag{2.1c} \\
+# &= \frac{1 + \rho}{1 - \rho}
+#    - \frac{1 + \rho + \rho^2}{1 - \rho^2}\,\gamma_3\,\widehat{SR}
+#    + \frac{1 + \rho^2}{1 - \rho^2}\,\frac{\gamma_4 - 1}{4}\,\widehat{SR}^2. \tag{2.1d}
+# \end{aligned}$$
 #
-#    Setting $\rho = 0$ recovers Bailey & López de Prado (2012) (`quantresearch.org/PSR.py.txt`, AFML 14.7.2); setting
-#    $\gamma_3 = 0, \gamma_4 = 3, \rho = 0$ recovers the naive i.i.d. Normal variance $1 + \tfrac{1}{2}\widehat{SR}^2$.
+#    Setting $\rho = 0$ in (2.1d) recovers Bailey & López de Prado (2012) (`quantresearch.org/PSR.py.txt`, AFML §14.7.2);
+#    setting $\gamma_3 = 0, \gamma_4 = 3, \rho = 0$ recovers the naive i.i.d. Normal factor $1 + \tfrac{1}{2}\widehat{SR}^2$.
 # 2. **Probabilistic Sharpe Ratio (PSR) and Minimum Track Record Length (MinTRL):**
 #
-# $$\text{PSR}(SR^*) = \Phi\!\left(\frac{(\widehat{SR} - SR^*)\sqrt{T - 1}}{\sqrt{v(\rho)}}\right), \qquad
-# \text{MinTRL}(\alpha) = 1 + v(\rho)\left(\frac{Z_{1-\alpha}}{\widehat{SR} - SR^*}\right)^2. \tag{2.2}$$
+# $$\operatorname{PSR}(SR^*) = \Phi\!\left(\frac{(\widehat{SR} - SR^*)\sqrt{T - 1}}{\sqrt{v(\rho)}}\right), \qquad
+# \operatorname{MinTRL}(\alpha) = 1 + v(\rho)\!\left(\frac{Z_{1-\alpha}}{\widehat{SR} - SR^*}\right)^2. \tag{2.2}$$
 #
-# 3. **Effective number of independent trials ($N_{\text{eff}}$):** for a matrix of $N$ candidate return streams with
-#    correlation matrix $C = [\rho_{ij}]$, the sign-invariant participation ratio
+# 3. **Effective number of independent trials ($N_{\text{eff}}$):** for $N$ candidate return streams with correlation
+#    matrix $\mathbf{C} = [\rho_{ij}]$, the sign-invariant participation ratio
 #
-# $$N_{\text{eff}} = \frac{(\operatorname{tr} C)^2}{\operatorname{tr}(C^2)} = \frac{N^2}{\sum_{i,j}\rho_{ij}^2} \in [1, N] \tag{2.3}$$
+# $$N_{\text{eff}} = \frac{\bigl(\operatorname{tr}\mathbf{C}\bigr)^2}{\operatorname{tr}(\mathbf{C}^2)} = \frac{N^2}{\sum_{i,j}\rho_{ij}^2} \in [1, N] \tag{2.3}$$
 #
-#    counts identical or exact sign-flipped strategies as $1$ trial and uncorrelated strategies as $N$.
-# 4. **Statistical power ($1 - \beta$) and Bayesian observed False Discovery Rate (oFDR):** a single $p$-value
-#    $p = 1 - \text{PSR}(0)$ is **not** $P(H_0 \mid \text{data})$. With prior probability $\pi_1$ that a strategy is
-#    genuine and test power $1 - \beta$ against an alternative $SR_1$:
+#    counts identical or exact sign-flipped strategies as $1$ trial and mutually uncorrelated strategies as $N$.
+# 4. **Bayesian oFDR and search-adjusted FDR (`github.com/lopezdeprado/FDR-in-Finance`):** a single $p$-value
+#    $p = 1 - \operatorname{PSR}(0)$ is **not** $\mathbb{P}[H_0 \mid \text{data}]$. With trial-level null prior
+#    $\pi_0 = 1 - \pi_1$, Type I error $\alpha$ (or observed $p$), Type II error $\beta$ (power $1 - \beta$), and
+#    $K$ independent search trials, we obtain familywise Type I error $\alpha_K$ in (2.4a), familywise Type II error
+#    $\beta_K$ in (2.4b), null-family prior $\pi_{0,K}$ in (2.4c), and **search-adjusted FDR** in (2.4d) (which
+#    reduces identically to single-trial Bayesian oFDR at $K = 1$):
 #
-# $$\text{oFDR} = P(H_0 \mid \text{observed } p) = \frac{p\,(1 - \pi_1)}{p\,(1 - \pi_1) + (1 - \beta)\,\pi_1}. \tag{2.4}$$
+# $$\begin{aligned}
+# \alpha_K &= 1 - (1 - \alpha)^K, \tag{2.4a} \\
+# \beta_K &= \frac{\bigl[\pi_0(1 - \alpha) + (1 - \pi_0)\beta\bigr]^K - \bigl[\pi_0(1 - \alpha)\bigr]^K}{1 - \pi_0^K}, \tag{2.4b} \\
+# \pi_{0,K} &= \pi_0^K, \tag{2.4c} \\
+# \operatorname{FDR}_{\text{search}}(K) &= \mathbb{P}[H_0 \mid \text{reject}]
+#   = \frac{\alpha_K\,\pi_{0,K}}{\alpha_K\,\pi_{0,K} + (1 - \beta_K)(1 - \pi_{0,K})}. \tag{2.4d}
+# \end{aligned}$$
 #
-# > **A note on why $p = 0.05$ can still mean $> 50\%$ false discoveries.** If only $\pi_1 = 5\%$ of candidate rules
-# > have real skill and a test has power $1 - \beta = 0.85$, equation (2.4) gives
-# > $\text{oFDR} = (0.05 \times 0.95) / (0.05 \times 0.95 + 0.85 \times 0.05) \approx \mathbf{52.8\%}$ — more than half
-# > of strategies clearing a naive 5% hurdle are still noise!
+# > **A note on why $p = 0.05$ can still mean $> 50\%$ false discoveries — and search-adjusted FDR (`lopezdeprado/FDR-in-Finance`).**
+# > If only $\pi_1 = 5\%$ of candidate rules have real skill and a test has power $1 - \beta = 0.85$, equation (2.4)
+# > gives $\text{oFDR} = (0.05 \times 0.95) / (0.05 \times 0.95 + 0.85 \times 0.05) \approx \mathbf{52.8\%}$ — more than
+# > half of strategies clearing a naive 5% hurdle are still noise! Worse still, López de Prado's official 2026 GitHub
+# > repository [`lopezdeprado/FDR-in-Finance`](https://github.com/lopezdeprado/FDR-in-Finance) proves **identification
+# > failure** (`code_table_1.py`): a $K = 10$ search over 95% nulls and a $K = 1$ no-search world with 15% nulls produce
+# > nearly indistinguishable published upper tails above $c = 1.96$. Accounting for $K$ trials requires the
+# > **search-adjusted FDR** (`afml.stats.search_adjusted_fdr`, `code_table_2.py`) with familywise error
+# > $\alpha_K = 1 - (1 - \alpha)^K$ and null-family prior $\pi_0^K$.
+#
+# > **A note on AFML Chapter 14's full reporting suite (§14.2–14.8, Snippets 14.1–14.5, Table 14.1).** Sharpe-ratio
+# > efficiency (§14.7) is only one of **seven** backtest-statistics families in AFML §14.2: (1) general characteristics
+# > (counting **bets** ending on flatten/flip rather than raw trades, Snippets 14.1–14.2), (2) TWRR performance (§14.4),
+# > (3) **runs & HHI concentration** ($h^+, h^-, h^{[t]} \in [0, 1]$, Snippet 14.3, flagging single-event outlier luck)
+# > alongside **95th-percentile Drawdown & Time under Water** (Snippet 14.4), (4) implementation shortfall (§14.6),
+# > (5) efficiency (non-annualised SR, PSR with raw kurtosis $\gamma_4$, DSR + **Marcos's Third Law**, Snippet 14.5),
+# > (6) classification scores (§14.8, **Table 14.1** warning that predicting all-1s inflates $F_1$ whenever positives
+# > outnumber negatives — flip labels so negatives are the majority before using $F_1$), and (7) disjoint-partition
+# > risk attribution (§14.9). *(Note: MinBTL comes from Bailey et al. 2014 / `quantresearch.org`, complementing AFML Ch. 11 & 14.)*
 #
 # | Estimator / Diagnostic | Accounts for skew & kurtosis? | Accounts for AR(1) $\rho$? | Accounts for search / prior? |
 # |---|---|---|---|
@@ -172,7 +211,10 @@ pd.Series({
     "DSR (raw 48 trials)": stats.dsr(best, sr),
     "DSR (2026 AR1 + N_eff)": stats.dsr(best, sr, autocorr=True, n_eff=n_eff),
     "power at SR1 = 0.05": pwr,
-    "Bayesian oFDR (π1 = 5%)": stats.bayesian_fdr(1.0 - psr_ar1, pwr, prior_true=0.05),
+    "Bayesian oFDR (π1 = 5%, single trial)": stats.bayesian_fdr(1.0 - psr_ar1, pwr, prior_true=0.05),
+    "search-adjusted FDR (π1 = 5%, K = N_eff)": stats.search_adjusted_fdr(
+        1.0 - psr_ar1, pwr, prior_true=0.05, n_trials=n_eff
+    ),
 })
 
 # %% [markdown]
@@ -267,12 +309,15 @@ display(experiments.summarise(
 #   multiple testing and low base rates than by lag-1 return smoothing.
 #
 # ## 7 · Future research and exercises
-# 1. **High-autocorrelation strategies.** Construct an overlapping 20-bar return stream (like notebook `04x` or an
-#    illiquid smoothed monthly fund) where $\hat\rho > 0.5$ and recompute `psr_naive`, `psr_ar1`, and `min_trl_ar1`.
-#    How many times longer does `MinTRL` become?
-# 2. **Prior sensitivity of oFDR.** Plot `bayesian_fdr(0.05, power=0.85, prior_true=pi)` for $\pi_1 \in [0.01, 0.50]$.
-#    How small a $p$-value is required to keep `oFDR < 10%` when $\pi_1 = 0.05$?
-# 3. **Location-scale DSR (López de Prado & Porcu 2026).** Implement `DSR-LS` from `doi:10.3905/jpm.2026.070`, adding
-#    the variance of the maximum of $N_{\text{eff}}$ trials alongside its expected value, and compare against `dsr_ar1_neff`.
-# 4. **Minimum Backtest Length (`stats.min_btl`).** Using `stats.min_btl(n_trials, target_sharpe=1.0)`, plot how many
-#    years of daily backtest history are required to avoid overfitting as $N$ grows from $10$ to $10{,}000$ trials.
+# 1. **Full Chapter 14 backtest tear-sheet (AFML Ex 14.2, Ex 14.3, Snippets 14.3–14.4).** On the winning rule `best`,
+#    compute positive/negative HHI return concentration ($h^+, h^-$), monthly bet-time HHI ($h^{[t]}$), and 95th-percentile
+#    Drawdown and Time under Water. Does a high Sharpe hide concentrated outlier luck?
+# 2. **Analytical PSR/DSR drills (AFML Ex 14.5, Ex 14.6).** Compute PSR for a 2-year monthly strategy ($T=24$,
+#    $\widehat{SR}=0.456$) under Gaussian moments ($\gamma_3=0, \gamma_4=3$) vs. heavy left-skewed tails
+#    ($\gamma_3=-2.448, \gamma_4=10.164$, Ex 14.5); then compute PSR and DSR ($N=100, V=0.5$) for a 5-year daily
+#    strategy with annualised $SR=2.5, \gamma_3=-3, \gamma_4=10$ (Ex 14.6 — remember to de-annualise SR first!).
+# 3. **High-autocorrelation strategies & prior sensitivity of oFDR.** Construct an overlapping 20-bar return stream
+#    (like notebook `04x` or a smoothed monthly fund) where $\hat\rho > 0.5$ to see how many times longer `MinTRL`
+#    becomes; and plot `bayesian_fdr(0.05, power=0.85, prior_true=pi)` for $\pi_1 \in [0.01, 0.50]$.
+# 4. **Location-scale DSR & MinBTL.** Implement `DSR-LS` (López de Prado & Porcu, JPM 2026) adding the variance of the
+#    maximum of $N_{\text{eff}}$ trials, and plot `stats.min_btl(n_trials, target_sharpe=1.0)` for $N \in [10, 10^4]$.

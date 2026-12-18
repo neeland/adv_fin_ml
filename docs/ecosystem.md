@@ -6,6 +6,12 @@ Curated, API-verified open-source repositories, datasets, and models (verified 2
 
 ## GitHub repositories
 
+### Official author repository (github.com/lopezdeprado)
+
+| Repository | AFML Ch. | Role |
+|---|---|---|
+| [`lopezdeprado/FDR-in-Finance`](https://github.com/lopezdeprado/FDR-in-Finance) | 11, 14 | Official Marcos López de Prado (2026) repo: identification failure & search-adjusted FDR replication (with Chen-Zimmermann factor panel) |
+
 ### AFML companions & direct implementations
 
 | Repository | AFML Ch. | Role |
@@ -45,7 +51,7 @@ Curated, API-verified open-source repositories, datasets, and models (verified 2
 
 | Dataset | AFML Ch. | Granularity | Role |
 |---|---|---|---|
-| [`Obliviongt/binance-futures-aggtrades`](https://huggingface.co/datasets/Obliviongt/binance-futures-aggtrades) | 00-19 (default) | Tick-level aggTrades (exact aggressor side) | Primary dataset of this repo: 8 Binance USDT perpetuals across multiple years |
+| [`Obliviongt/binance-futures-aggtrades`](https://huggingface.co/datasets/Obliviongt/binance-futures-aggtrades) | 01-19 (default) | Tick-level aggTrades (exact aggressor side) | Primary dataset of this repo: 8 Binance USDT perpetuals across multiple years |
 | [`cryptohftdata/binance-futures-top10`](https://huggingface.co/datasets/cryptohftdata/binance-futures-top10) | 01, 02, 18, 19 | High-frequency L1/L2 futures data | Top-10 Binance Futures HFT extension for microstructure, spreads, and order-book imbalance |
 | [`predict-quant/binance-future-orderbook`](https://huggingface.co/datasets/predict-quant/binance-future-orderbook) | 18, 19 | Order book snapshots | Order book depth for testing LOB imbalance, Kyle's lambda, and adverse selection beyond aggTrades |
 | [`Torch-Trade/btcusdt_perp_bookticker_features_1m_05_2023_to_03_2024`](https://huggingface.co/datasets/Torch-Trade/btcusdt_perp_bookticker_features_1m_05_2023_to_03_2024) | 08, 19 | 1-minute book-ticker features | Ready-made BTCUSDT perpetual book-ticker features for Chapter 8 feature importance |
@@ -58,8 +64,26 @@ Curated, API-verified open-source repositories, datasets, and models (verified 2
 
 | Model | AFML Ch. | Role |
 |---|---|---|
+| [`neelan/adv-fin-ml-baselines`](https://huggingface.co/neelan/adv-fin-ml-baselines) | 03, 06, 07 | This project's reproducible honest AFML baseline checkpoints (Ch. 3 meta-labeller & Ch. 6–7 purged-CV bagging vs. default RF) |
 | [`NeoQuasar/Kronos-base`](https://huggingface.co/NeoQuasar/Kronos-base) | 05, 13, 18 | Financial K-line foundation model checkpoint (also NeoQuasar/Kronos-small) for synthetic/zero-shot tests |
 | [`amazon/chronos-bolt-base`](https://huggingface.co/amazon/chronos-bolt-base) | 05, 13 | Fast probabilistic zero-shot time-series forecaster (also amazon/chronos-t5-base) |
 | [`google/timesfm-2.0-500m-pytorch`](https://huggingface.co/google/timesfm-2.0-500m-pytorch) | 05, 13 | 500M-parameter patched-decoder time-series foundation model (PyTorch) |
 | [`Salesforce/moirai-1.1-R-base`](https://huggingface.co/Salesforce/moirai-1.1-R-base) | 05, 13, 16 | Any-variate universal time-series foundation model for multivariate return/vol experiments |
 | [`ProsusAI/finbert`](https://huggingface.co/ProsusAI/finbert) | 03, 08 | Financial-domain BERT sentiment encoder (also yiyanghkust/finbert-tone) for alternative-data features |
+
+## Hugging Face project (`neelan/adv-fin-ml`)
+
+| Artifact | Hugging Face Repo | Role |
+|---|---|---|
+| **Dataset** | [`neelan/adv-fin-ml-benchmarks`](https://huggingface.co/datasets/neelan/adv-fin-ml-benchmarks) | 31-symbol-month frozen empirical sweep tables (03x–19x), claims, and chapter metadata |
+| **Models** | [`neelan/adv-fin-ml-baselines`](https://huggingface.co/neelan/adv-fin-ml-baselines) | Reproducible Ch. 3 & Ch. 6–7 AFML baseline models with honest purged-CV metrics & GIFT-Eval config scaffold |
+| **Space** | [`neelan/adv-fin-ml`](https://huggingface.co/spaces/neelan/adv-fin-ml) | Static HF Space hosting all 28 compiled Marp learning wiki decks + interactive Progress Tracker |
+| **Collection** | [`neelan/advances-in-financial-machine-learning-adv-fin-ml-6b25949bbaaf2b79110c7185`](https://huggingface.co/collections/neelan/advances-in-financial-machine-learning-adv-fin-ml-6b25949bbaaf2b79110c7185) | Unified HF Collection linking this project's Space, Dataset, Models, upstream financial datasets/foundation models, and HF leaderboards |
+
+## Relevant Hugging Face leaderboards
+
+| Leaderboard Space | AFML Ch. | Role & Submission Path |
+|---|---|---|
+| [`LG-AI-Research/FinVerse`](https://huggingface.co/spaces/LG-AI-Research/FinVerse) | 05, 13, 14 | Financial time-series & forecasting foundation-model leaderboard (filterable by asset class & frequency) |
+| [`Salesforce/GIFT-Eval`](https://huggingface.co/spaces/Salesforce/GIFT-Eval) | 05, 13 | General Time Series Forecasting benchmark (incl. finance); submit via PR to SalesforceAIResearch/gift-eval (template in afml.hf_hub.gift_eval_config) |
+| [`Real-TSF/TIME-leaderboard`](https://huggingface.co/spaces/Real-TSF/TIME-leaderboard) | 05, 13 | Domain-specific & general time-series forecasting leaderboard (MASE / CRPS) |

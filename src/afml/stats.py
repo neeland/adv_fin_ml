@@ -171,6 +171,35 @@ def bayesian_fdr(alpha: float, power: float, prior_true: float = 0.05) -> float:
     return float(false_pos / denom) if denom > 0 else 0.0
 
 
+def search_adjusted_fdr(alpha: float, power: float, prior_true: float = 0.05,
+                        n_trials: float = 1.0) -> float:
+    """Search-adjusted False Discovery Rate under ``n_trials`` independent trials.
+
+    Implements López de Prado (2026, ``github.com/lopezdeprado/FDR-in-Finance``,
+    *The False Discovery Rate in Finance: Identification Failure and Search-Adjusted Estimation*):
+      - ``alpha_K = 1 - (1 - alpha) ** K`` (familywise Type I error)
+      - ``beta_K = ([pi0*(1-alpha) + (1-pi0)*beta]**K - [pi0*(1-alpha)]**K) / (1 - pi0**K)``
+      - ``pi0_K = pi0 ** K`` (probability that all K trials are null)
+      - ``FDR_search = (alpha_K * pi0_K) / (alpha_K * pi0_K + (1 - beta_K) * (1 - pi0_K))``
+
+    Reduces identically to ``bayesian_fdr(alpha, power, prior_true)`` when ``n_trials == 1``.
+    """
+    k = float(max(n_trials, 1.0))
+    pi0 = 1.0 - float(prior_true)
+    beta = 1.0 - float(power)
+    alpha_k = 1.0 - (1.0 - alpha) ** k
+    pi0_k = pi0 ** k
+    if 1.0 - pi0_k <= 0.0:
+        return 1.0
+    beta_k = ((pi0 * (1.0 - alpha) + (1.0 - pi0) * beta) ** k - (pi0 * (1.0 - alpha)) ** k) / (
+        1.0 - pi0_k
+    )
+    false_pos = alpha_k * pi0_k
+    true_pos = (1.0 - beta_k) * (1.0 - pi0_k)
+    denom = false_pos + true_pos
+    return float(false_pos / denom) if denom > 0 else 0.0
+
+
 def pbo(trials: pd.DataFrame, n_blocks: int = 10) -> float:
     """Probability of backtest overfitting by CSCV (AFML 11.6, 12; ``CSCV_1.py.txt``).
 

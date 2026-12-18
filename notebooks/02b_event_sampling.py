@@ -14,51 +14,61 @@
 # ---
 
 # %% [markdown]
-# # 02 · Event-based sampling: the CUSUM filter
+# # 02b · Event-based sampling: the CUSUM filter
 #
-# **AFML chapter 2.5 (Sampling features: the symmetric CUSUM filter)**
+# **AFML Chapter 2 (§2.5: Sampling features — downsampling vs. event-based sampling and the symmetric CUSUM filter)**
 #
 # ## 1 · Introduction
-# Notebook `01_bars` decided how to *summarise* the trade tape into bars. A distinct design choice is **when to ask a
-# model for a prediction**. Generating a training row on every bar produces heavily overlapping, near-duplicate samples
-# (quantified in notebook `04_sample_weights` and `04x_overlapping_returns`) and floods the classifier with quiet
-# sideways noise.
+# Notebook `02a_bars` decided how to *summarise* the trade tape into bars. A distinct design choice in AFML §2.5 is
+# **when to ask a model for a prediction**. Generating a training row on every bar produces heavily overlapping,
+# near-duplicate samples (quantified in notebook `04_sample_weights` and `04x_overlapping_returns`) and floods the
+# classifier with quiet sideways noise. AFML contrasts mechanical **downsampling** (§2.5.1: `linspace` or uniform
+# random draws, which discard informative bursts at random) with **event-based sampling** (§2.5.2), where observations
+# are only passed to an ML model when a structural event occurs (such as a CUSUM shift, structural break in Ch. 17, or
+# entropy drop in Ch. 18).
 #
-# AFML Chapter 2.5 applies a **symmetric CUSUM filter** so the model fires only after a meaningful cumulative move
-# has occurred. This notebook contrasts constant versus volatility-scaled thresholds on real DOGE/USDT dollar bars:
-# **Section 2** derives the CUSUM recursion and compares it with naive threshold rules; **Section 3** defines our
-# hypothesis and research questions; **Section 4** states the exact algorithm; **Section 5** builds the bars, tests
-# your implementation, and sets a prediction; **Section 6** evaluates regime stability and directional event placement;
-# **Section 7** outlines follow-up exercises.
+# AFML §2.5.2.1 applies a **symmetric CUSUM filter** (Snippet 2.4, `getTEvents`) so the model fires only after a
+# meaningful cumulative move has occurred — using CUSUM purely for *event sampling*, not as a standalone filter trading
+# rule (unlike Fama & Blume 1966 or Lam & Yam 1997). This notebook contrasts constant versus volatility-scaled
+# thresholds on real DOGE/USDT dollar bars: **Section 2** derives the CUSUM recursion and compares it with naive
+# downsampling and Bollinger-band triggers; **Section 3** defines our hypothesis and research questions; **Section 4**
+# states the exact algorithm; **Section 5** builds the bars, tests your implementation, and sets a prediction;
+# **Section 6** evaluates regime stability and directional event placement; **Section 7** outlines follow-up exercises
+# including AFML Ex 2.4–2.5.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippet 2.4 · Audible PDF pp. 23–25).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 2, §2.5, Snippet 2.4 · Audible PDF pp. 23–25).** Companion slides:
 # > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
 # > Paper: [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
 #
 # ## 2 · Background
-# Let $r_t = \log(p_t / p_{t-1})$ be bar-to-bar log-returns and $h_t > 0$ a (possibly time-varying) threshold. The
-# **symmetric CUSUM filter** tracks cumulative upward and downward excursions from the last reset in three steps:
+# Let $r_t = y_t - \mathbb{E}_{t-1}[y_t]$ be the innovation at bar $t$ (with random-walk expectation
+# $\mathbb{E}_{t-1}[y_t] = y_{t-1}$, so $r_t = \log(p_t / p_{t-1})$ on log-prices) and $h_t > 0$ a (possibly
+# time-varying) threshold. The **symmetric CUSUM filter** (§2.5.2.1, Snippet 2.4) tracks cumulative upward and downward
+# excursions from the last reset in three steps:
 #
 # 1. **Accumulate signed excursions** clipped at zero so opposing moves do not drift away indefinitely:
 #
 # $$S^+_t = \max\!\big(0,\; S^+_{t-1} + r_t\big), \qquad S^-_t = \min\!\big(0,\; S^-_{t-1} + r_t\big), \qquad S^+_0 = S^-_0 = 0. \tag{2.1}$$
 #
-# 2. **Trigger an event** at bar $t$ whenever either excursion breaches the threshold:
+# 2. **Trigger an event** at bar $t$ whenever the symmetric envelope $S_t = \max\{S^+_t,\; -S^-_t\}$ breaches the
+#    threshold:
 #
 # $$S^+_t > h_t \;\;(\text{upward break, side } +1) \qquad \text{or} \qquad S^-_t < -h_t \;\;(\text{downward break, side } -1). \tag{2.2}$$
 #
 # 3. **Reset** the triggered accumulator (and in `afml.filters.cusum_filter`, both sums to zero) so the price must
 #    travel a fresh distance $h_t$ before another event can fire.
 #
-# > **A note on CUSUM versus Bollinger-band triggers.** A price hovering right above an upper Bollinger band triggers a
-# > new signal on every single bar it lingers there. Because CUSUM resets $S^+_t, S^-_t \to 0$ on every firing, a
-# > lingering price produces **one** event, not a burst of duplicates.
+# > **A note on CUSUM versus Bollinger-band triggers (AFML §2.5.2.1).** A price hovering right above an upper Bollinger
+# > band triggers a new signal on every single bar it lingers there, flooding the training set with redundant rows.
+# > Because CUSUM resets $S^+_t, S^-_t \to 0$ on every firing, a lingering price produces **one** event, not a burst of
+# > duplicates.
 #
-# | Sampling trigger | Threshold $h_t$ | Behaviour across volatility regimes |
+# | Sampling trigger (AFML §2.5) | Threshold $h_t$ | Behaviour across volatility regimes |
 # |---|---|---|
-# | **Every bar** | $0$ | Maximum label overlap; dominated by quiet noise |
-# | **Fixed-threshold CUSUM** | Constant $h = 2\,\operatorname{median}(\hat\sigma)$ | Starves in quiet regimes; fires relentlessly in high-volatility pumps |
-# | **Volatility-scaled CUSUM** | $h_t = k\,\hat\sigma_t$ (trailing EWM vol) | Adapts step size to local volatility, keeping daily event counts steadier |
+# | **Every bar / uniform downsampling (§2.5.1)** | $0$ / constant stride | Maximum overlap or arbitrary discard of key moves |
+# | **Bollinger-band crossing** | Rolling $\mu_t \pm k\sigma_t$ | Fires repeatedly on consecutive bars whenever price hovers past the band |
+# | **Fixed-threshold CUSUM (§2.5.2.1)** | Constant $h = 2\,\operatorname{median}(\hat\sigma)$ | Starves in quiet regimes; fires relentlessly in high-volatility pumps |
+# | **Volatility-scaled CUSUM** | $h_t = k\,\hat\sigma_t$ (trailing EWM vol) | Adapts step size to local volatility, keeping event counts per bar steadier |
 #
 # ## 3 · Hypotheses and research questions
 # ### 3.1 Hypothesis
@@ -190,11 +200,15 @@ ax.scatter(s.index[s < 0], window.reindex(s.index[s < 0]), marker="v", color="cr
 # * **6.3** Signed CUSUM events isolate non-redundant directional breaks ready for triple-barrier labelling (**RQ 3.2**).
 #
 # ## 7 · Future research and exercises
-# 1. **Event rate versus $k$.** Sweep $k \in [0.5, 5.0]$ in $h_t = k\,\hat\sigma_t$ and plot events per bar against
+# 1. **CUSUM vs. Bollinger bands & absolute returns (AFML Ex 2.4, Ex 2.5).** On these dollar bars, compare event
+#    counts and rolling-std heteroskedasticity across (a) Bollinger-band breakouts ($\pm 5\%$ around rolling mean),
+#    (b) signed-return CUSUM ($h = 0.05$), and (c) absolute-return CUSUM ($h = 0.05$). Which reduces heteroskedasticity
+#    most?
+# 2. **Event rate versus $k$.** Sweep $k \in [0.5, 5.0]$ in $h_t = k\,\hat\sigma_t$ and plot events per bar against
 #    $k$. What $k$ yields roughly one event every 5 dollar bars?
-# 2. **Information content of breaks.** Compare the distribution of forward 20-bar returns after upward breaks,
+# 3. **Information content of breaks.** Compare the distribution of forward 20-bar returns after upward breaks,
 #    downward breaks, and random bars. Is breakout continuation or mean reversion stronger here?
-# 3. **Causality audit.** `ewm_vol` at bar $t$ should depend only on bars $\le t$. Prove it by perturbing a future
+# 4. **Causality audit.** `ewm_vol` at bar $t$ should depend only on bars $\le t$. Prove it by perturbing a future
 #    price $p_{t_0 + 50}$ and asserting that zero events at $t \le t_0$ shift or disappear.
-# 4. **Intrinsic-time constant (`research/claims.yml`).** Test `ch02-intrinsic-time-constant` (`arxiv:2511.14408`):
+# 5. **Intrinsic-time constant (`research/claims.yml`).** Test `ch02-intrinsic-time-constant` (`arxiv:2511.14408`):
 #    extend CUSUM to count directional changes versus overshoots and check whether their ratio approaches $1 - 1/e \approx 0.632$.

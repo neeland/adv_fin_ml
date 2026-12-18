@@ -91,12 +91,13 @@ def test_committed_claims_and_report_are_current():
 
 
 def test_marp_wiki_sources_build_cleanly():
-    """All 6 Marp wiki decks render cleanly with zero unreplaced placeholders."""
+    """All 28 Marp wiki decks (6 overviews + 22 chapters) build cleanly without placeholders."""
     import build_wiki
 
     decks, meta = build_wiki.build_decks()
-    assert len(decks) == 6
-    assert len(meta["sources"]) == 6
+    assert len(decks) == 28
+    assert meta["overview_count"] == 6 and meta["chapter_count"] == 22
+    assert len(meta["sources"]) == 28
     for slug, label, md in decks:
         assert label.strip()
         assert "marp: true" in md and "math: katex" in md
@@ -104,3 +105,26 @@ def test_marp_wiki_sources_build_cleanly():
         src = build_wiki.SRC / f"{slug}.md"
         assert src.exists(), f"missing rendered Marp source {src}"
         assert "@@" not in src.read_text()
+        html_file = build_wiki.HTML_DIR / f"{slug}.html"
+        if html_file.exists():
+            assert "katex-error" not in html_file.read_text(), f"KaTeX error in {slug}.html"
+
+
+def test_progress_tracker_and_hf_hub_scaffolding():
+    """Progress tracker renders cleanly and HF dataset card / GIFT-Eval config match schema."""
+    import progress
+
+    from afml import hf_hub
+
+    data = progress.load_progress()
+    assert len(data["chapters"]) == 22 and len(data["frontier"]) == 7
+    md = progress.render_markdown(data)
+    assert progress.PROGRESS_MD.read_text() == md
+    assert "Chapters 1–22" in md and "Frontier experiments" in md
+
+    card = hf_hub.build_dataset_card(progress.ROOT)
+    assert "license: mit" in card and "ch14-sharpe-inference-pitfalls" in card
+    cfg = hf_hub.gift_eval_config()
+    for key in ("model", "model_type", "model_dtype", "model_link", "code_link",
+                "org", "testdata_leakage", "replication_code_available"):
+        assert key in cfg and cfg[key]

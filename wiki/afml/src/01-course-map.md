@@ -67,7 +67,7 @@ AFML's first lesson is organisational: separate specialised stations instead of 
 
 | Station | Deliverable | Repo notebooks |
 |---|---|---|
-| **Data curators** | Audited tick tables, activity bars, CUSUM events | `00_data`, `01_bars`, `02_event_sampling` |
+| **Data curators** | Audited tick tables, activity bars, CUSUM events | `01_data`, `02a_bars`, `02b_event_sampling` |
 | **Feature analysts** | Path-dependent labels, uniqueness weights, FFD, importance | `03_labelling`, `04_sample_weights`, `05_fracdiff`, `08` |
 | **Strategists** | Uniqueness-aware ensembles, purged CV, tuning, bet sizing | `06_ensembles`, `07_purged_cv`, `09`, `10` |
 | **Backtesters** | CPCV/PBO, synthetic OU rules, PSR/DSR/MinTRL/oFDR | `11x_leaky_oracle`, `14x_sharpe_inference`, `11–15` |
@@ -87,7 +87,7 @@ AFML's first lesson is organisational: separate specialised stations instead of 
 
 **How to study with this repo:**
 1. **Listen / read** the chapter with its Audible companion PDF pages open.
-2. **Open the notebook** (`00`–`07`, `03x`–`19x`), write your **🧭 Predict first** number before running the output cell, and implement **✏️ Your turn**.
+2. **Open the notebook** (`01`–`07`, `03x`–`19x`), write your **🧭 Predict first** number before running the output cell, and implement **✏️ Your turn**.
 3. **Drill with `socratic-tutor`:** ask an agent *"teach me chapter N"* to track mastery in `docs/mastery.md`.
 
 ---

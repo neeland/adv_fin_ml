@@ -58,9 +58,12 @@
 #
 # $$\text{gross} = \mathbb{E}[\hat y_i\, r_i], \qquad \text{net} = \mathbb{E}[\hat y_i\, r_i] - 2c. \tag{2.2}$$
 #
-# > **A note on costs and holding horizons.** Every bet pays $2c = 10\text{ bps}$ round trip at Binance's base USDT
-# > perpetual taker tier. A classifier with small positive directional edge can still lose money if its typical move
-# > $|r_i|$ is close to or smaller than $10\text{ bps}$.
+# > **A note on AFML Chapters 2–3 mechanics and costs.** AFML §2.3 & §3.2–3.5 designed dollar bars, CUSUM event
+# > sampling, and triple-barrier labelling to reduce heteroskedasticity and encode path-dependent stops — and AFML
+# > §3.6–3.7 separates *side* prediction from *meta-labelling* (filtering a high-recall primary rule to lift precision
+# > and $F_1$). Here we test the raw directional pipeline without a separate alpha source: every bet pays $2c = 10\text{ bps}$
+# > round trip at Binance's base USDT perpetual taker tier, so a small positive directional edge still loses money if
+# > the typical move $|r_i|$ is close to or smaller than $10\text{ bps}$.
 #
 # We progress step by step from the textbook setup to the full AFML chapter 2–3 pipeline:
 #
@@ -228,8 +231,10 @@ panel[panel["cusum_tb_net_bps"] > 0][["symbol", "month", "time_next_net_bps", "c
 #    that threshold against Binance VIP maker fees or rebates.
 # 2. **Horizon-matched next-bar baseline.** The four arms differ in holding period (1 bar vs up to 20 bars). Give
 #    fixed-horizon time-bar prediction a 20-bar holding period and re-compare against triple barrier.
-# 3. **Meta-labelling (Chapter 3.6).** Use the CUSUM event direction as a primary side signal and train the forest
-#    purely to filter which bets to take (meta-labelling). Does raising precision at lower trade frequency clear the
-#    10 bps fee barrier?
-# 4. **Statistical power of the panel.** Using the cross-month spread of `cusum_tb_net_bps` above, how many independent
+# 3. **Meta-labelling & asymmetric barriers (AFML §3.6–3.7, Ex 3.4, Ex 3.5).** Pair a trend-following (MA crossover)
+#    or mean-reversion (Bollinger) primary side with asymmetric barriers (`pt_sl=(1, 2)` or `(0, 2)`) and train the
+#    forest purely as a binary `{0, 1}` meta-labeller. Does lifting precision at lower trade frequency clear 10 bps?
+# 4. **Dropping rare labels & vertical zeros (AFML §3.9, Ex 3.2, Ex 3.3).** Test setting vertical-barrier touches to
+#    `0` and applying `labeling.drop_rare_labels` across the four arms.
+# 5. **Statistical power of the panel.** Using the cross-month spread of `cusum_tb_net_bps` above, how many independent
 #    calendar months would you need to distinguish a genuine `+2 bps` net edge from zero at 95% confidence?

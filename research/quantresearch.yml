@@ -6,7 +6,7 @@
 
 "01":
   title: Financial machine learning as a distinct subject
-  notebooks: [00_data]
+  notebooks: [01_data]
   lectures:
     - title: "ORIE 5256 Lecture 1/10: The Pitfalls of Econometric Analysis"
       url: https://ssrn.com/abstract=3270329
@@ -17,8 +17,20 @@
   videos:
     - title: "Advances in Financial Machine Learning: Strategy Assembly Line (2026)"
       url: https://youtu.be/LvYEBUTEGS8
-    - title: "Cornell ORIE 5256 Course Introduction"
+    - title: "Cornell ORIE 5256 Course Introduction (2020)"
       url: https://youtu.be/UQSWzkqLp0U
+    - title: "The 7 Reasons Most Machine Learning Funds Fail (QuantCon 2018 Keynote)"
+      url: https://youtu.be/BRUlSm4gdQ4
+    - title: "Ten Financial Applications of Machine Learning (EXDC 2019 Keynote)"
+      url: https://youtu.be/3gxx0QBuznI
+    - title: "Democratization of Alpha (2019)"
+      url: https://youtu.be/WoB3oPfWDF0
+    - title: "Numerai 2019 Erasure Conference Conversation"
+      url: https://youtu.be/YojhLjLrG1M?t=1726
+    - title: "The Impact of AI on Financial Sector Jobs (U.S. House Testimony, 2019)"
+      url: https://youtu.be/rz3iPpybwqk
+    - title: "IA en Finanzas: Un Problema de Ingeniería (Royal Academy of Engineering, 2025)"
+      url: https://www.youtube.com/live/ih32_ua3uA0
   papers:
     - title: "Escaping the Sisyphean Trap: How Quants Can Achieve Their Full Potential (2021)"
       url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3916692
@@ -31,6 +43,13 @@
   lectures:
     - title: "ORIE 5256 Lecture 3/10: Data Analysis"
       url: https://ssrn.com/abstract=3257419
+  videos:
+    - title: "Rolling WTI Crude Oil Futures (AFML §2.4.3 animation)"
+      url: https://youtu.be/uNgQ92EEOrQ
+    - title: "Rolling Henry Hub Natural Gas Futures (AFML §2.4.3 animation)"
+      url: https://youtu.be/9v2mM4OSR_A
+    - title: "Trading Dynamics: WTI Crude Oil vs. RBOB Gasoline (Big Data curves)"
+      url: https://youtu.be/yS_Ja1V8xFo
   papers:
     - title: "Bulk Volume Classification of Trading Activity (BVC)"
       url: https://ssrn.com/abstract=1989555
@@ -67,6 +86,11 @@
       url: https://ssrn.com/abstract=3257420
     - title: "Three Machine Learning Solutions to the Bias-Variance Dilemma (2020)"
       url: https://ssrn.com/abstract=3588594
+  videos:
+    - title: "Robust Cross-Section Studies in the Presence of Outliers: OLS vs. RANSAC (2019)"
+      url: https://youtu.be/vCsGzS9k0HI
+    - title: "Three Quant Lessons from COVID-19 (2020)"
+      url: https://youtu.be/zQ_rL6DjWEU
 
 "07":
   lectures:
@@ -89,8 +113,14 @@
   videos:
     - title: "Causal Factor Investing (2026)"
       url: https://youtu.be/1J5GKfcedE0
-    - title: "Can AI Help Discover Causality in Finance? (2026)"
+    - title: "Causality in Factor Investing (with Vincent Zoonekynd, CFA Research Foundation 2026)"
+      url: https://youtu.be/NHQ0Q30fAP4
+    - title: "Can AI Help Discover Causality in Finance? (ADIA Lab Challenge, 2026)"
       url: https://youtu.be/OxvFM6oBTMA
+    - title: "Causal Factor Investing (2023 Full Seminar)"
+      url: https://www.youtube.com/watch?v=9w7A4JCd-vk
+    - title: "Uncovering Behavioural Biases with Machine Learning (2018)"
+      url: https://youtu.be/ncqnDl1VM-c
   papers:
     - title: "Causality and Factor Investing: A Primer (CFA Institute 2025)"
       url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5277078
@@ -129,7 +159,17 @@
       url: https://www.youtube.com/watch?v=Nw1GsVKN9hc
     - title: "Why Are Most Published Investment Factors False? (2026)"
       url: https://youtu.be/jILpfM5e6RI
+    - title: "The Reason Most Quantitative Investment Funds Fail (Selection Bias, 2018)"
+      url: https://youtu.be/4oBMvlQ_sxs
+    - title: "Illegitimate Science (Wharton Jacobs Levy Conference, 2015)"
+      url: https://youtu.be/KKduDAbZ4Uk
+    - title: "How Easy Is It to Overfit a Backtest? (2014)"
+      url: https://youtu.be/7REU98IjHAw
+    - title: "Fast Fourier Transform Overfitting (2014)"
+      url: https://youtu.be/D8e3FcySitY
   code:
+    - title: "lopezdeprado/FDR-in-Finance (official 2026 GitHub repo)"
+      url: https://github.com/lopezdeprado/FDR-in-Finance
     - title: "CSCV_3.py.txt (seasonal strategy overfitting simulator)"
       url: https://quantresearch.org/CSCV_3.py.txt
   papers:
@@ -144,6 +184,9 @@
   lectures:
     - title: "ORIE 5256 Lecture 6/10: Backtesting II"
       url: https://ssrn.com/abstract=3261943
+  videos:
+    - title: "How Easy Is It to Overfit a Backtest? (Why Hold-Out Fails & PBO Fixes It, 2014)"
+      url: https://youtu.be/7REU98IjHAw
   code:
     - title: "CSCV_1.py.txt (PBO via Monte Carlo)"
       url: https://quantresearch.org/CSCV_1.py.txt
@@ -175,13 +218,19 @@
     - title: "Sharpe Ratio Inference: A New Standard for Decision-Making and Reporting (2026)"
       url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5950754
   videos:
-    - title: "How to Use the Sharpe Ratio (2026)"
+    - title: "How to Use the Sharpe Ratio: Five Common Mistakes (2026)"
       url: https://youtu.be/c2oMeVytj2c
+    - title: "How to Use the Sharpe Ratio: Inference Primer (2026)"
+      url: https://youtu.be/unhTZMpOtqc
     - title: "The Deflated Sharpe Ratio (2026)"
       url: https://youtu.be/jPI1oo_Ss5U
     - title: "The Variance of the Sharpe Ratio (2026)"
       url: https://youtu.be/F4WxiiDai1U
+    - title: "The False Discovery Rate in Finance (2026)"
+      url: https://www.youtube.com/watch?v=Nw1GsVKN9hc
   code:
+    - title: "lopezdeprado/FDR-in-Finance (official 2026 GitHub repo)"
+      url: https://github.com/lopezdeprado/FDR-in-Finance
     - title: "PSR.py.txt (PSR & MinTRL)"
       url: https://quantresearch.org/PSR.py.txt
     - title: "DSR.py.txt (expected max Sharpe & DSR)"
@@ -225,7 +274,11 @@
   videos:
     - title: "Beyond Markowitz: HRP, NCO and MCOS (2026)"
       url: https://youtu.be/M5slyq7w9mw
-    - title: "Covariance Matrix HRP-Clustering"
+    - title: "Machine Learning for Portfolio Construction (2026)"
+      url: https://youtu.be/Dor6umkfBt8
+    - title: "Machine Learning for Asset Managers (2020 Full Seminar)"
+      url: https://youtu.be/EufRYULIkvA
+    - title: "Covariance Matrix HRP-Clustering (1,000+ Bonds Animation, 2016)"
       url: https://youtu.be/wtd3K-Ubr1g
   code:
     - title: "HRP.py.txt (Hierarchical Risk Parity)"
@@ -274,8 +327,14 @@
   videos:
     - title: "Optimal Execution Horizon (2026)"
       url: https://youtu.be/GtmYvs2G6K8
-    - title: "The Microstructure of the Flash Crash (VPIN)"
+    - title: "The Microstructure of the Flash Crash (VPIN, with Easley & O'Hara)"
       url: https://youtu.be/IngpJ18AhWU
+    - title: "The VPIN Flow Toxicity Metric and Liquidity Crashes (with Easley & O'Hara)"
+      url: https://youtu.be/0vPMZXGHMpc
+    - title: "What Is High Frequency Trading? (with Easley & O'Hara)"
+      url: https://youtu.be/FGHbddeUBuQ
+    - title: "Macro Financial Flows: Stochastic Flow Diagrams (2014)"
+      url: https://youtu.be/tikYPy7oW-U
   code:
     - title: "OEH.py.txt (Optimal Execution Horizon)"
       url: https://quantresearch.org/OEH.py.txt
@@ -290,3 +349,27 @@
       url: https://ssrn.com/abstract=2038387
     - title: "Microstructure in the Machine Age (RFS 2021)"
       url: https://ssrn.com/abstract=3345183
+
+"20":
+  title: Multiprocessing and vectorization
+  lectures:
+    - title: "ORIE 5256 Lecture 9/10: High-Performance Computing Recipes"
+      url: https://ssrn.com/abstract=3270316
+
+"21":
+  title: Brute force and quantum computers
+  lectures:
+    - title: "ORIE 5256 Lecture 9/10: High-Performance Computing Recipes"
+      url: https://ssrn.com/abstract=3270316
+  videos:
+    - title: "Financial Quantum Computing (Exponential Finance 2016 Keynote)"
+      url: https://youtu.be/kU7vk9jmQC8
+
+"22":
+  title: High-performance computational intelligence and forecasting technologies
+  lectures:
+    - title: "ORIE 5256 Lecture 9/10: High-Performance Computing Recipes"
+      url: https://ssrn.com/abstract=3270316
+  videos:
+    - title: "The Microstructure of the Flash Crash (VPIN, LBNL CIFT Case Study)"
+      url: https://youtu.be/IngpJ18AhWU

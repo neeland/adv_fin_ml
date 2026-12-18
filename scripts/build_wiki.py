@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,6 +22,11 @@ import pandas as pd
 import yaml
 
 from afml import experiments, stats
+
+try:
+    import wiki_chapters
+except ImportError:  # invoked as scripts.build_wiki
+    from scripts import wiki_chapters
 
 ROOT = Path(__file__).resolve().parents[1]
 WIKI = ROOT / "wiki" / "afml"
@@ -198,7 +204,7 @@ AFML's first lesson is organisational: separate specialised stations instead of 
 
 | Station | Deliverable | Repo notebooks |
 |---|---|---|
-| **Data curators** | Audited tick tables, activity bars, CUSUM events | `00_data`, `01_bars`, `02_event_sampling` |
+| **Data curators** | Audited tick tables, activity bars, CUSUM events | `01_data`, `02a_bars`, `02b_event_sampling` |
 | **Feature analysts** | Path-dependent labels, uniqueness weights, FFD, importance | `03_labelling`, `04_sample_weights`, `05_fracdiff`, `08` |
 | **Strategists** | Uniqueness-aware ensembles, purged CV, tuning, bet sizing | `06_ensembles`, `07_purged_cv`, `09`, `10` |
 | **Backtesters** | CPCV/PBO, synthetic OU rules, PSR/DSR/MinTRL/oFDR | `11x_leaky_oracle`, `14x_sharpe_inference`, `11–15` |
@@ -216,7 +222,7 @@ AFML's first lesson is organisational: separate specialised stations instead of 
 
 **How to study with this repo:**
 1. **Listen / read** the chapter with its Audible companion PDF pages open.
-2. **Open the notebook** (`00`–`07`, `03x`–`19x`), write your **🧭 Predict first** number before running the output cell, and implement **✏️ Your turn**.
+2. **Open the notebook** (`01`–`07`, `03x`–`19x`), write your **🧭 Predict first** number before running the output cell, and implement **✏️ Your turn**.
 3. **Drill with `socratic-tutor`:** ask an agent *"teach me chapter N"* to track mastery in `docs/mastery.md`.
 
 ---
@@ -248,7 +254,7 @@ DECK2_BODY = r"""
 
 **Chapters 2–5** · Bars, CUSUM Event Sampling, Triple-Barrier & Meta-Labelling, Sample Weights, and Fractional Differentiation.
 
-<div class="note">Notebooks: <code>00_data</code> · <code>01_bars</code> · <code>02_event_sampling</code> · <code>03_labelling</code> · <code>04_sample_weights</code> · <code>05_fractional_differentiation</code> · Frontier: <code>03x</code>, <code>04x</code>, <code>05x</code></div>
+<div class="note">Notebooks: <code>01_data</code> · <code>02a_bars</code> · <code>02b_event_sampling</code> · <code>03_labelling</code> · <code>04_sample_weights</code> · <code>05_fractional_differentiation</code> · Frontier: <code>03x</code>, <code>04x</code>, <code>05x</code></div>
 
 ---
 
@@ -258,14 +264,14 @@ DECK2_BODY = r"""
 
 <div class="cols"><div>
 
-**Standard vs Information Bars (`01_bars`):**
+**Standard vs Information Bars (`02a_bars`):**
 * **Time bars** oversample dead hours, undersample bursts.
 * **Dollar bars** ($\sum p_t v_t \ge D$) stay invariant when price doubles.
 * **Imbalance bars** ($|\sum b_t w_t| \ge \mathbb{E}_0[T]|\mathbb{E}_0[b_t w_t]|$) suffer **EWMA threshold feedback** — unclipped, they collapse to 1-tick bars on DOGE 2022-10. **Run bars** stay bounded.
 
 </div><div>
 
-**Symmetric CUSUM Filter (`02_event_sampling`, Snippet 2.4):**
+**Symmetric CUSUM Filter (`02b_event_sampling`, Snippet 2.4):**
 $$S^+_t = \max(0, S^+_{t-1} + r_t), \quad S^-_t = \min(0, S^-_{t-1} + r_t)$$
 * Fires when $S^+_t > h_t$ or $S^-_t < -h_t$, then resets to $0$.
 * Unlike Bollinger bands, hovering never triggers duplicate events.
@@ -273,7 +279,7 @@ $$S^+_t = \max(0, S^+_{t-1} + r_t), \quad S^-_t = \min(0, S^-_{t-1} + r_t)$$
 
 </div></div>
 
-> **Real-data trap (`00_data`):** 29 Oct 2022 is missing from DOGEUSDT 2022-10, ~25% of trades share a millisecond, and 7 panel files had an embedded CSV header row (`data.standardise`).
+> **Real-data trap (`01_data`):** 29 Oct 2022 is missing from DOGEUSDT 2022-10, ~25% of trades share a millisecond, and 7 panel files had an embedded CSV header row (`data.standardise`).
 
 ---
 
@@ -402,7 +408,7 @@ DECK4_BODY = r"""
 | **Synthetic Monte Carlo** (Ch. 13) | Calibrate discrete OU process; find **OTR** mesh (`OTR.py`) | No historical peeking, but inherits model-specification assumptions |
 
 * **Chapter 10 Bet Sizing (Snippets 10.1–10.4):** map calibrated probability $p \to z = (p - 1/K)/\sqrt{p(1-p)} \to m = 2\Phi(z) - 1$, average concurrent active bets, and discretise size steps to suppress turnover.
-* **Chapter 11 MinBTL (`stats.min_btl`):** trying $N$ independent configurations guarantees spurious high Sharpe unless track-record length grows faster than $\ln N$.
+* **Chapter 11 & Bailey et al. (2014) MinBTL (`stats.min_btl`):** AFML §11.2 catalogues the Seven Sins & §11.6 derives CSCV/PBO; `min_btl` (from `quantresearch.org`) shows track-record length must grow faster than $\ln N$ trials.
 
 ---
 
@@ -491,7 +497,7 @@ DECK5_BODY = r"""
 
 ## Order-flow memory: dollars vs trade counts
 
-* **Three generations:** (1) Tick rule, Roll, Corwin–Schultz (Snippets 19.1–19.2); (2) Kyle's $\lambda$, Amihud's $\lambda$; (3) PIN, **VPIN** (`VPIN.pdf`), BVC, and signed order-flow long memory.
+* **Three generations:** (1) Tick rule, Roll, Corwin–Schultz (Snippets 19.1–19.2); (2) Kyle's $\lambda$, Amihud's $\lambda$, Hasbrouck's $\lambda$ (as *t*-values); (3) PIN, **VPIN** (`VPIN.pdf`), order-splitting persistence (§19.6.5), and microstructural info $\varphi_\tau$.
 
 @@SVG_19X@@
 
@@ -723,8 +729,8 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
     )
     gh_top = "\n".join(
         f"| [`{r['repo']}`]({r['url']}) | {r['chapters']} | {trunc(r['role'], 68)} |"
-        for grp in ("afml_companions", "portfolio_and_cv", "backtesting_and_research")
-        for r in eco["github"][grp][:3]
+        for grp in ("official_author", "afml_companions", "portfolio_and_cv", "backtesting_and_research")
+        for r in (eco["github"].get(grp) or [])[: (1 if grp == "official_author" else 3)]
     )
     hf_top = "\n".join(
         f"| [`{d['id']}`]({d['url']}) | {d['chapters']} | {d['granularity']} |"
@@ -736,7 +742,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
         N_CLAIMS=len(claims), CLAIM_ROWS=claim_rows, GH_TOP=gh_top, HF_TOP=hf_top,
     )
 
-    decks = [
+    overview_decks = [
         ("01-course-map", "Course Map, Production Chain & Audible PDF Atlas", deck1),
         ("02-part1-data-analysis", "Part 1 · Data Analysis (Ch. 2–5 & 03x, 04x, 05x)", deck2),
         ("03-part2-modelling", "Part 2 · Modelling: Ensembles, Purged CV, Importance & Tuning (Ch. 6–9)", deck3),
@@ -744,10 +750,83 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
         ("05-part4-features-and-hpc", "Parts 4–5 · Breaks, Entropy, Microstructure & HPC (Ch. 17–22 & 18x, 19x)", deck5),
         ("06-frontier-and-ecosystem", "Frontier Verdicts, quantresearch.org, GitHub & Hugging Face Ecosystem", deck6),
     ]
+
+    ch_subs = {
+        "SVG_03X": svg_03x, "BADGE_03A": badge("not supported"), "BADGE_03B": badge("supported"),
+        "DIFF_03X": ci_str(p03["cusum_tb_net_bps"] - p03["time_next_net_bps"], p03["month"], "+.2f"),
+        "SVG_04X": svg_04x, "BADGE_04": badge("supported"),
+        "T_OVER_04": ci_str(p04["abs_t_over_48"], p04["month"]),
+        "T_DIS_04": ci_str(p04["abs_t_dis_48"], p04["month"]),
+        "SVG_05X": svg_05x, "BADGE_05": badge("mixed"),
+        "HREAL_05": ci_str(p05["H_realised"], p05["month"], ".3f"),
+        "GAP_05": ci_str(p05["H_data"] - p05["H_realised"], p05["month"], "+.3f"),
+        "SVG_11X": svg_11x, "BADGE_11": badge("supported"),
+        "LEAKY_SR": ci_str(p11["leaky_sharpe"], p11["month"]),
+        "FIXED_SR": ci_str(p11["oracle_fixed_sharpe"], p11["month"]),
+        "SVG_14X": svg_14x, "BADGE_14": badge("mixed"),
+        "NEFF_14": f"{p14['n_eff'].mean():.2f}",
+        "OFDR_14": f"{p14['ofdr_005'].mean():.1%}",
+        "OFDR_HI_14": int((p14["ofdr_005"] > 0.5).sum()),
+        "SVG_18X": svg_18x, "BADGE_18": badge("supported"),
+        "DIFF_18X": ci_str(p18["pred_1"] - p18["pred_256"], p18["month"], "+.4f"),
+        "SVG_19X": svg_19x, "BADGE_19": badge("not supported"),
+        "H0_19": ci_str(p19["H0"], p19["month"], ".3f"),
+        "H0_CNT_19": f"{p19['H0_count'].mean():.3f}",
+        "HVOL_PRED_19": f"{p19['H_volatility_predicted'].mean():.3f}",
+        "HVOL_19": f"{p19['H_volatility'].mean():.3f}",
+    }
+
+    chapter_decks = []
+    ch_specs = wiki_chapters.CHAPTER_DECKS
+    for idx, spec in enumerate(ch_specs):
+        ch = spec["chapter"]
+        info = book["chapters"][ch]
+        prev_link = f'<a href="{ch_specs[idx - 1]["slug"]}.html">← Ch. {int(ch) - 1}</a> · ' if idx > 0 else ""
+        next_link = f' · <a href="{ch_specs[idx + 1]["slug"]}.html">Ch. {int(ch) + 1} →</a>' if idx + 1 < len(ch_specs) else ""
+        nav = f'<div class="note"><a href="index.html">← Wiki Index</a> · {prev_link}<b>Chapter {int(ch)} of 22</b>{next_link}</div>'
+        tiles_html = "\n".join(
+            f'  <div class="tile"><b>{big}</b><span>{html.escape(cap)}</span></div>'
+            for big, cap in spec["tiles"]
+        )
+        qr_entry = qr.get(ch, {})
+        qr_bits = []
+        for kind, lbl in (("videos", "YouTube"), ("lectures", "Slides"), ("code", "Code")):
+            items = qr_entry.get(kind) or []
+            if items:
+                joined = " · ".join(f"[{trunc(it['title'], 44)}]({it['url']})" for it in items[:3])
+                qr_bits.append(f"* **{lbl}:** {joined}")
+        qr_block = "\n".join(qr_bits) if qr_bits else "* See `docs/quantresearch.md` for full lecture & paper links."
+        nb_html = re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(spec["notebooks"]))
+        body = (
+            f"<!-- _class: lead -->\n"
+            f'<div class="kicker">{html.escape(spec["part"])} · Chapter {int(ch)} Summary · Audible PDF {html.escape(info["audible_pdf"])}</div>\n\n'
+            f"# Ch. {int(ch)} · {info['title']}\n\n"
+            f"{spec['thesis']}\n\n"
+            f'<div class="tiles">\n{tiles_html}\n</div>\n\n'
+            f'<div class="note">Sections: {html.escape(spec["sections"])} · Notebooks: {nb_html}</div>\n\n'
+            f"{nav}\n\n---\n\n"
+            f'<div class="kicker">Ch. {int(ch)} · Core Theory & Equations · {html.escape(spec["sections"])}</div>\n\n'
+            f"## {spec['slide2_title']}\n"
+            f"{fill(spec['slide2_body'], **ch_subs)}\n\n---\n\n"
+            f'<div class="kicker">Ch. {int(ch)} · Pitfalls, Benchmarks & Evidence · Audible PDF {html.escape(info["audible_pdf"])}</div>\n\n'
+            f"## {spec['slide3_title']}\n"
+            f"{fill(spec['slide3_body'], **ch_subs)}\n\n---\n\n"
+            f'<div class="kicker">Ch. {int(ch)} · Exercises & Primary Resources (quantresearch.org)</div>\n\n'
+            f"## {spec['slide4_title']}\n"
+            f"{fill(spec['slide4_body'], **ch_subs)}\n"
+            f"{qr_block}\n\n"
+            f"{nav}\n"
+        )
+        md = frontmatter(f"AFML Ch. {int(ch)} · {info['title']}", built_date) + body
+        chapter_decks.append((spec["slug"], f"Ch. {int(ch)} · {info['title']}", md))
+
+    decks = overview_decks + chapter_decks
     meta = {
         "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "html_dir": "wiki/afml/html",
         "marp_cli": MARP_VERSION,
+        "overview_count": len(overview_decks),
+        "chapter_count": len(chapter_decks),
         "files": [f"{slug}.html" for slug, _, _ in decks] + ["index.html"],
         "sources": [f"{slug}.md" for slug, _, _ in decks],
     }
@@ -755,26 +834,181 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
 
 
 def render_index(decks: list[tuple[str, str, str]], built_date: str) -> str:
-    items = "".join(
+    book = yaml.safe_load((ROOT / "research" / "book_index.yml").read_text())["chapters"]
+    prog_path = ROOT / "docs" / "progress.yml"
+    prog = yaml.safe_load(prog_path.read_text()) if prog_path.exists() else {"chapters": {}, "frontier": {}}
+
+    overviews = [(s, lbl) for s, lbl, _ in decks if not s.startswith("ch")]
+    overview_items = "".join(
         f'<li><a href="{slug}.html">{html.escape(label)}</a></li>'
-        for slug, label, _ in decks
+        for slug, label in overviews
     )
-    return (
-        "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-        "<title>adv_fin_ml · AFML Learning Wiki</title>"
-        "<style>body{font-family:Inter,system-ui,sans-serif;max-width:760px;margin:64px auto;"
-        "padding:0 24px;color:#191919;line-height:1.5}h1{letter-spacing:-.02em;margin-bottom:8px}"
-        "p.sub{color:#555;margin-top:0}a{color:#1b64be;text-decoration:none}"
-        "a:hover{text-decoration:underline}ol{padding-left:22px}li{margin:12px 0;font-size:19px}"
-        "small{color:#666;display:block;margin-top:32px}</style></head><body>"
-        "<h1>adv_fin_ml · AFML Learning Wiki</h1>"
-        "<p class='sub'>Interactive Marp slide decks for <em>Advances in Financial Machine Learning</em> "
-        "— synthesized from the notebooks, Audible companion PDF index, quantresearch.org, "
-        "31-symbol-month sweeps, and verified GitHub/Hugging Face resources.</p>"
-        f"<ol>{items}</ol>"
-        f"<small>Built {built_date} by <code>uv run python scripts/build_wiki.py</code> "
-        f"using Marp CLI {MARP_VERSION}.</small></body></html>\n"
-    )
+
+    parts_order = [
+        "Preamble",
+        "Part 1 · Data Analysis",
+        "Part 2 · Modelling",
+        "Part 3 · Backtesting",
+        "Part 4 · Useful Financial Features",
+        "Part 5 · High-Performance Computing",
+    ]
+    by_part: dict[str, list[dict]] = {p: [] for p in parts_order}
+    for spec in wiki_chapters.CHAPTER_DECKS:
+        by_part.setdefault(spec["part"], []).append(spec)
+
+    chapter_sections = []
+    for part in parts_order:
+        specs = by_part.get(part) or []
+        if not specs:
+            continue
+        rows = []
+        for sp in specs:
+            ch = sp["chapter"]
+            info = book[ch]
+            nbs = html.escape(sp["notebooks"].replace("`", ""))
+            cbs = "".join(
+                f'<td class="c"><input type="checkbox" data-sec="chapters" data-id="{ch}" data-f="{f}"></td>'
+                for f in ("book", "slides", "notebook", "your_turn", "exercises")
+            )
+            rows.append(
+                f"<tr><td><b>Ch. {int(ch)}</b></td>"
+                f'<td><a href="{sp["slug"]}.html">{html.escape(info["title"])}</a>'
+                f'<div class="meta">PDF {html.escape(info["audible_pdf"])} · {nbs}</div></td>'
+                f"{cbs}</tr>"
+            )
+        chapter_sections.append(
+            f"<h3>{html.escape(part)}</h3>"
+            "<table><thead><tr><th>Ch.</th><th>Summary Slides &amp; Notebooks</th>"
+            "<th class='c'>Book</th><th class='c'>Slides</th><th class='c'>NB</th>"
+            "<th class='c'>Code</th><th class='c'>Ex.</th></tr></thead>"
+            f"<tbody>{''.join(rows)}</tbody></table>"
+        )
+
+    frontier_rows = []
+    fr_labels = {
+        "03x": "03x · Do better bars and labels make money?",
+        "04x": "04x · Overlapping returns manufacture momentum",
+        "05x": "05x · Rough volatility: fact or artefact?",
+        "11x": "11x · The oracle that passes every test",
+        "14x": "14x · Sharpe ratio inference under AR(1) & fat tails",
+        "18x": "18x · How random is the tape?",
+        "19x": "19x · One number for order flow, volume & volatility?",
+    }
+    for fid, flbl in fr_labels.items():
+        cbs = "".join(
+            f'<td class="c"><input type="checkbox" data-sec="frontier" data-id="{fid}" data-f="{f}"></td>'
+            for f in ("predicted", "notebook", "your_turn")
+        )
+        frontier_rows.append(f"<tr><td><code>{fid}</code></td><td>{html.escape(flbl)}</td>{cbs}</tr>")
+
+    seed_json = json.dumps(prog)
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>adv_fin_ml · AFML Learning Wiki &amp; Progress Tracker</title>
+<style>
+body{{font-family:Inter,system-ui,-apple-system,sans-serif;max-width:980px;margin:48px auto;padding:0 24px;color:#191919;line-height:1.5}}
+h1{{letter-spacing:-.02em;margin:0 0 6px;font-size:34px}}
+h2{{margin:36px 0 12px;font-size:22px;border-bottom:2px solid #e7e7e7;padding-bottom:6px}}
+h3{{margin:22px 0 8px;font-size:16px;color:#257de0;text-transform:uppercase;letter-spacing:.06em}}
+p.sub{{color:#555;margin:0 0 18px}}
+a{{color:#1b64be;text-decoration:none}} a:hover{{text-decoration:underline}}
+.navpills{{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 24px}}
+.navpills a{{background:#f3f6fb;border:1px solid #d7e3f4;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600}}
+.prog-box{{background:#f8fafd;border:1.5px solid #dce6f5;border-radius:12px;padding:16px 20px;margin:18px 0 28px}}
+.bar-bg{{background:#e4eaf2;height:14px;border-radius:999px;overflow:hidden;margin:10px 0}}
+.bar-fg{{background:#257de0;height:100%;width:0%;transition:width .25s ease}}
+.prog-head{{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}}
+.btn{{background:#fff;border:1px solid #c5d1e0;border-radius:8px;padding:5px 11px;font-size:13px;cursor:pointer;font-weight:600;color:#191919}}
+.btn:hover{{background:#eef4fc}}
+ol.ov{{padding-left:22px}} ol.ov li{{margin:8px 0;font-size:17px}}
+table{{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:14px}}
+th,td{{padding:7px 8px;border-bottom:1px solid #ececec;text-align:left;vertical-align:middle}}
+th{{font-size:13px;color:#666;border-bottom:2px solid #d0d7de}}
+td.c,th.c{{text-align:center;width:54px}}
+input[type=checkbox]{{width:16px;height:16px;accent-color:#257de0;cursor:pointer}}
+.meta{{font-size:12.5px;color:#666;margin-top:2px}}
+small.ft{{color:#666;display:block;margin-top:36px}}
+</style></head><body>
+<h1>adv_fin_ml · AFML Learning Wiki</h1>
+<p class="sub">28 interactive Marp slide decks (6 part overviews + 22 chapter summaries) for <em>Advances in Financial Machine Learning</em> — uniting real-data notebooks, Audible companion PDF pointers, <code>quantresearch.org</code>, 31-symbol-month sweeps, and verified GitHub/Hugging Face resources.</p>
+<div class="navpills">
+  <a href="https://github.com/neeland/adv_fin_ml" target="_blank" rel="noopener">GitHub Repo</a>
+  <a href="https://huggingface.co/neelan" target="_blank" rel="noopener">Hugging Face Project</a>
+  <a href="https://quantresearch.org/" target="_blank" rel="noopener">quantresearch.org</a>
+  <a href="https://github.com/lopezdeprado/FDR-in-Finance" target="_blank" rel="noopener">lopezdeprado/FDR-in-Finance</a>
+</div>
+
+<div class="prog-box">
+  <div class="prog-head">
+    <div><strong id="prog-label">Progress: 0 / 131 milestones (0.0%)</strong> <span id="prog-detail" style="color:#666;font-size:14px"></span></div>
+    <div>
+      <button class="btn" id="btn-export">Export JSON</button>
+      <label class="btn" style="display:inline-block">Import JSON<input type="file" id="btn-import" accept=".json" hidden></label>
+      <button class="btn" id="btn-reset">Reset to repo</button>
+    </div>
+  </div>
+  <div class="bar-bg"><div class="bar-fg" id="prog-bar"></div></div>
+  <div style="font-size:13px;color:#555">Saves automatically in your browser (<code>localStorage</code>). Sync back to git anytime via <code>uv run python scripts/progress.py import afml-progress.json</code>.</div>
+</div>
+
+<h2>Part Overviews &amp; Frontier Atlas (6 Decks)</h2>
+<ol class="ov">{overview_items}</ol>
+
+<h2>Chapter-by-Chapter Summary Slides &amp; Progress Tracker (Chapters 1–22)</h2>
+{''.join(chapter_sections)}
+
+<h2>Frontier Experiments Checklist (31-Symbol-Month Sweeps)</h2>
+<table><thead><tr><th>Exp.</th><th>Experiment</th><th class="c">Predict</th><th class="c">NB</th><th class="c">Code</th></tr></thead>
+<tbody>{''.join(frontier_rows)}</tbody></table>
+
+<small class="ft">Built {built_date} by <code>uv run python scripts/build_wiki.py</code> using Marp CLI {MARP_VERSION} ({len(decks)} decks).</small>
+<script>
+const KEY = "adv_fin_ml_progress_v1";
+const SEED = {seed_json};
+function loadState(){{
+  try {{ const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.chapters) return s; }} catch(e){{}}
+  return JSON.parse(JSON.stringify(SEED));
+}}
+let state = loadState();
+function saveState(){{ localStorage.setItem(KEY, JSON.stringify(state)); }}
+function refreshUI(){{
+  let chDone=0, chTot=0, frDone=0, frTot=0;
+  document.querySelectorAll("input[type=checkbox][data-sec]").forEach(cb => {{
+    const sec = cb.dataset.sec, id = cb.dataset.id, f = cb.dataset.f;
+    const val = !!(state[sec] && state[sec][id] && state[sec][id][f]);
+    cb.checked = val;
+    if (sec === "chapters"){{ chTot++; if (val) chDone++; }} else {{ frTot++; if (val) frDone++; }}
+  }});
+  const done = chDone + frDone, tot = chTot + frTot, pct = tot ? (100*done/tot) : 0;
+  document.getElementById("prog-label").textContent = `Progress: ${{done}} / ${{tot}} milestones (${{pct.toFixed(1)}}%)`;
+  document.getElementById("prog-detail").textContent = `· Chapters ${{chDone}}/${{chTot}} · Frontier ${{frDone}}/${{frTot}}`;
+  document.getElementById("prog-bar").style.width = `${{pct.toFixed(1)}}%`;
+}}
+document.querySelectorAll("input[type=checkbox][data-sec]").forEach(cb => {{
+  cb.addEventListener("change", () => {{
+    const sec = cb.dataset.sec, id = cb.dataset.id, f = cb.dataset.f;
+    state[sec] = state[sec] || {{}}; state[sec][id] = state[sec][id] || {{}};
+    state[sec][id][f] = cb.checked; saveState(); refreshUI();
+  }});
+}});
+document.getElementById("btn-export").addEventListener("click", () => {{
+  const blob = new Blob([JSON.stringify(state, null, 2)], {{type:"application/json"}});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "afml-progress.json"; a.click();
+}});
+document.getElementById("btn-import").addEventListener("change", e => {{
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {{ try {{ state = JSON.parse(r.result); saveState(); refreshUI(); }} catch(err){{ alert("Invalid JSON"); }} }};
+  r.readAsText(file);
+}});
+document.getElementById("btn-reset").addEventListener("click", () => {{
+  if (confirm("Reset browser checkboxes to repo docs/progress.yml?")){{
+    state = JSON.parse(JSON.stringify(SEED)); saveState(); refreshUI();
+  }}
+}});
+refreshUI();
+</script></body></html>
+"""
 
 
 def main() -> int:

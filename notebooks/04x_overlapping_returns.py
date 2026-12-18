@@ -52,9 +52,12 @@
 # $L - 1$ of their $L$ bars in both $x_t$ and $y_t$, so $\operatorname{Var}(\hat\rho)$ is far larger than $(n-2)^{-1}$
 # and $|t_{\text{naive}}|$ is mechanically inflated even when $r_t$ is pure i.i.d. noise.
 #
-# > **A note on the word "overlap".** Two rows overlap whenever their return windows share at least one underlying bar.
-# > Sharing bars makes the rows **statistically dependent** even when the bar returns themselves are completely
-# > independent.
+# > **A note on AFML Chapter 4's "overlap" and effective sample size (§4.2–4.5).** Two rows overlap whenever their
+# > return windows share at least one underlying bar — AFML §4.2 likens this to spilling blood from each patient tube
+# > into neighbouring tubes. Even when bar returns are strictly i.i.d., bar concurrency reaches $c_t \approx L$,
+# > average uniqueness falls to $\bar u_i = \frac{1}{L}\sum_t c_t^{-1} \approx 1/L$, and $n$ rows hold only
+# > $n_{\text{eff}} = \sum_i \bar u_i \approx n / L$ independent pieces of information — inflating naive $t$-statistics
+# > on the order of $\sqrt{L}$.
 #
 # Two remedies follow directly from Chapter 4:
 #
@@ -249,5 +252,6 @@ experiments.summarise(
 # 3. **Power under a true signal.** Inject a true AR(1) coefficient of $0.05$ into the shuffled bar returns. At equal
 #    empirical false-alarm rate (5%), which test — disjoint, uniqueness-corrected, or exact-Bartlett — detects it most
 #    often?
-# 4. **Link to Chapter 6.** What is this exact same overlap mistake called when the "test" is a random forest's
-#    out-of-bag accuracy in notebook `06_ensembles`?
+# 4. **Link to AFML Chapters 4 & 6 (Ex 4.2, Ex 4.3).** On overlapping $L = 48$ labels, verify the strong AR(1)
+#    autocorrelation of average uniqueness $\bar u_i$ itself (Ex 4.2) and connect this exact overlap illusion to
+#    random-forest out-of-bag accuracy inflation in notebook `06_ensembles` (Ex 4.3).

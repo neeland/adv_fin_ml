@@ -5,6 +5,11 @@
 verified_date: "2026-12-18"
 
 github:
+  official_author:
+    - repo: lopezdeprado/FDR-in-Finance
+      url: https://github.com/lopezdeprado/FDR-in-Finance
+      chapters: "11, 14"
+      role: "Official Marcos López de Prado (2026) repo: identification failure & search-adjusted FDR replication (with Chen-Zimmermann factor panel)"
   afml_companions:
     - repo: BlackArbsCEO/Adv_Fin_ML_Exercises
       url: https://github.com/BlackArbsCEO/Adv_Fin_ML_Exercises
@@ -73,7 +78,7 @@ github:
 huggingface_datasets:
   - id: Obliviongt/binance-futures-aggtrades
     url: https://huggingface.co/datasets/Obliviongt/binance-futures-aggtrades
-    chapters: "00-19 (default)"
+    chapters: "01-19 (default)"
     granularity: "Tick-level aggTrades (exact aggressor side)"
     role: "Primary dataset of this repo: 8 Binance USDT perpetuals across multiple years"
   - id: cryptohftdata/binance-futures-top10
@@ -113,6 +118,10 @@ huggingface_datasets:
     role: "Benchmark for financial sentiment classifiers feeding meta-labeling or alternative-data features"
 
 huggingface_models:
+  - id: neelan/adv-fin-ml-baselines
+    url: https://huggingface.co/neelan/adv-fin-ml-baselines
+    chapters: "03, 06, 07"
+    role: "This project's reproducible honest AFML baseline checkpoints (Ch. 3 meta-labeller & Ch. 6–7 purged-CV bagging vs. default RF)"
   - id: NeoQuasar/Kronos-base
     url: https://huggingface.co/NeoQuasar/Kronos-base
     chapters: "05, 13, 18"
@@ -133,3 +142,35 @@ huggingface_models:
     url: https://huggingface.co/ProsusAI/finbert
     chapters: "03, 08"
     role: "Financial-domain BERT sentiment encoder (also yiyanghkust/finbert-tone) for alternative-data features"
+
+huggingface_project:
+  dataset:
+    id: neelan/adv-fin-ml-benchmarks
+    url: https://huggingface.co/datasets/neelan/adv-fin-ml-benchmarks
+    role: "31-symbol-month frozen empirical sweep tables (03x–19x), claims, and chapter metadata"
+  models:
+    id: neelan/adv-fin-ml-baselines
+    url: https://huggingface.co/neelan/adv-fin-ml-baselines
+    role: "Reproducible Ch. 3 & Ch. 6–7 AFML baseline models with honest purged-CV metrics & GIFT-Eval config scaffold"
+  space:
+    id: neelan/adv-fin-ml
+    url: https://huggingface.co/spaces/neelan/adv-fin-ml
+    role: "Static HF Space hosting all 28 compiled Marp learning wiki decks + interactive Progress Tracker"
+  collection:
+    id: neelan/advances-in-financial-machine-learning-adv-fin-ml-6b25949bbaaf2b79110c7185
+    url: https://huggingface.co/collections/neelan/advances-in-financial-machine-learning-adv-fin-ml-6b25949bbaaf2b79110c7185
+    role: "Unified HF Collection linking this project's Space, Dataset, Models, upstream financial datasets/foundation models, and HF leaderboards"
+
+huggingface_leaderboards:
+  - id: LG-AI-Research/FinVerse
+    url: https://huggingface.co/spaces/LG-AI-Research/FinVerse
+    chapters: "05, 13, 14"
+    role: "Financial time-series & forecasting foundation-model leaderboard (filterable by asset class & frequency)"
+  - id: Salesforce/GIFT-Eval
+    url: https://huggingface.co/spaces/Salesforce/GIFT-Eval
+    chapters: "05, 13"
+    role: "General Time Series Forecasting benchmark (incl. finance); submit via PR to SalesforceAIResearch/gift-eval (template in afml.hf_hub.gift_eval_config)"
+  - id: Real-TSF/TIME-leaderboard
+    url: https://huggingface.co/spaces/Real-TSF/TIME-leaderboard
+    chapters: "05, 13"
+    role: "Domain-specific & general time-series forecasting leaderboard (MASE / CRPS)"

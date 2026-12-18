@@ -16,7 +16,7 @@
 # %% [markdown]
 # # 04 · Sample weights: overlapping labels are not IID
 #
-# **AFML chapter 4 (Sample weights: concurrency, uniqueness, sequential bootstrap, return attribution, and time decay)**
+# **AFML Chapter 4 (§4.1–4.8: Concurrency, average uniqueness, sequential bootstrap, return attribution, time decay, and class weights)**
 #
 # ## 1 · Introduction
 # Standard machine learning algorithms assume observations are **independent and identically distributed (IID)**. In
@@ -32,43 +32,60 @@
 # CUSUM versus dense labels, compares standard versus sequential bootstrap, and inspects return/time-decay weights;
 # **Section 7** provides follow-up exercises.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 4.1–4.11 · Audible PDF pp. 35–45).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 4, §4.1–4.8, Snippets 4.1–4.11 · Audible PDF pp. 35–45).** Companion slides:
 # > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
 # > Overview: [Uniqueness Weighting & Sequential Bootstrap](https://quantresearch.org/Innovations.htm).
 #
 # ## 2 · Background
-# Let $\mathbf{1}_{t,i} \in \{0, 1\}$ be the **indicator matrix** equal to $1$ whenever bar $t$ lies inside label $i$'s
-# closed span $[t_{i,0}, t_{i,1}]$, and let $T_i = \sum_t \mathbf{1}_{t,i}$ be label $i$'s span length in bars. AFML's
-# Chapter 4 weights build sequentially in four steps:
+# AFML §4.2 likens overlapping financial labels to spilling blood from each patient tube into neighbouring tubes:
+# because label $i$ spans $[t_{i,0}, t_{i,1}]$, forcing strictly non-overlapping labels ($t_{i,1} \le t_{i+1,0}$) would
+# waste most of the tape and break path-dependent barriers. Instead, AFML quantifies overlap via the binary
+# **indicator matrix** $\mathbf{1}_{t,i} \in \{0, 1\}$ (equal to $1$ whenever bar $t$ lies inside label $i$'s span,
+# length $T_i = \sum_t \mathbf{1}_{t,i}$) and builds four remedies:
 #
-# 1. **Bar concurrency $c_t$:** the number of active labels sharing bar $t$:
+# 1. **Bar concurrency $c_t$ (§4.3, Snippet 4.1 `mpNumCoEvents`):** the number of active labels sharing bar $t$:
 #
 # $$c_t = \sum_{i=1}^{N} \mathbf{1}_{t,i}. \tag{2.1}$$
 #
-# 2. **Average uniqueness $\bar u_i \in (0, 1]$:** the mean reciprocal concurrency across the bars label $i$ spans:
+# 2. **Average uniqueness $\bar u_i \in (0, 1]$ (§4.4, Snippet 4.2 `mpSampleTW`):** the reciprocal of the harmonic mean
+#    of concurrency over label $i$'s lifespan:
 #
-# $$\bar u_i = \frac{1}{T_i}\sum_{t=t_{i,0}}^{t_{i,1}} \frac{1}{c_t}. \tag{2.2}$$
+# $$u_{t,i} = \mathbf{1}_{t,i}\,c_t^{-1}, \qquad \bar u_i = \frac{1}{T_i}\sum_{t=t_{i,0}}^{t_{i,1}} \frac{1}{c_t}. \tag{2.2}$$
 #
-# 3. **Return-attributed weight $\tilde w_i$:** weight each label by the absolute log-return it *uniquely* owns,
-#    normalised to average $1$:
+# 3. **Return-attributed weight $\tilde w_i$ (§4.6, Snippet 4.10 `mpSampleW`):** weight each label by the absolute
+#    log-return it *uniquely* owns, normalised so $\sum_{i=1}^N w_i = N$ (matching scikit-learn's default unit weight):
 #
-# $$\tilde w_i \propto \left|\sum_{t=t_{i,0}}^{t_{i,1}} \frac{r_t}{c_t}\right|. \tag{2.3}$$
+# $$\tilde w_i = \left|\sum_{t=t_{i,0}}^{t_{i,1}} \frac{r_{t-1,t}}{c_t}\right|, \qquad w_i = \tilde w_i\,N\left(\sum_{j=1}^N \tilde w_j\right)^{-1}. \tag{2.3}$$
 #
-# 4. **Time-decay weight $d(x)$:** decay older labels linearly in **cumulative uniqueness** $x_i = \sum_{j \le i} \bar u_j$
-#    rather than calendar time, controlled by the oldest-observation multiplier $c_{\text{decay}} \in (-1, 1]$ (where
-#    $c_{\text{decay}} < 0$ zeroes out the oldest portion completely).
+# 4. **Piecewise-linear time decay on cumulative uniqueness (§4.7, Snippet 4.11 `getTimeDecay`):** let
+#    $x_i = \sum_{j \le i} \bar u_j \in (0, S]$ be cumulative uniqueness ($S = \sum_j \bar u_j$) and
+#    $c_{\text{decay}} \in (-1, 1]$ the oldest-observation factor, with $d[x] = \max\{0, a + bx\}$ and $d[S] = 1$:
 #
-# > **A note on effective sample size.** Summing average uniqueness $\sum_{i=1}^N \bar u_i$ estimates how many
-# > non-overlapping labels' worth of information actually live inside $N$ rows. When dense 50-bar labels are sampled
-# > every 2 bars, $c_t \approx 25$ and $\bar u_i \approx 0.04$: thousands of rows collapse to a few dozen independent
-# > draws.
+# $$b = \begin{cases} \dfrac{1 - c_{\text{decay}}}{S} & c_{\text{decay}} \in [0, 1] \\[6pt] \dfrac{1}{(c_{\text{decay}} + 1)S} & c_{\text{decay}} \in (-1, 0), \end{cases} \qquad a = 1 - bS. \tag{2.4}$$
+#
+#    Decaying by *cumulative uniqueness* rather than calendar time prevents bursts of redundant overlapping labels from
+#    erasing recent history too quickly; setting $c_{\text{decay}} \in (-1, 0)$ zeroes out the oldest $|c_{\text{decay}}|$
+#    fraction of unique information entirely.
+#
+# > **A note on why standard bootstrap oversamples overlaps (AFML §4.5) and why using `t1` does not leak (§4.4).**
+# > Under i.i.d. draws from $N$ rows, expected distinct draws are $(1 - e^{-1})N \approx 0.632 N$. When only $K \ll N$
+# > non-overlapping blocks exist, drawing $N$ rows hits $(1 - e^{-N/K})K$, severely oversampling duplicates into every
+# > tree bag (and inflating OOB accuracy; notebook `06_ensembles`). Notice also that computing $\bar u_i$ from future
+# > exit times `t1` is **not** look-ahead leakage: sample weights are used strictly during training alongside labels,
+# > never as input features or on test rows.
+#
+# > **A note on neutral labels and class weights (AFML §4.6, §4.8).** Return attribution (eq. 2.3) breaks down on
+# > neutral `0` labels (whose returns sit near zero), so AFML recommends dropping neutral labels and inferring neutrality
+# > from low predicted probability. For imbalanced classes (e.g., rare crashes or asymmetric meta-labels), apply
+# > `class_weight="balanced"` or `"balanced_subsample"` (§4.8; beware `scikit-learn` issue `#4324` when sample weights
+# > do not sum to $N$, which subtly alters effective regularisation).
 #
 # | Chapter 4 tool | What it modifies | Problem it addresses |
 # |---|---|---|
-# | **Average uniqueness $\bar u_i$** | Per-row weight & `max_samples` | Equal weighting overcounts heavily overlapping stretches |
-# | **Sequential bootstrap** | Tree bootstrap draw probabilities | Standard bootstrap draws redundant overlapping copies |
-# | **Return attribution $\tilde w_i$** | Sample weight by unique $|r_t / c_t|$ | Small noisy moves and large structural moves weighted equally |
-# | **Time decay** | Linear decay in cumulative $\bar u$ | Old market regimes carrying as much weight as recent ones |
+# | **Average uniqueness $\bar u_i$ (§4.4)** | Per-row weight & `max_samples` | Equal weighting overcounts heavily overlapping stretches |
+# | **Sequential bootstrap (§4.5)** | Tree bootstrap draw probabilities | Standard bootstrap draws redundant overlapping copies (AFML §4.5.4 MC lifts median $\bar u$ from $0.6 \to 0.7$) |
+# | **Return attribution $\tilde w_i$ (§4.6)** | Sample weight by unique $|r_t / c_t|$ | Small noisy moves and large structural moves weighted equally |
+# | **Time decay (§4.7) & class weights (§4.8)** | Decay in cumulative $\bar u$; class scaling | Old regimes & rare-class imbalance distorting fits |
 #
 # ## 3 · Hypotheses and research questions
 # ### 3.1 Hypotheses
@@ -183,7 +200,7 @@ print(f"CUSUM labels: mean uniqueness {u.mean():.3f} → {len(u):,} rows ≈ {u.
 print(f"dense labels: mean uniqueness {u_dense.mean():.3f} → {len(dense):,} rows ≈ {u_dense.sum():.0f} independent labels")
 
 # %% [markdown]
-# Event sampling (notebook `02`) already keeps label overlap modest, whereas dense 50-bar labelling drives $\bar u$
+# Event sampling (notebook `02b_event_sampling`) already keeps label overlap modest, whereas dense 50-bar labelling drives $\bar u$
 # down near $2 / 51 \approx 0.04$: thousands of rows carry only a tiny fraction of independent observations.
 #
 # ### 6.3 Sequential bootstrap lifts in-bag uniqueness cleanly above standard bootstrap
@@ -259,9 +276,15 @@ plt.tight_layout()
 #   (**RQ 3.3**).
 #
 # ## 7 · Future research and exercises
-# 1. **Interaction with class balance.** Combine return-attribution weights with `class_weight="balanced"`. How do the
-#    effective positive and negative class shares change?
-# 2. **Horizon scaling of effective sample size.** Compute $\sum_i \bar u_i$ versus raw row count $N$ for vertical
-#    barriers `n_bars` in `{5, 20, 50, 200}`.
-# 3. **Vectorising sequential bootstrap.** `weights.sequential_bootstrap` is $O(n^2 T)$. Vectorise or Numba-compile
-#    the inner loop and benchmark it on 2,000 labels.
+# 1. **Concurrency vs. volatility & AR(1) memory of uniqueness (AFML Ex 4.1, Ex 4.2).** Scatterplot bar concurrency
+#    $c_t$ against trailing EWM volatility (`vol`) on DOGE/USDT, then compute the lag-1 AR(1) autocorrelation and
+#    $t$-statistic of $\bar u_i$. Why is uniqueness itself strongly serially correlated?
+# 2. **By-hand sequential bootstrap probabilities (AFML §4.5.3, Ex 4.6, Ex 4.7).** On the 3-label toy matrix in
+#    Section 5.1 ($y_0 \sim [0,2], y_1 \sim [2,3], y_2 \sim [4,5]$), compute the exact draw-3 probabilities $\delta^{(3)}$
+#    by hand if draws 1–2 were `(1, 2)` versus `(1, 1)`, and verify with `weights.sequential_bootstrap`.
+# 3. **Exponential time decay (AFML Ex 4.4).** Replace the piecewise-linear decay in eq. (2.4) with exponential decay
+#    over cumulative uniqueness and compare effective sample concentration against linear $c_{\text{decay}} = 0.5$.
+# 4. **Interaction with class balance (AFML Ex 4.5).** Combine return-attribution weights with `class_weight="balanced"`
+#    on imbalanced meta-labels. How do the effective positive and negative class shares and predicted class mix change?
+# 5. **Horizon scaling & vectorisation.** Compute $\sum_i \bar u_i$ versus raw row count $N$ for `n_bars` in
+#    `{5, 20, 50, 200}`, then vectorise or Numba-compile `weights.sequential_bootstrap` ($O(n^2 T)$) on 2,000 labels.

@@ -16,7 +16,7 @@
 # %% [markdown]
 # # 05 · Fractional differentiation: stationarity without amnesia
 #
-# **AFML chapter 5 (Fractionally differentiated features)**
+# **AFML Chapter 5 (§5.1–5.7: The stationarity vs. memory dilemma, expanding vs. FFD windows, and minimum $d^*$)**
 #
 # ## 1 · Introduction
 # Supervised ML models require **stationary** features whose distribution does not drift away over time, which is why
@@ -32,37 +32,55 @@
 # implementations, and prompts a prediction; **Section 6** traces the ADF-versus-memory trade-off (including its
 # structural-break caveat); **Section 7** lists follow-up exercises.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 5.1–5.4 · Audible PDF pp. 46–56).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 5, §5.1–5.7, Snippets 5.1–5.4, Table 5.1 · Audible PDF pp. 46–56).** Companion slides:
 # > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
 # > Paper: [*Beyond Econometrics: A Roadmap Towards Financial Machine Learning* (JFDS 2022)](https://ssrn.com/abstract=3365282).
 #
 # ## 2 · Background
-# Using the **backshift operator** $B$ ($B x_t = x_{t-1}$), fractional differentiation of order $d \in [0, 1]$ is
-# derived from the generalised binomial series in three steps:
+# AFML §5.2–5.3 frames the **stationarity vs. memory dilemma**: supervised ML requires *stationary* features so unseen
+# observations map cleanly to labelled training regimes, yet memory supplies predictive power. Classical Box–Jenkins
+# ($d = 1$ returns) discards all level memory — which López de Prado suggests may have biased empirical finance toward
+# the Efficient Market Hypothesis — while Engle–Granger cointegration preserves memory only on fragile, scarce asset
+# pairs (§5.7). Using the **backshift operator** $B$ ($B x_t = x_{t-1}$), Hosking (1981) / AFML §5.4 derives
+# fractional differentiation of real order $d \ge 0$ via the generalised binomial series:
 #
-# 1. **Fractional difference operator:**
+# Using the **backshift operator** $B$ ($B^k x_t = x_{t-k}$), Hosking (1981) and AFML §5.4 define fractional
+# differentiation of real order $d \ge 0$ via the generalised binomial expansion. We write the infinite series in
+# equation (2.1a), expand the first three terms explicitly in (2.1b), extract the exact ratio $w_k / w_{k-1}$ in (2.1c),
+# and truncate at $|w_k| < \tau$ to obtain the **Fixed-Width Window Fracdiff (FFD)** causal filter (§5.5.2, Snippet 5.3)
+# in (2.1d):
 #
-# $$(1 - B)^d = \sum_{k=0}^{\infty} \binom{d}{k}(-B)^k = \sum_{k=0}^{\infty} w_k B^k. \tag{2.1}$$
+# $$\begin{aligned}
+# (1 - B)^d &= \sum_{k=0}^{\infty} \binom{d}{k}(-B)^k = \sum_{k=0}^{\infty} w_k B^k \tag{2.1a} \\
+# &= 1 - d B + \frac{d(d - 1)}{2!} B^2 - \frac{d(d - 1)(d - 2)}{3!} B^3 + \cdots \tag{2.1b} \\
+# w_0 &= 1, \qquad w_k = -w_{k-1}\,\frac{d - k + 1}{k} \quad (k \ge 1), \tag{2.1c} \\
+# \tilde x_t &= \sum_{k=0}^{K - 1} w_k\, x_{t - k}, \qquad K = \min\bigl\{k \ge 1 : |w_k| < \tau\bigr\} \quad (t \ge K - 1). \tag{2.1d}
+# \end{aligned}$$
 #
-# 2. **Exact weight recursion:**
+# From equation (2.1c), integer orders $d \in \mathbb{Z}_{>0}$ terminate abruptly at $k = d$ ($w_k = 0\;\forall k > d$).
+# For non-integer $d$, $|w_k / w_{k-1}| < 1$ for all $k > d$, so weights decay algebraically to $0^-$ when
+# $d \in (0, 1)$ ($-1 < w_k < 0\;\forall k \ge 1$) and to $0^+$ when $d \in (1, 2)$ ($w_1 < -1$, $w_k > 0\;\forall k \ge 2$).
 #
-# $$w_0 = 1, \qquad w_k = -w_{k-1}\,\frac{d - k + 1}{k} \quad (k \ge 1). \tag{2.2}$$
+# > **A note on why FFD beats expanding-window differencing (AFML §5.5.1–5.5.2, Snippets 5.2–5.3).** Expanding-window
+# > fractional differencing drops leading observations only when relative weight-loss
+# > $\lambda_l = \sum_{j=T-l}^{T-1}|w_j| / \sum_{i=0}^{T-1}|w_i|$ exceeds $\tau$ (e.g. $0.01$). Because every
+# > lag $k \ge 1$ has a *negative* weight for $d \in (0, 1)$, expanding the window appends more negative weights as $t$
+# > increases, injecting an artificial **negative drift** across the series. FFD fixes the kernel width at $K$ lags so
+# > the output is driftless (though non-Gaussian due to memory-induced skew and kurtosis).
 #
-# 3. **Fixed-width window (FFD) truncation:** drop all lags $k \ge K$ once $|w_k| < \tau$, producing a fixed-length
-#    causal filter applied uniformly at every bar $t \ge K - 1$:
+# > **A note on AFML's cross-asset empirical benchmark (AFML §5.6, Table 5.1).** Across 87 of the world's most liquid
+# > futures contracts, López de Prado finds that $d = 1$ over-differentiates *every single contract*: all 87 clear the
+# > 5% ADF hurdle (`-2.8623`) at $d^* < 0.6$ (E-mini S&P 500 crosses near $d^* \approx 0.35$ while retaining $0.995$
+# > correlation with log-price vs. $0.03$ for $d = 1$; some commodities like orange juice and live cattle already need
+# > $d^* = 0$). Section 5.7 summarises the practical workflow: cumsum feature → scan FFD($d$) → pick minimal $d^*$
+# > passing ADF → feed FFD($d^*$) to ML.
 #
-# $$\tilde x_t = \sum_{k=0}^{K-1} w_k\, x_{t-k}. \tag{2.3}$$
-#
-# > **A note on FFD versus expanding-window differencing.** AFML's initial expanding-window formulation uses a
-# > different weight sum at every bar $t$, which introduces a non-stationary drift early in the series. Truncating at
-# > a fixed threshold $\tau$ guarantees the exact same filter operates at every observation, at the cost of dropping
-# > the first $K - 1$ warm-up bars.
-#
-# | Order $d$ | Filter shape | Stationarity (ADF) | Correlation with $\log p_t$ (memory) |
+# | Order $d$ (AFML §5.6) | Filter shape | Stationarity (ADF) | Correlation with $\log p_t$ (memory) |
 # |---|---|---|---|
-# | **$d = 0$** (log-price) | $w = [1]$ | Non-stationary | $1.00$ (full memory) |
-# | **$d = d^* \in (0, 1)$** (FFD) | Slowly decaying negative tail | Passes 5% ADF hurdle | High — preserves level memory |
+# | **$d = 0$** (log-price) | $w = [1]$ | Non-stationary (unit root) | $1.00$ (full memory) |
+# | **$d = d^* \in (0, 1)$** (FFD) | Slowly decaying negative tail | Passes 5% ADF hurdle | High — preserves level memory (non-Gaussian) |
 # | **$d = 1$** (log-return) | $w = [1, -1]$ | Strongly stationary | Near $0$ (amnesia) |
+# | **$d > 1$** (explosive / over-diff) | $w_1 < -1$, positive tail ($k\ge 2$) | Needed only for bubbles ($d^* > 1$) | Destroys signal & injects negative autocorrelation |
 #
 # ## 3 · Hypotheses and research questions
 # ### 3.1 Hypotheses
@@ -214,11 +232,16 @@ plt.tight_layout()
 #   ADF's single-regime assumption (**RQ 3.2**).
 #
 # ## 7 · Future research and exercises
-# 1. **Truncation sensitivity.** Repeat the $d^*$ search for $\tau \in \{10^{-3}, 10^{-4}, 10^{-5}\}$. How many
-#    warm-up bars $K - 1$ does each threshold consume, and how much does $d^*$ move?
-# 2. **Expanding-window drift.** Implement AFML's expanding-window fractional difference and plot the artificial level
-#    drift it injects near the start of the series compared with FFD.
-# 3. **Regime stability.** Re-estimate $d^*$ on the quiet pre-pump weeks only (full month) and compare against the
+# 1. **Synthetic memory test & sinusoid recovery (AFML Ex 5.1, Ex 5.2, Ex 5.3).** Take a shifted sinusoid and cumsum
+#    it (creating a non-stationary series with strong memory). Compare min $d^*$ under expanding-window fracdiff
+#    ($\tau = 10^{-2}$) vs. FFD ($\tau = 10^{-5}$), then measure the sinusoidal $R^2$ preserved by FFD($d^*$) vs. $d=1$.
+# 2. **Is FFD invertible? (AFML Ex 5.4).** Evaluate `frac_diff_ffd(frac_diff_ffd(logp, d), -d)` for $d \in [0, 1]$ and
+#    explain why truncation $\tau > 0$ breaks exact inversion $(1-B)^{-d}(1-B)^d = 1$.
+# 3. **Cointegration, normality & truncation sensitivity (AFML Ex 5.5).** Test FFD($d^*$) for Engle–Granger
+#    cointegration with `logp` and Jarque–Bera normality (AFML §5.5.2 notes FFD retains non-Gaussian skew/kurtosis),
+#    and sweep $\tau \in \{10^{-3}, 10^{-4}, 10^{-5}\}$ to track warm-up bar loss $K - 1$.
+# 4. **Regime stability.** Re-estimate $d^*$ on the quiet pre-pump weeks only (full month) and compare against the
 #    full-month $d^*$.
-# 4. **Downstream feature value.** `features.bar_features(db, d=...)` already accepts a fractional order `d`. Does
-#    substituting $d^*$ for $d = 1$ improve purged-CV log-loss in notebook `03_labelling`?
+# 5. **End-to-end FFD feature pipeline (AFML Ex 5.6).** `features.bar_features(db, d=...)` already accepts a fractional
+#    order `d`. Plug FFD($d^*$) into the CUSUM + triple-barrier + uniqueness-weighted pipeline (`02b` → `04`) and check
+#    whether purged-CV log-loss beats $d = 1$.

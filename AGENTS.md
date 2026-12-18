@@ -9,12 +9,16 @@ each method; agents build and maintain the notebooks and the reference library.
    truth) paired with `NN_topic.ipynb`. Edit the `.py`, then `uv run jupytext --sync notebooks/NN_topic.py`.
    Commit `.ipynb` with outputs stripped (`uv run jupyter nbconvert --clear-output --inplace notebooks/*.ipynb`).
 2. **Shape of a notebook (MSc research report style):** title with chapter number → `1 · Introduction` → `2 · Background`
-   (numbered derivations, **bold** key terms, framed `> **A note on ...**` callouts, comparison table) → `3 · Hypotheses
-   and research questions` (with falsification criteria) → `4 · Proposed method` (algorithm box) → `5 · Experimental method`
-   (real data + `✏️ Your turn` stub raising `NotImplementedError` + `check(mine, reference, ...)` + spoiler-free
-   `🧭 Predict first`) → `6 · Findings and discussion` (plots, RQ-linked subsections, honest commentary & nuance,
-   Summary of findings table) → `7 · Future research and exercises`. Follow `notebooks/02_event_sampling.py` for chapter
-   notebooks and `notebooks/04x_overlapping_returns.py` for frontier (`NNx`) notebooks.
+   (multi-step aligned `\begin{aligned}` derivations with sub-equation labels `(2.Xa)–(2.Xd)` and step-by-step
+   narrated algebra, publication-grade LaTeX using `\mathbb{E}`, `\mathbb{V}`, `\mathbb{P}`, `\mathbb{H}`,
+   `D_{\mathbb{KL}}(\cdot\|\cdot)`, `\mathbf{1}\{\cdot\}`, bold vectors `\mathbf{x}, \mathbf{w}` and matrices
+   `\mathbf{V}, \mathbf{W}, \mathbf{\Lambda}`, proper `\mid` conditioning, **bold** key terms, framed
+   `> **A note on ...**` callouts, comparison table) → `3 · Hypotheses and research questions` (with falsification
+   criteria) → `4 · Proposed method` (algorithm box) → `5 · Experimental method` (real data + `✏️ Your turn` stub
+   raising `NotImplementedError` + `check(mine, reference, ...)` + spoiler-free `🧭 Predict first`) → `6 · Findings
+   and discussion` (plots, RQ-linked subsections, honest commentary & nuance, Summary of findings table) →
+   `7 · Future research and exercises` (including adapted AFML chapter exercises). Follow `notebooks/02b_event_sampling.py`
+   for chapter notebooks and `notebooks/04x_overlapping_returns.py` for frontier (`NNx`) notebooks.
 3. **Reference code lives in `src/afml`**, one module per chapter idea, documented with the book section and formula.
    Every function gets a unit test in `tests/test_afml.py` on synthetic data with a known answer.
 4. **Real, dirty data only.** Default is DOGEUSDT 2022-10 via `afml.data.load_trades()`. Other symbols and months come

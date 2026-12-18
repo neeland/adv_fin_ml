@@ -16,7 +16,7 @@
 # %% [markdown]
 # # 06 · Ensembles: why random forests overfit finance, and three fixes
 #
-# **AFML chapter 6 (Ensemble methods: bagging with correlated learners and OOB inflation)**
+# **AFML Chapter 6 (§6.1–6.7: Bias–variance–noise, correlated bagging, Condorcet accuracy, RF remedies, bagging vs. boosting, and scalability)**
 #
 # ## 1 · Introduction
 # Bagging (Bootstrap Aggregating) is designed to slash the variance of high-variance base learners such as deep
@@ -31,32 +31,67 @@
 # and asks for a prediction; **Section 6** compares OOB claims against purged-CV reality; **Section 7** sets follow-up
 # ensemble exercises.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 6.1–6.2 · Audible PDF pp. 56–61).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 6, §6.1–6.7, Snippets 6.1–6.2 · Audible PDF pp. 56–61).** Companion slides:
 # > [ORIE 5256 Lecture 4/10 — Modelling](https://ssrn.com/abstract=3257420) ·
-# > [*Three Machine Learning Solutions to the Bias-Variance Dilemma* (2020)](https://ssrn.com/abstract=3588594).
+# > [*Three Machine Learning Solutions to the Bias-Variance Dilemma* (2020)](https://ssrn.com/abstract=3588594) ·
+# > YouTube: [*Robust Cross-Section Studies in the Presence of Outliers: OLS vs. RANSAC*](https://youtu.be/vCsGzS9k0HI) ·
+# > [*Three Quant Lessons from COVID-19*](https://youtu.be/zQ_rL6DjWEU).
 #
 # ## 2 · Background
-# Decomposing prediction mean-squared error into $\text{bias}^2 + \text{variance} + \text{irreducible noise}$,
-# bagging averages $N$ base estimators $\varphi_1, \dots, \varphi_N$ each having prediction variance $\bar\sigma^2$ and
-# average pairwise correlation $\bar\rho$:
+# AFML §6.2 decomposes expected squared prediction error for $y = f(\mathbf{x}) + \varepsilon$
+# ($\mathbb{E}[\varepsilon] = 0$, $\mathbb{V}[\varepsilon] = \sigma_\varepsilon^2$) into **three sources of error** —
+# squared bias, estimator variance, and irreducible noise:
 #
-# 1. **Variance of the average:**
+# $$\mathbb{E}\!\left[\bigl(y - \hat f(\mathbf{x})\bigr)^2\right]
+#   = \underbrace{\bigl(\mathbb{E}[\hat f(\mathbf{x})] - f(\mathbf{x})\bigr)^2}_{\text{Bias}^2}
+#   + \underbrace{\mathbb{E}\!\left[\bigl(\hat f(\mathbf{x}) - \mathbb{E}[\hat f(\mathbf{x})]\bigr)^2\right]}_{\text{Variance}}
+#   + \underbrace{\sigma_\varepsilon^2}_{\text{Noise}}. \tag{2.1}$$
 #
-# $$\mathbb{V}\!\left[\frac{1}{N}\sum_{i=1}^{N}\varphi_i\right] = \frac{1}{N^2}\left(\sum_{i=1}^{N}\mathbb{V}[\varphi_i] + \sum_{i \neq j}\operatorname{Cov}(\varphi_i, \varphi_j)\right). \tag{2.1}$$
+# Bagging averages $N$ base estimators $\varphi_1, \dots, \varphi_N$ each having common prediction variance
+# $\mathbb{V}[\varphi_i] = \bar\sigma^2$ and average pairwise correlation
+# $\operatorname{Corr}(\varphi_i, \varphi_j) = \bar\rho$ ($i \neq j$). We derive the **correlated-bagging variance
+# floor** (§6.3.1, Fig. 6.1) by expanding the variance of the sample mean into diagonal and off-diagonal terms in
+# (2.2a), substituting $\operatorname{Cov}(\varphi_i, \varphi_j) = \bar\rho\,\bar\sigma^2$ across the $N$ diagonal and
+# $N(N - 1)$ off-diagonal pairs in (2.2b), and simplifying in (2.2c)–(2.2d):
 #
-# 2. **Substitute $\mathbb{V}[\varphi_i] = \bar\sigma^2$ and $\operatorname{Cov}(\varphi_i, \varphi_j) = \bar\rho\,\bar\sigma^2$**
-#    across $N$ diagonal and $N(N-1)$ off-diagonal terms:
+# $$\begin{aligned}
+# \mathbb{V}\!\left[\frac{1}{N}\sum_{i=1}^{N}\varphi_i\right]
+#   &= \frac{1}{N^2}\left(\sum_{i=1}^{N}\mathbb{V}[\varphi_i] + \sum_{i \neq j}\operatorname{Cov}(\varphi_i, \varphi_j)\right) \tag{2.2a} \\
+#   &= \frac{1}{N^2}\Bigl(N\,\bar\sigma^2 + N(N - 1)\,\bar\rho\,\bar\sigma^2\Bigr) \tag{2.2b} \\
+#   &= \bar\sigma^2\!\left(\bar\rho + \frac{1 - \bar\rho}{N}\right) \tag{2.2c} \\
+#   &\xrightarrow{N \to \infty} \bar\rho\,\bar\sigma^2. \tag{2.2d}
+# \end{aligned}$$
 #
-# $$\mathbb{V}\!\left[\frac{1}{N}\sum_{i=1}^{N}\varphi_i\right] = \bar\sigma^2\!\left(\bar\rho + \frac{1 - \bar\rho}{N}\right). \tag{2.2}$$
+# Equation (2.2d) reveals the fundamental limit of bagging in finance: adding more trees *cannot* push ensemble
+# variance below $\bar\rho\,\bar\sigma^2$, so when overlapping labels drive $\bar\rho \to 1$, bagging stops reducing
+# variance altogether (§6.3.3).
 #
-# 3. **Large-ensemble limit ($N \to \infty$):** variance floors out at $\bar\rho\,\bar\sigma^2$. Adding more trees
-#    cannot reduce variance if overlapping labels push $\bar\rho \to 1$.
+# Complementarily, **Condorcet's Jury Theorem** (§6.3.2, Snippet 6.1) analyses $N$ *independent* $k$-class classifiers
+# voting by plurality with individual accuracy $p$. Writing $X \sim \operatorname{Binomial}(N, p)$ for the number of
+# correct votes, the probability of exceeding the necessary plurality threshold $N/k$ is:
 #
-# > **A note on OOB leakage.** In i.i.d. data, rows excluded from a tree's bootstrap draw (~37% of rows) form a free
-# > validation set. When consecutive rows share 48 of 50 bars, an "out-of-bag" row is practically a duplicate of an
-# > in-bag neighbour — so OOB accuracy measures **memorisation**, not generalisation.
+# $$\mathbb{P}\!\left[X > \frac{N}{k}\right] = 1 - \sum_{i=0}^{\lfloor N/k \rfloor}\binom{N}{i}\, p^i (1 - p)^{N - i}. \tag{2.3}$$
 #
-# | Model configuration | Feature subsampling | Bag size (`max_samples`) | Leaf regularisation | Role in experiment |
+# Whenever $p > 1/k$ and $N > p(1 - p)(p - 1/k)^{-2}$, ensemble accuracy beats individual accuracy $p$; if $p < 1/k$,
+# bagging cannot rescue biased weak learners — confirming bagging targets **variance**, never bias.
+#
+# > **A note on OOB leakage and RF overfitting (AFML §6.3.3–6.4, Snippet 6.2).** Because default random forests draw
+# > bootstrap bags of size $1.0\,N$, overlapping labels put near-identical copies in both in-bag and out-of-bag sets
+# > (~37% excluded rows). Trees collapse into copies of one overfit tree ($\bar\rho \approx 1$) and OOB accuracy
+# > measures **memorisation**, not generalisation. AFML §6.4 recommends five fixes: lowering `max_features`, early
+# > stopping via `min_weight_fraction_leaf` (e.g. `0.05`), capping bag draws to `max_samples = u_bar` inside
+# > `BaggingClassifier` (around `DecisionTreeClassifier` or `RandomForestClassifier(n_estimators=1, bootstrap=False)`),
+# > using sequential bootstrap (Ch. 4), and **PCA-rotating features** so axis-aligned splits align with variance axes.
+# > *(Also note AFML §6.3 flags `scikit-learn` issue `#8933` when OOB labels are non-sequential integers.)*
+#
+# > **A note on bagging vs. boosting and scalability in finance (AFML §6.5–6.7).** Boosting (AdaBoost/GBDT) fits
+# > sequentially and up-weights misclassified points — cutting both bias and variance, but chasing noisy/mislabeled
+# > financial outliers into severe overfitting. Because finance's low signal-to-noise ratio makes **variance
+# > (overfitting)** far deadlier than bias (underfitting), AFML generally favours **bagging** over boosting — and
+# > §6.7 notes bagging also scales slow learners (like SVMs on $10^6$ rows) via parallel small bags with tight early
+# > stopping (`max_iter`, `tol`).
+#
+# | Model configuration (AFML §6.4, Snippet 6.2) | Feature subsampling | Bag size (`max_samples`) | Leaf regularisation | Role in experiment |
 # |---|---|---|---|---|
 # | **RF default** | $\sqrt{p}$ | $1.0\,N$ | Unrestricted | Baseline showing OOB inflation |
 # | **RF `max_features=1`** | $1$ | $1.0\,N$ | Unrestricted | Remedy 1: force split diversity |
@@ -192,11 +227,18 @@ ax.legend(loc="lower right")
 #   reality (**RQ 3.2**).
 #
 # ## 7 · Future research and exercises
-# 1. **Measure $\bar\rho$ directly.** Extract individual tree out-of-sample probability predictions across the 300
-#    estimators in each ensemble and compute their mean pairwise correlation $\bar\rho$ from equation (2.2).
-# 2. **Boosting under noise.** Add `HistGradientBoostingClassifier` to `models`. AFML argues boosting overfits noisy
-#    financial labels more severely than bagging — does purged-CV log-loss agree?
-# 3. **PCA feature rotation.** AFML Chapter 6 suggests orthogonalising features via PCA so axis-aligned tree splits
-#    capture diagonal boundaries. Fit PCA strictly inside each purged training fold and re-score.
-# 4. **Event-sampled labels.** Repeat the table on the sparse CUSUM triple-barrier labels from notebook `03_labelling`
+# 1. **Measure $\bar\rho$ & Condorcet curve directly (AFML §6.3.1–6.3.2, Snippet 6.1).** Extract individual tree
+#    out-of-sample probabilities across the 300 estimators in each ensemble and compute their mean pairwise correlation
+#    $\bar\rho$ (eq. 2.2), then plot Condorcet bagging accuracy (eq. 2.3) for $p = 0.52, k = 2$ as $N$ grows from $1$
+#    to $1{,}000$.
+# 2. **Sampling with vs. without replacement & RF replication (AFML Ex 6.1, Ex 6.3).** Test `bootstrap=False` inside
+#    `BaggingClassifier` (`max_samples=u_bar`) and configure `BaggingClassifier(RandomForestClassifier(n_estimators=1,
+#    bootstrap=False, ...))` (AFML Snippet 6.2 method 3). Compare OOB and purged CV scores.
+# 3. **Boosting under noise & tree-count scaling (AFML §6.6, Ex 6.4).** Add `HistGradientBoostingClassifier` to
+#    `models` and check whether boosting overfits purged-CV log-loss worse than bagging; also test how small vs. huge
+#    `n_estimators` behaves relative to feature count $p$ and observation count $N$.
+# 4. **PCA feature rotation & OOB vs. shuffled CV (AFML §6.4, Ex 6.5).** Fit PCA strictly inside each purged training
+#    fold so axis-aligned tree splits capture diagonal boundaries, and compare default RF's OOB accuracy directly
+#    against shuffled stratified $k$-fold CV (`07_purged_cv`).
+# 5. **Event-sampled labels.** Repeat the table on the sparse CUSUM triple-barrier labels from notebook `03_labelling`
 #    (where $\bar u$ is much higher). How much smaller is the default RF's OOB inflation?

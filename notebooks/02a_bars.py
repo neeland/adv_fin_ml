@@ -14,9 +14,9 @@
 # ---
 
 # %% [markdown]
-# # 01 · Bars: sampling by information, not by the clock
+# # 02a · Bars: sampling by information, not by the clock
 #
-# **AFML chapter 2.3–2.4 (Standard bars and information-driven bars)**
+# **AFML Chapter 2 (§2.3–2.4: Standard bars, information-driven bars, and multi-product series)**
 #
 # ## 1 · Introduction
 # Financial markets do not process information uniformly in clock time: a quiet Sunday night and a liquidation cascade
@@ -31,43 +31,67 @@
 # **Section 6** compares return distributions, checks gap sensitivity, and diagnoses imbalance-bar feedback collapse;
 # **Section 7** lists stabilisation and multi-product exercises.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 2.1–2.3 · Audible PDF pp. 14–22).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 2, §2.3–2.4, Snippets 2.1–2.3 · Audible PDF pp. 14–22).** Companion slides:
 # > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
+# > YouTube animations (§2.4.3): [*Rolling WTI Crude Oil Futures*](https://youtu.be/uNgQ92EEOrQ) ·
+# > [*Rolling Henry Hub Natural Gas Futures*](https://youtu.be/9v2mM4OSR_A) ·
+# > [*WTI vs. RBOB Curves*](https://youtu.be/yS_Ja1V8xFo) ·
 # > Papers: [*Bulk Volume Classification* (BVC)](https://ssrn.com/abstract=1989555) ·
 # > [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
 #
 # ## 2 · Background
 # A **bar** aggregates consecutive trades from open to close and is stamped with the timestamp of its **last trade**
-# (so its OHLC values are causal). Standard bar families differ only in the stopping rule that closes bar $k$:
+# (so its OHLC values are causal). Standard bar families (§2.3.1) and information-driven bars (§2.3.2) differ only in
+# the stopping rule that closes bar $k$:
 #
-# | Bar type | Closing rule | Strengths & failure modes |
+# | Bar type (AFML §2.3) | Closing rule | Strengths & failure modes |
 # |---|---|---|
-# | **Time bar** | $\Delta t$ of clock time has elapsed | Oversamples quiet hours, undersamples bursts; heteroskedastic |
-# | **Tick bar** | $n$ trades have printed | Adapts to trade arrival rate, but treats a 5 USDT print like a 5M USDT whale |
-# | **Volume bar** | $\sum_t v_t \ge V$ base units traded | Weights by size, but drifts when price doubles or splits |
-# | **Dollar bar** | $\sum_t p_t v_t \ge D$ USDT traded | Scale-invariant to price changes (e.g. a 2× pump); AFML's workhorse |
-# | **Imbalance bar** | $|\theta_T| = |\sum_{t=1}^T b_t w_t| \ge \mathbb{E}_0[T]\,|\mathbb{E}_0[b_t w_t]|$ | Targets informed one-sided flow, but threshold feeds back on itself |
-# | **Run bar** | $\max(\sum_{b_t=1} w_t, \sum_{b_t=-1} w_t) \ge \mathbb{E}_0[T]\,\max(P[b_t=1]\mathbb{E}_0[w_t^+], \dots)$ | Tracks longest one-sided run; avoids zero-imbalance stalls |
+# | **Time bar (§2.3.1.1)** | $\Delta t$ of clock time has elapsed | Oversamples quiet hours, undersamples bursts; serial correlation & heteroskedasticity (motivating GARCH) |
+# | **Tick bar (§2.3.1.2)** | $n$ trades have printed | Adapts to trade arrival rate, but vulnerable to open/close auction prints, order splitting, and whale vs. retail sizes |
+# | **Volume bar (§2.3.1.3)** | $\sum_t v_t \ge V$ base units traded | Follows Clark (1973) subordinated clock, but drifts when price doubles or equity share counts change via buybacks |
+# | **Dollar bar (§2.3.1.4)** | $\sum_t p_t v_t \ge D$ USDT traded | Scale-invariant to price changes (a 2× pump halves units per $1,000) and corporate actions; AFML's workhorse |
+# | **Imbalance bar (§2.3.2.1–2)** | $|\theta_T| = |\sum_{t=1}^T b_t w_t| \ge \mathbb{E}_0[T]\,|\mathbb{E}_0[b_t w_t]|$ | Targets informed one-sided flow (TIB/VIB/DIB), but EWMA threshold feeds back on itself |
+# | **Run bar (§2.3.2.3–4)** | $\max(\sum_{b_t=1} w_t, \sum_{b_t=-1} w_t) \ge \mathbb{E}_0[T]\,\max(P[b_t=1]\mathbb{E}_0[w_t^+], \dots)$ | Counts buy/sell totals without netting (TRB/VRB/DRB); catches sustained one-sided runs without zero-imbalance stalls |
 #
-# For **imbalance bars** (AFML 2.3.2), the stopping threshold is derived in three steps:
+# For **imbalance bars** (AFML §2.3.2.1–2.3.2.2), we derive the stopping threshold step by step. Let
+# $b_t \in \{-1, +1\}$ denote aggressor direction and $w_t \in \{1, v_t, p_t v_t\}$ the tick weight (unit, volume, or
+# dollar notional). We begin in equation (2.1a) with cumulative signed flow $\theta_T$, take the conditional
+# expectation at bar start ($t = 0$) in (2.1b), factor out expected bar length $\mathbb{E}_0[T]$ under independent
+# tick increments in (2.1c), and decompose $\mathbb{E}_0[b_t w_t]$ into buy and sell expectations
+# $v^+ = \mathbb{P}[b_t = 1]\,\mathbb{E}_0[w_t \mid b_t = 1]$ and
+# $v^- = \mathbb{P}[b_t = -1]\,\mathbb{E}_0[w_t \mid b_t = -1]$ in (2.1d):
 #
-# 1. **Cumulative signed flow** inside the current bar with aggressor side $b_t \in \{-1, +1\}$ and weight
-#    $w_t \in \{1, v_t, p_t v_t\}$:
+# $$\begin{aligned}
+# \theta_T &= \sum_{t=1}^{T} b_t w_t, \tag{2.1a} \\
+# \mathbb{E}_0[\theta_T] &= \mathbb{E}_0\!\left[\sum_{t=1}^{T} b_t w_t\right] \tag{2.1b} \\
+# &= \mathbb{E}_0[T]\,\mathbb{E}_0[b_t w_t] \tag{2.1c} \\
+# &= \mathbb{E}_0[T]\,(v^+ - v^-) = \mathbb{E}_0[T]\,\bigl(2v^+ - \mathbb{E}_0[w_t]\bigr), \tag{2.1d}
+# \end{aligned}$$
 #
-# $$\theta_T = \sum_{t=1}^{T} b_t w_t. \tag{2.1}$$
+# where in the tick-imbalance special case ($w_t = 1$) equation (2.1d) simplifies to
+# $\mathbb{E}_0[\theta_T] = \mathbb{E}_0[T]\,(2\,\mathbb{P}[b_t = 1] - 1)$. Tracking $\mathbb{E}_0[T]$ and
+# $\mathbb{E}_0[b_t w_t]$ by EWMAs over prior bars yields the stopping rules for **imbalance bars** (eq. 2.2a) and
+# **runs bars** (§2.3.2.3–2.3.2.4, eq. 2.2b, which count buy and sell flow without netting):
 #
-# 2. **Expected imbalance at bar start** using EWMA estimates of bar length $\mathbb{E}_0[T]$ and per-tick signed flow
-#    $\mathbb{E}_0[b_t w_t]$ from prior bars:
-#
-# $$\mathbb{E}_0[\theta_T] = \mathbb{E}_0[T]\;\mathbb{E}_0[b_t w_t]. \tag{2.2}$$
-#
-# 3. **Stopping condition:** close the bar at the first tick $T$ satisfying $|\theta_T| \ge |\mathbb{E}_0[\theta_T]|$.
+# $$\begin{aligned}
+# T^*_{\text{imb}} &= \arg\min_{T}\!\left\{\, |\theta_T| \ge \mathbb{E}_0[T]\,\bigl|\mathbb{E}_0[b_t w_t]\bigr| \,\right\}, \tag{2.2a} \\
+# T^*_{\text{run}} &= \arg\min_{T}\!\left\{\, \max\!\Big(\sum_{b_t=1} w_t,\; \sum_{b_t=-1} w_t\Big)
+#    \ge \mathbb{E}_0[T]\,\max(v^+,\; v^-) \,\right\}. \tag{2.2b}
+# \end{aligned}$$
 #
 # > **A note on imbalance-bar feedback collapse.** Because $\mathbb{E}_0[T]$ is updated by an EWMA of past bar lengths,
 # > a burst of short bars shrinks $\mathbb{E}_0[T]$, lowering the threshold further until the bar closes on almost every
 # > single tick ($T = 1$). Conversely, if $\mathbb{E}_0[b_t w_t]$ drifts high during a quiet balanced market, one bar
 # > can stall for hundreds of thousands of ticks. AFML omits bounds; `afml.bars.information_bars` clips $\mathbb{E}_0[T]$
 # > to $[0.1, 10] \times \texttt{expected\_ticks}$ by default.
+#
+# > **A note on multi-product series (AFML §2.4, Snippets 2.1–2.3).** Binance *perpetual* futures never expire — they
+# > anchor to spot via periodic 8-hour funding payments instead of quarterly contract rolls. On expiring futures or
+# > multi-leg baskets, naive spreads suffer artificial roll jumps and negative prices (e.g., contango sell-offs). AFML
+# > solves this with three tools: (1) the **ETF trick** (§2.4.1), tracking $K_t = K_{t-1} + \sum_i h_{i,t-1}\varphi_{i,t}(\delta_{i,t}+d_{i,t})$
+# > with rebalance costs kept outside $K_t$ so shorting does not invent profit; (2) **PCA weights** (§2.4.2, Snippet 2.1)
+# > mapping covariance eigendecomposition $VW = W\Lambda$ to a target risk distribution $R$; and (3) **single-future roll
+# > gaps** (§2.4.3, Snippets 2.2–2.3), using rolled prices for PnL but *raw* prices for position sizing and capital.
 #
 # ## 3 · Hypotheses and research questions
 # ### 3.1 Hypotheses
@@ -248,11 +272,15 @@ ticks.reset_index(drop=True).plot(logy=True, lw=0.5, title="ticks per bar, uncli
 #   required (**RQ 3.3**).
 #
 # ## 7 · Future research and exercises
-# 1. **Stabilising imbalance bars.** Propose and implement a stabilisation (e.g., fixed $\mathbb{E}[T]$, an EWMA of
-#    $|\theta_T|$ directly, or a floor on $|\mathbb{E}[b_t w_t]|$). Compare `bar_stats` against dollar bars.
-# 2. **Dynamic dollar bars.** AFML suggests adapting $D$ to a trailing fraction of daily dollar volume. Implement it
-#    and compare daily bar counts across the October 2022 pump.
+# 1. **Stabilising imbalance bars (AFML Ex 2.2).** Compare lag-1 serial correlation of dollar bars versus dollar
+#    imbalance bars (DIBs), then propose a stabilisation (e.g., fixed $\mathbb{E}[T]$, an EWMA of $|\theta_T|$ directly,
+#    or a floor on $|\mathbb{E}[b_t w_t]|$) and compare `bar_stats` against dollar bars.
+# 2. **Dynamic dollar bars (AFML §2.3.1.4).** AFML suggests adapting $D$ dynamically to a trailing fraction of daily
+#    dollar volume (or free-float market cap). Implement it and compare weekly bar-count stability (AFML Ex 2.1) across
+#    the October 2022 pump.
 # 3. **Cost of tick-rule error.** Quantify how much bar boundaries and return distributions shift between
 #    `side="tick_rule"` and `side="true"` on imbalance and run bars.
-# 4. **Multi-product series (AFML 2.4, the "ETF trick").** Load `ETHUSDT` for the same month and construct the value
-#    series of $1 invested in a 50/50 DOGE/ETH perpetual basket rebalanced daily, accounting for fees and funding.
+# 4. **Multi-product series, ETF trick & PCA weights (AFML §2.4, Ex 2.3).** Load `ETHUSDT` for the same month, compute
+#    PCA weights (`Snippet 2.1`: $\beta_n = \sigma\sqrt{R_n / \Lambda_{n,n}}$, $\omega = W\beta$, putting 100% risk on
+#    the smallest-eigenvalue PC), build the $1 virtual ETF series $K_t$ rebalanced daily (keeping rebalance cost $c_t$
+#    separate from $K_t$), and test the resulting spread for stationarity with ADF.

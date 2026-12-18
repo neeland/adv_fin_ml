@@ -33,7 +33,7 @@
 # research questions; **Section 4** sets up equal-length transaction-time sampling and a shuffle baseline;
 # **Sections 5–6** present findings on one month and across all 31 symbol-months; **Section 7** suggests extensions.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 18, Snippets 18.1–18.4 · Audible PDF pp. 167–179).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 18 §18.2–18.8, Snippets 18.1–18.4 · Audible PDF pp. 167–179).** Companion slides:
 # > [ORIE 5256 Lecture 8/10 — Useful Financial Features](https://ssrn.com/abstract=3270269) ·
 # > [*Statistical Association: Information-Theoretic Codependence* (2020)](https://ssrn.com/abstract=3512994) ·
 # > Paper: [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
@@ -42,21 +42,39 @@
 # Encode non-zero tick price changes as a binary message $m_1, \dots, m_n \in \{0, 1\}$ (`1` = up-move, `0` = down-move;
 # zero changes dropped, AFML 18.5.1). Measuring serial order proceeds in three steps:
 #
-# 1. **Non-overlapping $w$-bit words:** partition $m$ into $N_w = \lfloor n / w \rfloor$ consecutive words of length
-#    $w = 4$ (alphabet size $2^4 = 16$) and compute empirical word frequencies $\hat p(u)$.
-# 2. **Plug-in (maximum-likelihood) entropy rate** in bits per symbol:
+# 1. **Non-overlapping $w$-bit words:** partition $\mathbf{m} = (m_1, \dots, m_n)$ into $N_w = \lfloor n / w \rfloor$
+#    consecutive words of length $w = 4$ (alphabet size $|\mathcal{A}| = 2^4 = 16$) with empirical word frequencies
+#    $\hat p(u)$.
+# 2. **Plug-in (maximum-likelihood) entropy rate** (AFML §18.3, Snippet 18.1) in bits per symbol, related directly to
+#    the Kullback–Leibler divergence $D_{\mathbb{KL}}(\hat p \| u_{\text{unif}}) = w - \mathbb{H}(\hat p)$ against the
+#    uniform fair-coin distribution:
 #
-# $$\hat H_w(m) = -\frac{1}{w}\sum_{u \in \{0,1\}^w} \hat p(u)\,\log_2 \hat p(u). \tag{2.1}$$
+# $$\begin{aligned}
+# \widehat{\mathbb{H}}_w(\mathbf{m}) &= -\frac{1}{w}\sum_{u \in \{0,1\}^w} \hat p(u)\,\log_2 \hat p(u) \tag{2.1a} \\
+# &= 1 - \frac{1}{w}\,D_{\mathbb{KL}}\!\bigl(\hat p \,\big\|\, \operatorname{Unif}(\{0,1\}^w)\bigr). \tag{2.1b}
+# \end{aligned}$$
 #
-# 3. **Shuffle-corrected predictability:** because $\hat H_w$ is biased **downward** in finite samples and also falls
-#    whenever up-moves outnumber down-moves (drift), we subtract $\hat H_w(m)$ from the average entropy of 20 random
-#    permutations of $m$:
+# 3. **Shuffle-corrected predictability:** because $\widehat{\mathbb{H}}_w$ is biased **downward** in finite samples
+#    and also falls whenever up-moves outnumber down-moves (marginal drift), we subtract $\widehat{\mathbb{H}}_w(\mathbf{m})$
+#    from the average entropy of 20 random permutations $\pi(\mathbf{m})$:
 #
-# $$\text{predictability}(m) = \mathbb{E}_{\pi}\!\left[\hat H_w(\pi(m))\right] - \hat H_w(m). \tag{2.2}$$
+# $$\operatorname{predictability}(\mathbf{m}) = \mathbb{E}_{\pi}\!\left[\widehat{\mathbb{H}}_w\bigl(\pi(\mathbf{m})\bigr)\right] - \widehat{\mathbb{H}}_w(\mathbf{m}). \tag{2.2}$$
 #
 # > **A note on small-sample bias and drift.** Shuffling preserves both the exact message length $n$ and the exact
 # > fraction of up-moves. In equation (2.2), finite-sample bias and marginal imbalance therefore cancel out, isolating
 # > strictly the **bits per symbol explained by temporal order** ($0$ for i.i.d. draws).
+#
+# > **A note on AFML Chapter 18's broader entropy toolkit (§18.4–18.8, Snippets 18.2–18.4).** Alongside the plug-in
+# > word estimator (Snippet 18.1), AFML develops the **Lempel–Ziv / Kontoyiannis longest-match estimator**
+# > ($\tilde H_{n,k} = \frac{1}{k}\sum_i \frac{\log_2 n}{L_i^n}$, Snippets 18.3–18.4, avoiding the Doeblin condition),
+# > with three practical caveats (§18.4): balance bias vs. variance via $N \approx n + (\log_2 n)^2$, pass an **even**
+# > message length $N$ in expanding-window mode, and **reverse the string** (`konto(msg[::-1])`) so trailing bits
+# > remain visible. AFML §18.5 contrasts three discretisations (**binary**, in-sample **quantile** with uniform codes,
+# > and fixed-step **sigma** encoding that spikes on rare tails), §18.6 derives Gaussian differential entropy
+# > $H = \frac{1}{2}\ln(2\pi e\sigma^2) \approx 1.42$ nats (note nats vs. discrete bits!), §18.7 links Shannon entropy
+# > to the generalised mean $N_q[p]$ as $q \to 1$, and §18.8 applies entropy to **market efficiency**, **Meucci
+# > portfolio concentration** (PCA risk shares), and **VPIN adverse selection** (persistent imbalance causes adverse
+# > selection only when order flow is *unpredictable* / high-entropy to market makers).
 #
 # We pair predictability with the **reversal share** $P(m_t \ne m_{t-1})$ to tell *why* order exists:
 #
@@ -215,12 +233,15 @@ panel.groupby("symbol")[["pred_1", "pred_256", "flip_1", "flip_256"]].mean().rou
 # * **Overall claim verdict (`ch18-randomness-grows-with-aggregation` in `research/claims.yml`):** **Supported**.
 #
 # ## 7 · Future research and exercises
-# 1. **Lempel–Ziv complexity (AFML 18.4).** Implement the LZ76 entropy estimator and repeat the aggregation curve.
-#    Does it preserve the monotonic ordering across $k \in \{1, 4, 16, 64, 256\}$?
-# 2. **Removing bid–ask bounce.** Restrict the tape to buyer-initiated trades only (`side == 1`) before encoding
+# 1. **Kontoyiannis LZ estimator & encoding comparison (AFML §18.4–18.5, Ex 18.1, Ex 18.2).** Implement the
+#    Kontoyiannis match-length estimator (`Snippets 18.3–18.4`, reversing the message for trailing-bit sensitivity)
+#    and compare plug-in vs. Kontoyiannis ($n=100$) across **binary**, **10-letter quantile**, and **$1\sigma$ sigma**
+#    encodings on dollar bars (Ex 18.1), plus consecutive sign-agreement blocks (Ex 18.2).
+# 2. **Gaussian vs. AR(1) benchmark (AFML §18.6, Ex 18.3, Ex 18.4).** Draw 1,000 $\mathcal{N}(0, 1)$ samples and an
+#    AR(1) series $y_t = 0.5 y_{t-1} + x_t$, encode into 8 quantiles, and compare plug-in vs. Kontoyiannis ($n=10, 100$)
+#    — verify both how serial memory depresses entropy and the nats-vs-bits distinction around $1.42$.
+# 3. **Removing bid–ask bounce.** Restrict the tape to buyer-initiated trades only (`side == 1`) before encoding
 #    price signs. How much of `SOLUSDT`'s `0.236`-bit predictability survives once bounce is stripped out?
-# 3. **Size-aware alphabet (AFML 18.5.2).** Replace binary signs with 4-letter quantile encoding of signed returns so
-#    large moves carry distinct symbols. How must the word length $w$ and sample size $n$ change to control finite-sample
-#    bias?
-# 4. **Entropy as a volatility indicator.** Compute shuffle-corrected predictability in rolling 1-hour blocks. Does
-#    an entropy drop lead spikes in realised volatility, or follow them?
+# 4. **Meucci portfolio concentration & VPIN adverse selection (AFML §18.8.3–18.8.4, Ex 18.5).** Compute rolling
+#    1-hour entropy alongside realised volatility, and compute Meucci's PC-risk-share entropy
+#    $H_{\text{conc}} = 1 - \frac{1}{N}\exp(-\sum_i \theta_i \ln\theta_i)$ across a multi-coin crypto basket.

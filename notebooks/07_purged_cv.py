@@ -16,7 +16,7 @@
 # %% [markdown]
 # # 07 · Cross-validation in finance: purging and embargo
 #
-# **AFML chapter 7 (Cross-validation in finance: leakage, purging, and embargo)**
+# **AFML Chapter 7 (§7.1–7.5: Why k-fold fails in finance, purging, post-test embargo, `PurgedKFold`, and scikit-learn CV bugs)**
 #
 # ## 1 · Introduction
 # Standard $k$-fold cross-validation assumes rows are independent draws. In financial time series, labels span
@@ -32,38 +32,54 @@
 # implementation, and prompts a prediction; **Section 6** compares all four CV scores and visualises the excised
 # boundary regions; **Section 7** lists follow-up exercises.
 #
-# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 7.1–7.4, Sec. 7.5 · Audible PDF pp. 62–67).** Companion slides:
+# > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 7, §7.1–7.5, Snippets 7.1–7.4 · Audible PDF pp. 62–67).** Companion slides:
 # > [ORIE 5256 Lecture 4/10 — Modelling](https://ssrn.com/abstract=3257420) ·
 # > [*Overfitting: Causes and Solutions* (2020)](https://ssrn.com/abstract=3544431) ·
 # > Paper: [*The Three Types of Backtests* (JPM 2024)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4897573).
 #
 # ## 2 · Background
+# AFML §7.2–7.3 distinguishes two distinct reasons standard $k$-fold cross-validation breaks down in finance:
+# (1) **train/test leakage** (addressed in Chapter 7), where *jointly* correlated features ($X_t \approx X_{t+1}$) and
+# overlapping labels ($Y_t \approx Y_{t+1}$) let a classifier memorise test outcomes even from completely irrelevant
+# features (notice that overlapping features alone do *not* leak if labels are independent); and (2) **multiple testing
+# / selection bias** from reusing the same test folds repeatedly across trials (addressed in Chapters 11–14).
+#
 # Partition the chronologically ordered observations $0, \dots, N-1$ into $K$ contiguous test folds. For a test fold
 # $\mathcal{I}_{\text{test}}$ spanning $[t_{\text{lo}}, t_{\text{hi}}]$, where
 # $t_{\text{lo}} = \min_{i \in \mathcal{I}_{\text{test}}} t_{i,0}$ and
 # $t_{\text{hi}} = \max_{i \in \mathcal{I}_{\text{test}}} t_{i,1}$:
 #
-# 1. **Purge condition:** drop candidate training observation $j \notin \mathcal{I}_{\text{test}}$ whenever its closed
-#    label span intersects the test span:
+# 1. **Purge condition (§7.4.1, Snippet 7.1):** drop candidate training observation $j \notin \mathcal{I}_{\text{test}}$
+#    whenever its closed label span intersects the test span — covering all three overlap geometries (train starts
+#    inside test, train ends inside test, or train envelops test):
 #
 # $$[t_{j,0},\; t_{j,1}] \cap [t_{\text{lo}},\; t_{\text{hi}}] \neq \emptyset \;\Longleftrightarrow\; (t_{j,0} \le t_{\text{hi}}) \;\land\; (t_{j,1} \ge t_{\text{lo}}). \tag{2.1}$$
 #
-# 2. **Embargo condition:** let $m = \lfloor h \cdot N \rfloor$ be the embargo length for fraction $h$ (e.g., $2\%$).
-#    Drop any post-test training observation $j$ starting within the first $m$ indices after the last test bar (or
-#    equivalently with $t_{j,0} \le t_{\text{embargo}}$), because trailing rolling features computed right after the
-#    test fold still contain test-period prices.
+# 2. **Embargo condition (§7.4.2, Snippet 7.2):** let $m = \lfloor h \cdot N \rfloor$ be the embargo length for fraction
+#    $h$ (typically $h \approx 1\%$–$2\%$). Extend the test span rightward to $t_{\text{embargo}}$ and drop any post-test
+#    training observation $j$ starting inside $[t_{\text{hi}}, t_{\text{embargo}}]$, because trailing rolling features
+#    computed right after the test fold still contain test-period prices.
 #
-# > **A note on why embargo is asymmetric (after test, not before).** A training observation strictly *before* the test
-# > fold whose label ends before $t_{\text{lo}}$ uses only pre-test prices in both its features and its label. A
-# > training observation starting right *after* $t_{\text{hi}}$ has a clean label, but its trailing moving-window
-# > features still look back into the test period — hence the post-test embargo buffer.
+# > **A note on why embargo is asymmetric (after test, not before) and the $k \to T$ leakage test (AFML §7.4.1–7.4.2).**
+# > A training observation strictly *before* the test fold whose label ends before $t_{\text{lo}}$ uses only pre-test
+# > prices in both its features and its label. A training observation starting right *after* $t_{\text{hi}}$ has a clean
+# > label, but its trailing moving-window features still look back into the test period — hence the post-test embargo.
+# > As a practical diagnostic, AFML notes that under unresolved leakage, CV scores rise endlessly as $k \to T$ (more
+# > leaky boundaries); with adequate purging + embargo, score rises with $k$ then **plateaus** past some $k^*$.
 #
-# | CV scheme | Shuffled? | Purges overlapping spans? | Post-test embargo? | Leakage risk |
+# > **A note on two scikit-learn CV bugs documented in AFML §7.5 (Snippet 7.4 `cvScore`).** Never pass `PurgedKFold`
+# > blindly into `sklearn.model_selection.cross_val_score`:
+# > 1. `scikit-learn/issues/9144`: `cross_val_score` forwards `sample_weight` to `.fit()`, but silently **drops**
+# >    `sample_weight` when computing the test-fold metric (`log_loss`, `accuracy_score`), corrupting weighted CV.
+# > 2. `scikit-learn/issues/6231`: `log_loss` crashes whenever a test fold omits a rare class unless `labels=clf.classes_`
+# >    is passed explicitly. `afml.cv.cv_score` fixes both.
+#
+# | CV scheme (AFML Ch. 7) | Shuffled? | Purges overlapping spans? | Post-test embargo? | Leakage risk |
 # |---|---|---|---|---|
-# | **`k-fold, shuffled`** | Yes | No | No | Severe — overlapping neighbours sit in both train & test |
+# | **`k-fold, shuffled` (§7.3)** | Yes | No | No | Severe — overlapping neighbours sit in both train & test |
 # | **`k-fold, contiguous`** | No | No | No | Boundary leakage across fold edges |
-# | **`purged`** | No | Yes (eq. 2.1) | No | Label overlap removed; trailing-feature boundary leak remains |
-# | **`purged + 2% embargo`** | No | Yes (eq. 2.1) | Yes ($2\%$) | Defensible leakage-controlled CV |
+# | **`purged` (§7.4.1)** | No | Yes (eq. 2.1) | No | Label overlap removed; trailing-feature boundary leak remains |
+# | **`purged + 2% embargo` (§7.4.2–7.4.3)** | No | Yes (eq. 2.1) | Yes ($2\%$) | Defensible leakage-controlled CV |
 #
 # ## 3 · Hypotheses and research questions
 # ### 3.1 Hypotheses
@@ -224,11 +240,16 @@ print(f"fold {fold}: {len(test)} test, {len(train)} train, {len(purged) - len(em
 #   while embargo guards trailing-feature overlap after exit (**RQ 3.2**).
 #
 # ## 7 · Future research and exercises
-# 1. **Embargo sensitivity sweep.** Plot mean `PurgedKFold` accuracy and log-loss against `embargo_pct` in `[0, 0.1]`.
+# 1. **10-fold shuffled vs. purged benchmark & $k \to T$ leakage diagnostic (AFML §7.4.1, Ex 7.1–7.3).** Sweep
+#    $K \in \{3, 5, 10, 20, 40\}$ for both `KFold(K, shuffle=False)` and `PurgedKFold(K, t1, embargo_pct=0.02)`. Does
+#    unpurged accuracy keep climbing as $K$ grows while purged accuracy plateaus?
+# 2. **Embargo sensitivity sweep.** Plot mean `PurgedKFold` accuracy and log-loss against `embargo_pct` in `[0, 0.1]`.
 #    Where does the curve flatten out relative to your longest feature look-back window?
-# 2. **Scaling with label horizon.** Repeat Section 6.2 with `n_bars` in `{5, 20, 50, 200}`. How quickly does both the
+# 3. **Scaling with label horizon.** Repeat Section 6.2 with `n_bars` in `{5, 20, 50, 200}`. How quickly does both the
 #    shuffled inflation and the contiguous-minus-purged gap grow with horizon?
-# 3. **Uniqueness-weighted scoring.** Pass `sample_weight=weights.average_uniqueness(close.index, t1)` into
-#    `cv.cv_score`. Why does AFML insist that both *training* and *scoring* be weighted by uniqueness?
-# 4. **Leakage-safe tuning (AFML ch. 9).** Wrap `cv.PurgedKFold` inside `RandomizedSearchCV` with log-uniform priors,
-#    optimising `neg_log_loss` rather than accuracy.
+# 4. **Uniqueness-weighted scoring (AFML §7.5, Snippet 7.4).** Pass `sample_weight=weights.average_uniqueness(close.index, t1)`
+#    into `cv.cv_score` and compare against sklearn's default `cross_val_score`. Why does AFML insist that both
+#    *training* and *scoring* be weighted by uniqueness?
+# 5. **Selection bias across 1,000 configurations (AFML Ex 7.4, Ex 7.5).** Even with flawless `PurgedKFold`, why does
+#    searching 1,000 model configs and keeping only the best still fail — even with a 3-way train/val/test split? (See
+#    notebooks `11x_leaky_oracle` and `14x_sharpe_inference`.)

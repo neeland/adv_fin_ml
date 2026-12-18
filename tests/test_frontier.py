@@ -46,6 +46,13 @@ def test_power_fdr_and_effective_trials():
     # With 5% prior and 50% power, a 5% p-value still leaves ~66% posterior FDR
     fdr = stats.bayesian_fdr(0.05, power=0.5, prior_true=0.05)
     assert fdr == pytest.approx(0.05 * 0.95 / (0.05 * 0.95 + 0.5 * 0.05))
+    # Search-adjusted FDR (lopezdeprado/FDR-in-Finance) equals bayesian_fdr at K=1
+    assert stats.search_adjusted_fdr(0.05, power=0.5, prior_true=0.05, n_trials=1) == pytest.approx(
+        fdr
+    )
+    # Searching K=10 null-heavy trials raises familywise alpha_K substantially
+    fdr_k10 = stats.search_adjusted_fdr(0.05, power=0.5, prior_true=0.05, n_trials=10)
+    assert 0.0 < fdr_k10 < 1.0 and fdr_k10 > 0.4
     # Identical or sign-flipped columns -> N_eff = 1; independent columns -> N_eff ≈ N
     dup = pd.DataFrame({f"c{i}": (r if i % 2 == 0 else -r) for i in range(10)})
     ind = pd.DataFrame(np.random.default_rng(12).normal(size=(2000, 10)))

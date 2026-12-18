@@ -31,7 +31,7 @@ Results are reported honestly. When a model has no edge (most do not), the noteb
 
 | Part | Notebooks | Book |
 |---|---|---|
-| Data analysis | 00 data audit · 01 bars · 02 CUSUM events · 03 labelling · 04 sample weights · 05 fractional differentiation | ch. 1–5 |
+| Data analysis | 01 data audit · 02a bars · 02b CUSUM events · 03 labelling · 04 sample weights · 05 fractional differentiation | ch. 1–5 |
 | Modelling | 06 ensembles · 07 purged CV · *08 feature importance · 09 hyperparameters* | ch. 6–9 |
 | Backtesting | *10–16: bet sizing, dangers, CPCV, synthetic data, statistics, strategy risk, HRP* | ch. 10–16 |
 | Features | *17 structural breaks · 18 entropy · 19 microstructure* | ch. 17–19 |
@@ -61,9 +61,17 @@ uv run python scripts/sweep.py collect          # freeze the results the noteboo
 [`docs/frontier.md`](docs/frontier.md) holds the verdicts and a reading queue for each chapter,
 [`docs/quantresearch.md`](docs/quantresearch.md) maps every chapter to López de Prado's Cornell ORIE 5256 slides,
 official Python scripts, companion videos, and post-2018 papers from [quantresearch.org](https://quantresearch.org/),
-[`docs/ecosystem.md`](docs/ecosystem.md) catalogs verified GitHub repos and Hugging Face datasets/models, and
-[`wiki/afml/html/index.html`](wiki/afml/html/index.html) is a compiled Marp slide-deck learning wiki
-([live on GitHub Pages](https://neeland.github.io/adv_fin_ml/), built by `scripts/build_wiki.py`).
+[`docs/ecosystem.md`](docs/ecosystem.md) catalogs verified GitHub repos (including Marcos López de Prado's official
+[`lopezdeprado/FDR-in-Finance`](https://github.com/lopezdeprado/FDR-in-Finance)), Hugging Face datasets/models, and
+financial forecasting leaderboards (`LG-AI-Research/FinVerse`, `Salesforce/GIFT-Eval`),
+[`docs/progress.md`](docs/progress.md) (`scripts/progress.py`) tracks your personal study progress across all 22 chapters
+and 7 frontier experiments, and [`wiki/afml/html/index.html`](wiki/afml/html/index.html) is a compiled 28-deck Marp
+slide-deck learning wiki with an interactive progress tracker ([GitHub Pages](https://neeland.github.io/adv_fin_ml/) ·
+[Hugging Face Space](https://huggingface.co/spaces/neelan/adv-fin-ml), built by `scripts/build_wiki.py`).
+All frozen benchmark panels and honest baseline checkpoints are logged on Hugging Face Hub via `scripts/hf_publish.py`:
+[`neelan/adv-fin-ml-benchmarks`](https://huggingface.co/datasets/neelan/adv-fin-ml-benchmarks) (Dataset),
+[`neelan/adv-fin-ml-baselines`](https://huggingface.co/neelan/adv-fin-ml-baselines) (Models), and the unified
+[Hugging Face Collection](https://huggingface.co/collections/neelan/advances-in-financial-machine-learning-adv-fin-ml-6b25949bbaaf2b79110c7185).
 The sweep runs on a [gpu-swarm](https://github.com/neeland/gpu-swarm) work queue, so Kaggle or Colab can share it
 (see `scripts/sweep.py`).
 
@@ -78,11 +86,12 @@ notebooks/NN_topic.py     # source of truth (jupytext percent format, diffable)
 notebooks/NN_topic.ipynb  # paired notebook, outputs stripped; open this one
 notebooks/NNx_topic.*     # frontier experiments
 research/                 # chapters.yml, claims.yml, quantresearch.yml, ecosystem.yml, book_index.yml, radar.json, results/
-scripts/                  # research.py (papers + guides), sweep.py (experiments at scale), build_wiki.py (Marp learning wiki)
-wiki/afml/                # compiled Marp slide-deck learning wiki (src/*.md + html/*.html + index.html)
-src/afml/                 # reference implementations: data, bars, filters, labeling, weights, fracdiff, cv, features, stats, roughness, entropy, experiments
+scripts/                  # research.py (papers + guides), sweep.py (experiments), build_wiki.py (28 Marp decks), progress.py, hf_publish.py
+wiki/afml/                # compiled 28-deck Marp learning wiki (6 overviews + 22 ch01–ch22 summaries + interactive progress tracker)
+src/afml/                 # reference implementations: data, bars, filters, labeling, weights, fracdiff, cv, features, stats, roughness, entropy, experiments, hf_hub
 tests/                    # unit tests + every notebook executed in smoke mode
 docs/curriculum.md        # chapter → notebook → Audible PDF pages → concepts → status
+docs/progress.md          # study progress tracker generated from docs/progress.yml via scripts/progress.py
 docs/quantresearch.md     # chapter → quantresearch.org ORIE 5256 slides, videos, code & post-AFML papers
 docs/ecosystem.md         # verified GitHub repos & Hugging Face datasets/models mapped to chapters
 ```
@@ -91,7 +100,7 @@ docs/ecosystem.md         # verified GitHub repos & Hugging Face datasets/models
 
 ```bash
 uv run pytest                 # unit tests + all notebooks on a small sample (~1 min)
-AFML_SMOKE=0 uv run jupyter nbconvert --execute --to notebook notebooks/01_bars.ipynb   # one notebook, full month
+AFML_SMOKE=0 uv run jupyter nbconvert --execute --to notebook notebooks/02a_bars.ipynb   # one notebook, full month
 ```
 
 ## References

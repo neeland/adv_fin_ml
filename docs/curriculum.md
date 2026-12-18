@@ -11,9 +11,9 @@ Status: ✅ built and tested · 🟡 planned (ask an agent to build it with [`AG
 
 | # | Notebook | Ch. | Audible PDF | Concepts | You implement | Status |
 |---|---|---|---|---|---|---|
-| 00 | `00_data` | 1, 2.1–2.2 | pp. 11–14 | production chain, data audit, aggregated trades, tick rule vs true side | `tick_rule` | ✅ |
-| 01 | `01_bars` | 2.3–2.4 | pp. 14–22 | time/tick/volume/dollar bars, imbalance & run bars and their instability, ETF trick (exercise) | `dollar_bars` | ✅ |
-| 02 | `02_event_sampling` | 2.5 | pp. 23–25 | symmetric CUSUM filter (Snippet 2.4), volatility-scaled thresholds | `cusum_filter` | ✅ |
+| 01 | `01_data` | 1, 2.1–2.2 | pp. 11–14 | production chain, Sisyphus vs meta-strategy, four data types, data audit, tick rule vs true side | `tick_rule` | ✅ |
+| 02a | `02a_bars` | 2.3–2.4 | pp. 14–22 | time/tick/volume/dollar bars, imbalance & run bars, multi-product series (ETF trick, PCA weights, futures roll) | `dollar_bars` | ✅ |
+| 02b | `02b_event_sampling` | 2.5 | pp. 23–25 | downsampling vs event sampling, symmetric CUSUM filter (Snippet 2.4), volatility-scaled thresholds | `cusum_filter` | ✅ |
 | 03 | `03_labelling` | 3 | pp. 26–34 | fixed horizon, triple barrier (Snippets 3.1–3.8), meta-labelling, precision/recall of a primary model | `triple_barrier` | ✅ |
 | 04 | `04_sample_weights` | 4 | pp. 35–45 | concurrency, average uniqueness, sequential bootstrap (Snippets 4.1–4.11), return attribution, time decay | `num_concurrent`, `average_uniqueness`, `sequential_bootstrap` | ✅ |
 | 05 | `05_fractional_differentiation` | 5 | pp. 46–56 | (1−B)^d, FFD (Snippets 5.1–5.4), minimum d passing ADF | `ffd_weights`, `frac_diff_ffd` | ✅ |
@@ -70,8 +70,8 @@ One claim from a recent paper, tested on the default month and then on a panel o
 
 | Dataset | Where | Used for |
 |---|---|---|
-| DOGEUSDT perpetual aggTrades, 2022-10 (9.7M trades, 204 MB) | HF `Obliviongt/binance-futures-aggtrades` | default for every notebook: three quiet weeks, then a doubling. **29 Oct 2022 is missing** (00 teaches you to find it) |
+| DOGEUSDT perpetual aggTrades, 2022-10 (9.7M trades, 204 MB) | HF `Obliviongt/binance-futures-aggtrades` | default for every notebook: three quiet weeks, then a doubling. **29 Oct 2022 is missing** (`01_data` teaches you to find it) |
 | DOGEUSDT 2023-09, first 300k trades | same | smoke mode (`AFML_SMOKE=1`), used by the tests |
 | BTC, ETH, SOL, DOGE, WIF, PEPE, SHIB, BONK perpetuals | same | cross-asset work: 08 (importance across a universe), 16 (HRP), exercises |
 | 31 symbol-months of the same dataset (`research/panel.csv`) | same | the sweep behind every `x` notebook. Files come in **three schemas**, one with no header (and sometimes an embedded CSV header row); `data.standardise` handles them |
-| Missing day 2022-10-29 | `data.binance.vision` daily archive | exercise in 00 |
+| Missing day 2022-10-29 | `data.binance.vision` daily archive | exercise in `01_data` |
