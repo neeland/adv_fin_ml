@@ -72,6 +72,8 @@ financial forecasting leaderboards (`LG-AI-Research/FinVerse`, `Salesforce/GIFT-
 and 7 frontier experiments, and [`wiki/afml/html/index.html`](wiki/afml/html/index.html) is a compiled 28-deck Marp
 slide-deck learning wiki with an interactive progress tracker ([GitHub Pages](https://neeland.github.io/adv_fin_ml/) ·
 [Hugging Face Space](https://huggingface.co/spaces/neelan/adv-fin-ml), built by `scripts/build_wiki.py`).
+The [GitHub wiki](https://github.com/neeland/adv_fin_ml/wiki) holds the same guides as plain pages, with the datasets map,
+tutor skills and bug hunts. Rebuild it from `main` with `uv run python scripts/publish_github_wiki.py` (add `--push` to publish).
 All frozen benchmark panels and honest baseline checkpoints are logged on Hugging Face Hub via `scripts/hf_publish.py`:
 [`neelan/adv-fin-ml-benchmarks`](https://huggingface.co/datasets/neelan/adv-fin-ml-benchmarks) (Dataset),
 [`neelan/adv-fin-ml-baselines`](https://huggingface.co/neelan/adv-fin-ml-baselines) (Models), and the unified
@@ -98,7 +100,7 @@ notebooks/NN_topic.py     # source of truth (jupytext percent format, diffable)
 notebooks/NN_topic.ipynb  # paired notebook, outputs stripped; open this one
 notebooks/NNx_topic.*     # frontier experiments
 research/                 # chapters.yml, claims.yml, quantresearch.yml, ecosystem.yml, book_index.yml, radar.json, results/
-scripts/                  # research.py (papers + guides), sweep.py (experiments), build_wiki.py (28 Marp decks), progress.py, hf_publish.py
+scripts/                  # research.py (papers + guides), sweep.py (experiments), build_wiki.py (28 Marp decks), publish_github_wiki.py, progress.py, hf_publish.py
 wiki/afml/                # compiled 28-deck Marp learning wiki (6 overviews + 22 ch01–ch22 summaries + interactive progress tracker)
 src/afml/                 # reference implementations: data, bars, filters, labeling, weights, fracdiff, cv, features, stats, roughness, entropy, experiments, hf_hub
 tests/                    # unit tests + every notebook executed in smoke mode
