@@ -5,9 +5,9 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Now
 
-- **Branch:** `claude/github-wiki-script` (from `main` at a1fdd75), waiting for the owner's review.
-  `claude/audit-and-tutor` was merged in PR #1.
-- **Last agent:** Claude Code, 2026-12-18.
+- **Branch:** `claude/wiki-deep-decks` (deeper chapter decks and wiki pages). `claude/audit-and-tutor`
+  (PR #1) and `claude/github-wiki-script` are merged.
+- **Last agent:** Claude Code, 2026-12-21.
 - **State:** `scripts/publish_github_wiki.py` rebuilds the [GitHub wiki](https://github.com/neeland/adv_fin_ml/wiki)
   from this repo; it pushes only with `--push`, from a clean checkout that matches `origin/main`.
 
@@ -23,10 +23,9 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Next
 
-1. Owner reviews and merges `claude/github-wiki-script`, then runs the script with `--push` from `main`.
-2. Build notebook `08_feature_importance` on Numerai v6.0 (`afml.public.numerai`, purge with
+1. Build notebook `08_feature_importance` on Numerai v6.0 (`afml.public.numerai`, purge with
    `afml.public.era_t1`), following rule 2.
-3. Ch 14-16 notebooks on Ken French factors; ch 17 on FRED.
+2. Ch 14-16 notebooks on Ken French factors; ch 17 on FRED.
 
 ## Test before you hand off
 
