@@ -23,7 +23,9 @@ each method; agents build and maintain the notebooks and the reference library.
    Every function gets a unit test in `tests/test_afml.py` on synthetic data with a known answer.
 4. **Real, dirty data only.** Default is DOGEUSDT 2022-10 via `afml.data.load_trades()`. Other symbols and months come
    from the same Hugging Face dataset. Never swap in a clean toy series to make a method look good. Say what the data
-   broke (missing day, tied timestamps, imbalance-bar instability) instead.
+   broke (missing day, tied timestamps, imbalance-bar instability) instead. Chapters that need other data use the
+   industry-class public sources in [`docs/datasets.md`](docs/datasets.md) (Numerai, Ken French, FRED) via
+   `afml.public`. Never scrape a site against its terms.
 5. **Scale-free parameters.** Derive thresholds from the data (e.g. `dollar.sum() / n_bars`), so notebooks also run in
    smoke mode (`AFML_SMOKE=1`: 300k trades from a quiet month).
 6. **Honest results.** Prose must hold on both the full month and the smoke sample. Do not quote numbers in markdown that
@@ -40,3 +42,13 @@ each method; agents build and maintain the notebooks and the reference library.
     the new levels and misconceptions back at the end. Do not give away a `✏️ Your turn` answer unless told "just tell me".
 11. **Compute.** Sweeps go through the `gpu-swarm` work queue (`scripts/sweep.py`). Local workers and Kaggle are free. Ask before
     using Colab compute units or Lightning credits. `research/results/*.csv` is written only by `scripts/sweep.py collect`.
+12. **Learning helpers.** Skills in `.claude/skills/`: `check-my-work` (checks a ✏️ exercise or bug hunt with a hint
+    ladder, never the answer), `leakage-audit` (the look-ahead and overfitting checklist, each finding proved by a test),
+    `frontier-lesson`, `socratic-tutor` and `gpu-swarm` (vendored unmodified; `scripts/update_gpu_swarm_skill.sh`).
+    `exercises/bug_hunts/` holds real bugs from this repo's history; `tests/test_exercises.py` keeps each hunt failing on
+    the bug and passing on `src/afml`. MCP servers are in `.mcp.json` ([`docs/tutor-setup.md`](docs/tutor-setup.md)).
+    Teach visually: a timeline, table or plot before prose.
+13. **Working with Antigravity (agy) and other agents.** `AGENTS.md` is the shared rulebook (`CLAUDE.md` imports it).
+    `HANDOFF.md` is the baton: pull first, read it, work on the branch it names; before you stop or hit a usage limit,
+    update it (what changed, what is half done, the next step, the test command) and commit it with your work. Mark commits
+    with your agent's co-author line. Never leave uncommitted work for the other agent to find.

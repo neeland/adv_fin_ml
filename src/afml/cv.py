@@ -12,11 +12,13 @@ class PurgedKFold(BaseCrossValidator):
     """K contiguous test folds; training drops every label that overlaps a test label.
 
     * **Purge**: remove training label i if [t0_i, t1_i] intersects [min test t0, max test t1].
-    * **Embargo**: also remove training labels that start within ``embargo_pct`` of the
-      sample *after* the test fold. Features built from trailing windows (e.g. moving
-      averages) leak test information forward; the embargo absorbs that.
+    * **Embargo**: also remove the ``h = int(n * embargo_pct)`` training labels that start
+      right *after* the purged zone, i.e. after the last test label has ended (AFML Snippet
+      7.3). Features built from trailing windows (e.g. moving averages) leak test information
+      forward; the embargo absorbs that. Starting it at the end of the test *rows* instead
+      would hide it inside the purge whenever labels are longer than the embargo.
 
-    ``t1`` is a Series indexed by label start time, valued with label end time, in
+    ``t1`` is a Series indexed by label start time (sorted), valued with label end time, in
     the same order as the rows of X.
     """
 
@@ -30,6 +32,10 @@ class PurgedKFold(BaseCrossValidator):
 
     def split(self, X, y=None, groups=None):
         n = len(self.t1)
+        if X is not None and len(X) != n:
+            raise ValueError(f"X has {len(X)} rows but t1 has {n}: one row per label, please")
+        if not self.t1.index.is_monotonic_increasing:
+            raise ValueError("t1 must be sorted by label start time (its index)")
         t0 = self.t1.index.to_numpy()
         t1 = self.t1.to_numpy()
         idx = np.arange(n)
@@ -37,9 +43,9 @@ class PurgedKFold(BaseCrossValidator):
         for test in np.array_split(idx, self.n_splits):
             lo, hi = t0[test[0]], t1[test].max()
             overlap = (t0 <= hi) & (t1 >= lo)
-            end = min(test[-1] + 1 + embargo, n)
+            after = int(np.searchsorted(t0, hi, side="right"))  # first label after the purge
             emb = np.zeros(n, dtype=bool)
-            emb[test[-1] + 1:end] = True
+            emb[after:min(after + embargo, n)] = True
             train = idx[~overlap & ~emb]
             yield train, test
 

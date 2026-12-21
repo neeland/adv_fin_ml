@@ -142,3 +142,62 @@ def test_check_reports_match_mismatch_and_skip(trades, capsys):
     check(todo, bars.tick_bars, trades, 100)
     out = capsys.readouterr().out
     assert "✅" in out and "❌" in out and "⏭️" in out
+
+
+def test_purged_kfold_embargo_starts_after_the_purge():
+    # 20-bar labels: the purge already drops the 20 rows after each test fold, so a 3%
+    # embargo (30 rows) must drop 30 *more* (AFML Snippet 7.3), not overlap the purge.
+    idx = pd.date_range("2024-01-01", periods=1000, freq="1min")
+    t1 = pd.Series(idx[np.minimum(np.arange(1000) + 20, 999)], index=idx)
+    gap = {}
+    for emb in (0.0, 0.03):
+        train, test = list(cv.PurgedKFold(5, t1, embargo_pct=emb).split(t1))[1]
+        gap[emb] = train[train > test[-1]].min() - test[-1]
+    assert gap[0.03] - gap[0.0] == 30
+
+
+def test_purged_kfold_rejects_misaligned_inputs(close):
+    t1 = pd.Series(close.index[10:], index=close.index[:-10])
+    with pytest.raises(ValueError, match="rows"):
+        next(cv.PurgedKFold(5, t1).split(np.zeros(len(t1) - 1)))
+    with pytest.raises(ValueError, match="sorted"):
+        next(cv.PurgedKFold(5, t1.iloc[::-1]).split(t1))
+
+
+def test_missing_data_says_what_to_do(tmp_path, monkeypatch):
+    import huggingface_hub
+
+    def offline(*args, **kwargs):
+        raise OSError("proxy said no")
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", offline)
+    monkeypatch.setattr(data, "binance_download", offline)
+    monkeypatch.setattr(data, "DATA_DIR", tmp_path)
+    with pytest.raises(RuntimeError, match="AFML_DATA"):
+        data.raw_path("DOGEUSDT", "2022-10")
+
+
+@pytest.mark.parametrize("header", [True, False])
+def test_binance_download_verifies_and_matches_the_published_schema(tmp_path, header):
+    import hashlib
+    import io
+    import zipfile
+
+    rows = "1,0.0612,100.0,10,12,1664582400000,true\n2,0.0613,5.0,13,13,1664582400001,false\n"
+    csv = ("agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,"
+           "is_buyer_maker\n" if header else "") + rows
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("DOGEUSDT-aggTrades-2022-10.csv", csv)
+    blob = buf.getvalue()
+    files = {".zip": blob, ".CHECKSUM": f"{hashlib.sha256(blob).hexdigest()}  x.zip".encode()}
+
+    def fetch(url):
+        return files[".CHECKSUM" if url.endswith(".CHECKSUM") else ".zip"]
+
+    out = data.binance_download("DOGEUSDT", "2022-10", tmp_path / "m.parquet", fetch)
+    ticks = data.clean(pd.read_parquet(out))
+    assert ticks["side"].tolist() == [-1, 1] and ticks["n_fills"].tolist() == [3, 1]
+    files[".CHECKSUM"] = b"0" * 64
+    with pytest.raises(ValueError, match="checksum"):
+        data.binance_download("DOGEUSDT", "2022-10", tmp_path / "n.parquet", fetch)

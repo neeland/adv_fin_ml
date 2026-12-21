@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "jupyter": {
+      "command": "uvx",
+      "args": ["jupyter-mcp-server==2.2.7"],
+      "env": {
+        "JUPYTER_URL": "http://localhost:8888",
+        "JUPYTER_TOKEN": "${JUPYTER_TOKEN:-afml-tutor}",
+        "ALLOW_IMG_OUTPUT": "true"
+      }
+    },
+    "arxiv": {
+      "command": "uvx",
+      "args": ["arxiv-mcp-server==0.8.2", "--storage-path", "data/cache/arxiv"]
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.9.15"]
+    }
+  }
+}
