@@ -4,7 +4,7 @@ paginate: true
 size: 16:9
 math: katex
 title: "AFML Ch. 11 · The Dangers of Backtesting"
-footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-18 from frozen 31-month sweeps"
+footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-21 from frozen 31-month sweeps"
 style: |
   section { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     color: #191919; background: #ffffff; padding: 48px 64px; font-size: 24px; }
@@ -39,7 +39,7 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
-  section svg { max-height: 410px; display: block; margin: 8px auto; }
+  section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
 <!-- _class: lead -->
@@ -79,7 +79,7 @@ Even a bug-free backtest is usually wrong because of selection bias under multip
 
 Return-matrix tests (DSR, PBO) catch **Sin #4 (data snooping)**, never **Sin #2 (look-ahead bugs)**:
 
-<svg viewBox="0 0 860 280" width="860" height="280" xmlns="http://www.w3.org/2000/svg" role="img"><text x="240" y="22" font-size="16" font-weight="700" fill="#191919">11x · DSR &amp; PBO across 31 symbol-months (leaky delay=0 passes 31/31!)</text><line x1="298.2" y1="32" x2="298.2" y2="248" stroke="#333" stroke-width="1.5" stroke-dasharray="4,3"/><text x="298.2" y="270" text-anchor="middle" font-size="13" fill="#666">0</text><text x="228" y="69.2" text-anchor="end" font-size="15" fill="#191919">Honest winner (DSR)</text><rect x="298.2" y="51.2" width="8.1" height="26.0" rx="4" fill="#257de0" opacity="0.82"/><line x1="301.8" y1="64.2" x2="312.2" y2="64.2" stroke="#191919" stroke-width="2"/><line x1="301.8" y1="59.2" x2="301.8" y2="69.2" stroke="#191919" stroke-width="2"/><line x1="312.2" y1="59.2" x2="312.2" y2="69.2" stroke="#191919" stroke-width="2"/><text x="320.2" y="69.2" font-size="14" font-weight="600" fill="#191919">0.0196</text><text x="228" y="121.8" text-anchor="end" font-size="15" fill="#191919">Gross winner (DSR)</text><rect x="298.2" y="103.8" width="168.7" height="26.0" rx="4" fill="#e67e22" opacity="0.82"/><line x1="450.7" y1="116.8" x2="484.0" y2="116.8" stroke="#191919" stroke-width="2"/><line x1="450.7" y1="111.8" x2="450.7" y2="121.8" stroke="#191919" stroke-width="2"/><line x1="484.0" y1="111.8" x2="484.0" y2="121.8" stroke="#191919" stroke-width="2"/><text x="492.0" y="121.8" font-size="14" font-weight="600" fill="#191919">0.406</text><text x="228" y="174.2" text-anchor="end" font-size="15" fill="#191919">Leaky oracle (DSR)</text><rect x="298.2" y="156.2" width="415.6" height="26.0" rx="4" fill="#dc3c3d" opacity="0.82"/><line x1="713.8" y1="169.2" x2="713.8" y2="169.2" stroke="#191919" stroke-width="2"/><line x1="713.8" y1="164.2" x2="713.8" y2="174.2" stroke="#191919" stroke-width="2"/><line x1="713.8" y1="164.2" x2="713.8" y2="174.2" stroke="#191919" stroke-width="2"/><text x="721.8" y="174.2" font-size="14" font-weight="600" fill="#191919">1</text><text x="228" y="226.8" text-anchor="end" font-size="15" fill="#191919">Leaky oracle (PBO)</text><rect x="298.2" y="208.8" width="2.0" height="26.0" rx="4" fill="#006c10" opacity="0.82"/><line x1="298.2" y1="221.8" x2="298.2" y2="221.8" stroke="#191919" stroke-width="2"/><line x1="298.2" y1="216.8" x2="298.2" y2="226.8" stroke="#191919" stroke-width="2"/><line x1="298.2" y1="216.8" x2="298.2" y2="226.8" stroke="#191919" stroke-width="2"/><text x="306.2" y="226.8" font-size="14" font-weight="600" fill="#191919">0</text></svg>
+![11x · DSR & PBO across 31 symbol-months (leaky delay=0 passes 31/31!)](../html/img/11x.svg)
 
 **Panel verdict (`11x`):** `ch11-leaky-oracle-passes` <span class="pill pill-ok">supported</span> — one missing `.shift(1)` (`delay=0`) passes `DSR > 0.95` and `PBO < 0.05` in **31/31 (100%)** months (`min DSR 0.9999`, `max PBO 0.000`), while honest searches pass `0/31`. Shifting 1 bar flips Sharpe `1.05 [0.98, 1.10] → -0.12 [-0.14, -0.10]`.
 

@@ -4,7 +4,7 @@ paginate: true
 size: 16:9
 math: katex
 title: "AFML Ch. 14 · Backtest Statistics"
-footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-18 from frozen 31-month sweeps"
+footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-21 from frozen 31-month sweeps"
 style: |
   section { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     color: #191919; background: #ffffff; padding: 48px 64px; font-size: 24px; }
@@ -39,7 +39,7 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
-  section svg { max-height: 410px; display: block; margin: 8px auto; }
+  section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
 <!-- _class: lead -->
@@ -79,7 +79,7 @@ Report every backtest across seven statistical families — bets, TWRR, HHI conc
 
 * **Scale/kurtosis & $F_1$ traps (§14.7–14.8, Table 14.1):** evaluate PSR at **non-annualised** frequency with **raw** $\gamma_4$; flip binary labels so negatives are the majority before using $F_1$ (else all-1s inflates $F_1$).
 
-<svg viewBox="0 0 860 280" width="860" height="280" xmlns="http://www.w3.org/2000/svg" role="img"><text x="240" y="22" font-size="16" font-weight="700" fill="#191919">14x · 5% false-alarm rate on zero-skill AR(1) crypto returns (31 symbol-months)</text><line x1="298.2" y1="32" x2="298.2" y2="248" stroke="#333" stroke-width="1.5" stroke-dasharray="4,3"/><text x="298.2" y="270" text-anchor="middle" font-size="13" fill="#666">0</text><text x="228" y="78.0" text-anchor="end" font-size="15" fill="#191919">Naive Normal (ρ=0.5)</text><rect x="298.2" y="60.0" width="395.0" height="26.0" rx="4" fill="#dc3c3d" opacity="0.82"/><line x1="668.5" y1="73.0" x2="713.8" y2="73.0" stroke="#191919" stroke-width="2"/><line x1="668.5" y1="68.0" x2="668.5" y2="78.0" stroke="#191919" stroke-width="2"/><line x1="713.8" y1="68.0" x2="713.8" y2="78.0" stroke="#191919" stroke-width="2"/><text x="721.8" y="78.0" font-size="14" font-weight="600" fill="#191919">18.3%</text><text x="228" y="148.0" text-anchor="end" font-size="15" fill="#191919">AFML-2018 iid PSR (ρ=0.5)</text><rect x="298.2" y="130.0" width="394.3" height="26.0" rx="4" fill="#e67e22" opacity="0.82"/><line x1="667.6" y1="143.0" x2="712.9" y2="143.0" stroke="#191919" stroke-width="2"/><line x1="667.6" y1="138.0" x2="667.6" y2="148.0" stroke="#191919" stroke-width="2"/><line x1="712.9" y1="138.0" x2="712.9" y2="148.0" stroke="#191919" stroke-width="2"/><text x="720.9" y="148.0" font-size="14" font-weight="600" fill="#191919">18.2%</text><text x="228" y="218.0" text-anchor="end" font-size="15" fill="#191919">2026 AR(1) PSR (ρ=0.5)</text><rect x="298.2" y="200.0" width="111.9" height="26.0" rx="4" fill="#006c10" opacity="0.82"/><line x1="395.0" y1="213.0" x2="423.6" y2="213.0" stroke="#191919" stroke-width="2"/><line x1="395.0" y1="208.0" x2="395.0" y2="218.0" stroke="#191919" stroke-width="2"/><line x1="423.6" y1="208.0" x2="423.6" y2="218.0" stroke="#191919" stroke-width="2"/><text x="431.6" y="218.0" font-size="14" font-weight="600" fill="#191919">5.18%</text></svg>
+![14x · 5% false-alarm rate on zero-skill AR(1) crypto returns (31 symbol-months)](../html/img/14x.svg)
 
 **Panel verdict (`14x`):** `ch14-sharpe-inference-pitfalls` <span class="pill pill-mix">mixed</span> — AR(1) PSR fixes $\rho=0.5$ false alarms (`18.3% → 5.2%`); on liquid crypto ($\hat\rho \approx 0.016$), **$N_{\text{eff}} = 3.63$ of 48** and **oFDR `43.5%`** (`>50%` in `16`/31 months) dominate.
 

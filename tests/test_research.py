@@ -1,5 +1,6 @@
 """The research pipeline, offline: the quote check is what makes the claims trustworthy."""
 
+import re
 from datetime import date
 
 import pytest
@@ -105,6 +106,9 @@ def test_marp_wiki_sources_build_cleanly():
         src = build_wiki.SRC / f"{slug}.md"
         assert src.exists(), f"missing rendered Marp source {src}"
         assert "@@" not in src.read_text()
+        assert "<svg" not in md, f"{slug}: the editor preview prints inline SVG as text"
+        for img in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", md):
+            assert (build_wiki.SRC / img).exists(), f"{slug}: missing chart {img}"
         html_file = build_wiki.HTML_DIR / f"{slug}.html"
         if html_file.exists():
             assert "katex-error" not in html_file.read_text(), f"KaTeX error in {slug}.html"

@@ -4,7 +4,7 @@ paginate: true
 size: 16:9
 math: katex
 title: "AFML Ch. 3 · Labeling"
-footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-18 from frozen 31-month sweeps"
+footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-21 from frozen 31-month sweeps"
 style: |
   section { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     color: #191919; background: #ffffff; padding: 48px 64px; font-size: 24px; }
@@ -39,7 +39,7 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
-  section svg { max-height: 410px; display: block; margin: 8px auto; }
+  section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
 <!-- _class: lead -->
@@ -81,7 +81,7 @@ Replace path-blind fixed-horizon labels with volatility-scaled triple barriers, 
 * **Rare classes (§3.9, Snippet 3.8):** `dropLabels` removes classes below `minPct` while keeping $\ge 2$ classes; watch `sklearn` issue `#8566`.
 * **Honest 31-month panel (`03x`, 10 bps taker fees):**
 
-<svg viewBox="0 0 860 280" width="860" height="280" xmlns="http://www.w3.org/2000/svg" role="img"><text x="240" y="22" font-size="16" font-weight="700" fill="#191919">03x · Net return per bet after 10 bps taker fees (31 symbol-months, 95% CI)</text><line x1="713.8" y1="32" x2="713.8" y2="248" stroke="#333" stroke-width="1.5" stroke-dasharray="4,3"/><text x="713.8" y="270" text-anchor="middle" font-size="13" fill="#666">0</text><text x="228" y="69.2" text-anchor="end" font-size="15" fill="#191919">time + next bar</text><rect x="404.5" y="51.2" width="309.3" height="26.0" rx="4" fill="#dc3c3d" opacity="0.82"/><line x1="396.5" y1="64.2" x2="414.1" y2="64.2" stroke="#191919" stroke-width="2"/><line x1="396.5" y1="59.2" x2="396.5" y2="69.2" stroke="#191919" stroke-width="2"/><line x1="414.1" y1="59.2" x2="414.1" y2="69.2" stroke="#191919" stroke-width="2"/><text x="721.8" y="69.2" font-size="14" font-weight="600" fill="#191919">-9.49 bps</text><text x="228" y="121.8" text-anchor="end" font-size="15" fill="#191919">time + triple barrier</text><rect x="499.2" y="103.8" width="214.7" height="26.0" rx="4" fill="#e67e22" opacity="0.82"/><line x1="400.3" y1="116.8" x2="614.2" y2="116.8" stroke="#191919" stroke-width="2"/><line x1="400.3" y1="111.8" x2="400.3" y2="121.8" stroke="#191919" stroke-width="2"/><line x1="614.2" y1="111.8" x2="614.2" y2="121.8" stroke="#191919" stroke-width="2"/><text x="721.8" y="121.8" font-size="14" font-weight="600" fill="#191919">-6.59 bps</text><text x="228" y="174.2" text-anchor="end" font-size="15" fill="#191919">dollar + triple barrier</text><rect x="436.0" y="156.2" width="277.8" height="26.0" rx="4" fill="#dc3c3d" opacity="0.82"/><line x1="336.7" y1="169.2" x2="519.4" y2="169.2" stroke="#191919" stroke-width="2"/><line x1="336.7" y1="164.2" x2="336.7" y2="174.2" stroke="#191919" stroke-width="2"/><line x1="519.4" y1="164.2" x2="519.4" y2="174.2" stroke="#191919" stroke-width="2"/><text x="721.8" y="174.2" font-size="14" font-weight="600" fill="#191919">-8.52 bps</text><text x="228" y="226.8" text-anchor="end" font-size="15" fill="#191919">CUSUM + triple barrier</text><rect x="418.0" y="208.8" width="295.9" height="26.0" rx="4" fill="#dc3c3d" opacity="0.82"/><line x1="298.2" y1="221.8" x2="506.8" y2="221.8" stroke="#191919" stroke-width="2"/><line x1="298.2" y1="216.8" x2="298.2" y2="226.8" stroke="#191919" stroke-width="2"/><line x1="506.8" y1="216.8" x2="506.8" y2="226.8" stroke="#191919" stroke-width="2"/><text x="721.8" y="226.8" font-size="14" font-weight="600" fill="#191919">-9.08 bps</text></svg>
+![03x · Net return per bet after 10 bps taker fees (31 symbol-months, 95% CI)](../html/img/03x.svg)
 
 **Verdicts:** `ch03-cusum-triple-barrier-wins` <span class="pill pill-bad">not supported</span> · `ch03-no-basis-for-deployment` <span class="pill pill-ok">supported</span> (`cusum_tb − time_next = +0.41 [-3.23, +3.09]` bps). Better bars/labels structure the task cleanly, but basic bar features do not manufacture alpha.
 

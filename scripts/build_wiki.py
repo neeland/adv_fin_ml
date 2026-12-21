@@ -32,6 +32,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WIKI = ROOT / "wiki" / "afml"
 SRC = WIKI / "src"
 HTML_DIR = WIKI / "html"
+IMG_FROM_SRC = "../html/img/"  # one copy of each chart, kept with the published pages
+CHARTS: dict[str, str] = {}    # chart name -> svg, filled by build_decks
 MARP_VERSION = "4.5.1"
 
 STYLE = """\
@@ -68,7 +70,7 @@ STYLE = """\
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
-  section svg { max-height: 410px; display: block; margin: 8px auto; }
+  section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }"""
 
 
@@ -115,7 +117,8 @@ def svg_hbar_ci(rows: list[tuple[str, float, float, float, str]], title: str,
     step = (height - top - bot) / max(len(rows), 1)
     parts = [
         f'<svg viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
-        'xmlns="http://www.w3.org/2000/svg" role="img">',
+        'xmlns="http://www.w3.org/2000/svg" role="img" '
+        'font-family="Inter, system-ui, -apple-system, Segoe UI, sans-serif">',
         f'<text x="{left}" y="22" font-size="16" font-weight="700" '
         f'fill="#191919">{html.escape(title)}</text>',
     ]
@@ -162,6 +165,16 @@ def svg_hbar_ci(rows: list[tuple[str, float, float, float, str]], title: str,
         )
     parts.append("</svg>")
     return "".join(parts)
+
+
+def chart(rows: list[tuple[str, float, float, float, str]], title: str, **kwargs) -> str:
+    """Keep a chart for `main` to write as a file, and return the Markdown that shows it.
+
+    Marp's editor preview prints inline <svg> as text; an image works there and in the HTML.
+    """
+    name = title.split()[0]
+    CHARTS[name] = svg_hbar_ci(rows, title, **kwargs)
+    return f"![{title}]({IMG_FROM_SRC}{name}.svg)"
 
 
 def trunc(text: str, limit: int) -> str:
@@ -619,7 +632,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
         CH_ROWS_1=ch_rows_1, CH_ROWS_2=ch_rows_2,
     )
 
-    svg_03x = svg_hbar_ci(
+    svg_03x = chart(
         [
             ("time + next bar", *stats.cluster_ci(p03["time_next_net_bps"], p03["month"]), "#dc3c3d"),
             ("time + triple barrier", *stats.cluster_ci(p03["time_tb_net_bps"], p03["month"]), "#e67e22"),
@@ -629,7 +642,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
         "03x · Net return per bet after 10 bps taker fees (31 symbol-months, 95% CI)",
         unit=" bps",
     )
-    svg_04x = svg_hbar_ci(
+    svg_04x = chart(
         [
             ("Overlapping (step=1)", *stats.cluster_ci(p04["fa_over_48"] * 100, p04["month"]), "#dc3c3d"),
             ("Disjoint (step=48)", *stats.cluster_ci(p04["fa_dis_48"] * 100, p04["month"]), "#006c10"),
@@ -638,7 +651,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
         "04x · 5% test false-alarm rate on shuffled noise at look-back L = 48",
         unit="%",
     )
-    svg_05x = svg_hbar_ci(
+    svg_05x = chart(
         [
             ("Twin: true spot (OU)", *stats.cluster_ci(p05["H_spot"], p05["month"]), "#257de0"),
             ("Twin: realised (30 rets)", *stats.cluster_ci(p05["H_realised"], p05["month"]), "#e67e22"),
@@ -662,7 +675,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
 
     deck3 = frontmatter("AFML Wiki · 3 · Part 2: Modelling (Ch. 6–9)", built_date) + DECK3_BODY
 
-    svg_11x = svg_hbar_ci(
+    svg_11x = chart(
         [
             ("Honest winner (DSR)", *stats.cluster_ci(p11["honest_dsr"], p11["month"]), "#257de0"),
             ("Gross winner (DSR)", *stats.cluster_ci(p11["gross_dsr"], p11["month"]), "#e67e22"),
@@ -671,7 +684,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
         ],
         "11x · DSR & PBO across 31 symbol-months (leaky delay=0 passes 31/31!)",
     )
-    svg_14x = svg_hbar_ci(
+    svg_14x = chart(
         [
             ("Naive Normal (ρ=0.5)", *stats.cluster_ci(p14["fa_naive_50"] * 100, p14["month"]), "#dc3c3d"),
             ("AFML-2018 iid PSR (ρ=0.5)", *stats.cluster_ci(p14["fa_iid_50"] * 100, p14["month"]), "#e67e22"),
@@ -691,7 +704,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
         OFDR_GT50=int((p14["ofdr_005"] > 0.5).sum()),
     )
 
-    svg_18x = svg_hbar_ci(
+    svg_18x = chart(
         [
             ("k = 1 trade", *stats.cluster_ci(p18["pred_1"], p18["month"]), "#257de0"),
             ("k = 4 trades", *stats.cluster_ci(p18["pred_4"], p18["month"]), "#257de0"),
@@ -701,7 +714,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
         ],
         "18x · Shuffle-corrected predictability (bits/symbol) by transaction-time aggregation",
     )
-    svg_19x = svg_hbar_ci(
+    svg_19x = chart(
         [
             ("Signed dollars H0", *stats.cluster_ci(p19["H0"], p19["month"]), "#dc3c3d"),
             ("Signed trade count H0", *stats.cluster_ci(p19["H0_count"], p19["month"]), "#257de0"),
@@ -1023,16 +1036,21 @@ def main() -> int:
     SRC.mkdir(parents=True, exist_ok=True)
     for slug, _, content in decks:
         (SRC / f"{slug}.md").write_text(content.lstrip("\n"))
+    (HTML_DIR / "img").mkdir(parents=True, exist_ok=True)
+    for name, svg in CHARTS.items():
+        (HTML_DIR / "img" / f"{name}.svg").write_text(svg + "\n")
     index_html = render_index(decks, built_date)
     (SRC / "index.html").write_text(index_html)
 
     if not args.no_html:
-        HTML_DIR.mkdir(parents=True, exist_ok=True)
         cmd = [
             "npx", "-y", f"@marp-team/marp-cli@{MARP_VERSION}",
             "--html", "--allow-local-files", "-I", str(SRC), "-o", str(HTML_DIR),
         ]
         subprocess.run(cmd, check=True)
+        for slug, _, _ in decks:
+            page = HTML_DIR / f"{slug}.html"
+            page.write_text(page.read_text().replace(IMG_FROM_SRC, "img/"))
         (HTML_DIR / "index.html").write_text(index_html)
         (WIKI / "export.json").write_text(json.dumps(meta, indent=1) + "\n")
         print(f"✅ Compiled {len(decks)} Marp decks → {HTML_DIR.relative_to(ROOT)}/index.html")

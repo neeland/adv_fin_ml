@@ -4,7 +4,7 @@ paginate: true
 size: 16:9
 math: katex
 title: "AFML Wiki · 4 · Part 3: Backtesting & Allocation (Ch. 10–16)"
-footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-18 from frozen 31-month sweeps"
+footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-21 from frozen 31-month sweeps"
 style: |
   section { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     color: #191919; background: #ffffff; padding: 48px 64px; font-size: 24px; }
@@ -39,7 +39,7 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
-  section svg { max-height: 410px; display: block; margin: 8px auto; }
+  section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
 
@@ -75,7 +75,7 @@ style: |
 
 DSR and PBO guard against **searching too many random trials** — never against **bugs in the code** (`delay=0`, one missing `.shift(1)`).
 
-<svg viewBox="0 0 860 280" width="860" height="280" xmlns="http://www.w3.org/2000/svg" role="img"><text x="240" y="22" font-size="16" font-weight="700" fill="#191919">11x · DSR &amp; PBO across 31 symbol-months (leaky delay=0 passes 31/31!)</text><line x1="298.2" y1="32" x2="298.2" y2="248" stroke="#333" stroke-width="1.5" stroke-dasharray="4,3"/><text x="298.2" y="270" text-anchor="middle" font-size="13" fill="#666">0</text><text x="228" y="69.2" text-anchor="end" font-size="15" fill="#191919">Honest winner (DSR)</text><rect x="298.2" y="51.2" width="8.1" height="26.0" rx="4" fill="#257de0" opacity="0.82"/><line x1="301.8" y1="64.2" x2="312.2" y2="64.2" stroke="#191919" stroke-width="2"/><line x1="301.8" y1="59.2" x2="301.8" y2="69.2" stroke="#191919" stroke-width="2"/><line x1="312.2" y1="59.2" x2="312.2" y2="69.2" stroke="#191919" stroke-width="2"/><text x="320.2" y="69.2" font-size="14" font-weight="600" fill="#191919">0.0196</text><text x="228" y="121.8" text-anchor="end" font-size="15" fill="#191919">Gross winner (DSR)</text><rect x="298.2" y="103.8" width="168.7" height="26.0" rx="4" fill="#e67e22" opacity="0.82"/><line x1="450.7" y1="116.8" x2="484.0" y2="116.8" stroke="#191919" stroke-width="2"/><line x1="450.7" y1="111.8" x2="450.7" y2="121.8" stroke="#191919" stroke-width="2"/><line x1="484.0" y1="111.8" x2="484.0" y2="121.8" stroke="#191919" stroke-width="2"/><text x="492.0" y="121.8" font-size="14" font-weight="600" fill="#191919">0.406</text><text x="228" y="174.2" text-anchor="end" font-size="15" fill="#191919">Leaky oracle (DSR)</text><rect x="298.2" y="156.2" width="415.6" height="26.0" rx="4" fill="#dc3c3d" opacity="0.82"/><line x1="713.8" y1="169.2" x2="713.8" y2="169.2" stroke="#191919" stroke-width="2"/><line x1="713.8" y1="164.2" x2="713.8" y2="174.2" stroke="#191919" stroke-width="2"/><line x1="713.8" y1="164.2" x2="713.8" y2="174.2" stroke="#191919" stroke-width="2"/><text x="721.8" y="174.2" font-size="14" font-weight="600" fill="#191919">1</text><text x="228" y="226.8" text-anchor="end" font-size="15" fill="#191919">Leaky oracle (PBO)</text><rect x="298.2" y="208.8" width="2.0" height="26.0" rx="4" fill="#006c10" opacity="0.82"/><line x1="298.2" y1="221.8" x2="298.2" y2="221.8" stroke="#191919" stroke-width="2"/><line x1="298.2" y1="216.8" x2="298.2" y2="226.8" stroke="#191919" stroke-width="2"/><line x1="298.2" y1="216.8" x2="298.2" y2="226.8" stroke="#191919" stroke-width="2"/><text x="306.2" y="226.8" font-size="14" font-weight="600" fill="#191919">0</text></svg>
+![11x · DSR & PBO across 31 symbol-months (leaky delay=0 passes 31/31!)](../html/img/11x.svg)
 
 **Panel verdict (`11x`):** `ch11-leaky-oracle-passes` <span class="pill pill-ok">supported</span> — the leaky oracle wins **31/31 (100%)** months with `DSR > 0.95` (min `0.9999`) and `PBO = 0.000`, yet delaying by 1 bar flips Sharpe from `1.05 [0.98, 1.10]` to `-0.12 [-0.14, -0.10]`. **Always run delay & future-perturbation code audits.**
 
@@ -88,7 +88,7 @@ DSR and PBO guard against **searching too many random trials** — never against
 Jointly non-Normal + AR(1) variance factor (`src/afml/stats.py`):
 $$v(\rho) = \frac{1+\rho}{1-\rho} - \frac{1+\rho+\rho^2}{1-\rho^2}\,\gamma_3\,\widehat{SR} + \frac{1+\rho^2}{1-\rho^2}\,\frac{\gamma_4 - 1}{4}\,\widehat{SR}^2$$
 
-<svg viewBox="0 0 860 280" width="860" height="280" xmlns="http://www.w3.org/2000/svg" role="img"><text x="240" y="22" font-size="16" font-weight="700" fill="#191919">14x · 5% false-alarm rate on zero-skill AR(1) crypto returns (31 symbol-months)</text><line x1="298.2" y1="32" x2="298.2" y2="248" stroke="#333" stroke-width="1.5" stroke-dasharray="4,3"/><text x="298.2" y="270" text-anchor="middle" font-size="13" fill="#666">0</text><text x="228" y="78.0" text-anchor="end" font-size="15" fill="#191919">Naive Normal (ρ=0.5)</text><rect x="298.2" y="60.0" width="395.0" height="26.0" rx="4" fill="#dc3c3d" opacity="0.82"/><line x1="668.5" y1="73.0" x2="713.8" y2="73.0" stroke="#191919" stroke-width="2"/><line x1="668.5" y1="68.0" x2="668.5" y2="78.0" stroke="#191919" stroke-width="2"/><line x1="713.8" y1="68.0" x2="713.8" y2="78.0" stroke="#191919" stroke-width="2"/><text x="721.8" y="78.0" font-size="14" font-weight="600" fill="#191919">18.3%</text><text x="228" y="148.0" text-anchor="end" font-size="15" fill="#191919">AFML-2018 iid PSR (ρ=0.5)</text><rect x="298.2" y="130.0" width="394.3" height="26.0" rx="4" fill="#e67e22" opacity="0.82"/><line x1="667.6" y1="143.0" x2="712.9" y2="143.0" stroke="#191919" stroke-width="2"/><line x1="667.6" y1="138.0" x2="667.6" y2="148.0" stroke="#191919" stroke-width="2"/><line x1="712.9" y1="138.0" x2="712.9" y2="148.0" stroke="#191919" stroke-width="2"/><text x="720.9" y="148.0" font-size="14" font-weight="600" fill="#191919">18.2%</text><text x="228" y="218.0" text-anchor="end" font-size="15" fill="#191919">2026 AR(1) PSR (ρ=0.5)</text><rect x="298.2" y="200.0" width="111.9" height="26.0" rx="4" fill="#006c10" opacity="0.82"/><line x1="395.0" y1="213.0" x2="423.6" y2="213.0" stroke="#191919" stroke-width="2"/><line x1="395.0" y1="208.0" x2="395.0" y2="218.0" stroke="#191919" stroke-width="2"/><line x1="423.6" y1="208.0" x2="423.6" y2="218.0" stroke="#191919" stroke-width="2"/><text x="431.6" y="218.0" font-size="14" font-weight="600" fill="#191919">5.18%</text></svg>
+![14x · 5% false-alarm rate on zero-skill AR(1) crypto returns (31 symbol-months)](../html/img/14x.svg)
 
 **Panel verdict (`14x`):** `ch14-sharpe-inference-pitfalls` <span class="pill pill-mix">mixed</span> — AR(1) PSR fixes $\rho=0.5$ false alarms (`18.3% → 5.2%`), while on liquid crypto rules $\hat\rho \approx 0.016$ keeps single-test shift tiny (`0.0033`); **multiple testing ($N_{\text{eff}} = 3.63$ of 48) and Bayesian oFDR (`43.5%`, >50% in `16`/31 months!)** dominate.
 

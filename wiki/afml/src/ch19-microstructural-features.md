@@ -4,7 +4,7 @@ paginate: true
 size: 16:9
 math: katex
 title: "AFML Ch. 19 · Microstructural Features"
-footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-18 from frozen 31-month sweeps"
+footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-21 from frozen 31-month sweeps"
 style: |
   section { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     color: #191919; background: #ffffff; padding: 48px 64px; font-size: 24px; }
@@ -39,7 +39,7 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
-  section svg { max-height: 410px; display: block; margin: 8px auto; }
+  section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
 <!-- _class: lead -->
@@ -79,7 +79,7 @@ Three generations of microstructure features — price spreads, strategic impact
 
 AFML §19.6.5 (Toth et al. 2011) notes sub-hour order-flow memory comes from **order splitting**, not herding. Testing Muhle-Karbe et al. (2026) ($H_0 \approx 3/4$) on exact Binance aggressor sides:
 
-<svg viewBox="0 0 860 280" width="860" height="280" xmlns="http://www.w3.org/2000/svg" role="img"><text x="240" y="22" font-size="16" font-weight="700" fill="#191919">19x · Order-flow H0 and unified scaling predictions (31 symbol-months, 95% CI)</text><line x1="405.4" y1="32" x2="405.4" y2="248" stroke="#333" stroke-width="1.5" stroke-dasharray="4,3"/><text x="405.4" y="270" text-anchor="middle" font-size="13" fill="#666">0</text><text x="228" y="64.0" text-anchor="end" font-size="15" fill="#191919">Signed dollars H0</text><rect x="405.4" y="48.1" width="228.9" height="21.8" rx="4" fill="#dc3c3d" opacity="0.82"/><line x1="623.1" y1="59.0" x2="647.7" y2="59.0" stroke="#191919" stroke-width="2"/><line x1="623.1" y1="54.0" x2="623.1" y2="64.0" stroke="#191919" stroke-width="2"/><line x1="647.7" y1="54.0" x2="647.7" y2="64.0" stroke="#191919" stroke-width="2"/><text x="655.7" y="64.0" font-size="14" font-weight="600" fill="#191919">0.633</text><text x="228" y="106.0" text-anchor="end" font-size="15" fill="#191919">Signed trade count H0</text><rect x="405.4" y="90.1" width="299.2" height="21.8" rx="4" fill="#257de0" opacity="0.82"/><line x1="693.3" y1="101.0" x2="713.8" y2="101.0" stroke="#191919" stroke-width="2"/><line x1="693.3" y1="96.0" x2="693.3" y2="106.0" stroke="#191919" stroke-width="2"/><line x1="713.8" y1="96.0" x2="713.8" y2="106.0" stroke="#191919" stroke-width="2"/><text x="721.8" y="106.0" font-size="14" font-weight="600" fill="#191919">0.827</text><text x="228" y="148.0" text-anchor="end" font-size="15" fill="#191919">Volume H (measured)</text><rect x="405.4" y="132.1" width="41.2" height="21.8" rx="4" fill="#006c10" opacity="0.82"/><line x1="444.0" y1="143.0" x2="449.9" y2="143.0" stroke="#191919" stroke-width="2"/><line x1="444.0" y1="138.0" x2="444.0" y2="148.0" stroke="#191919" stroke-width="2"/><line x1="449.9" y1="138.0" x2="449.9" y2="148.0" stroke="#191919" stroke-width="2"/><text x="457.9" y="148.0" font-size="14" font-weight="600" fill="#191919">0.114</text><text x="228" y="190.0" text-anchor="end" font-size="15" fill="#191919">Vol H (measured)</text><rect x="405.4" y="174.1" width="33.7" height="21.8" rx="4" fill="#006c10" opacity="0.82"/><line x1="436.4" y1="185.0" x2="442.3" y2="185.0" stroke="#191919" stroke-width="2"/><line x1="436.4" y1="180.0" x2="436.4" y2="190.0" stroke="#191919" stroke-width="2"/><line x1="442.3" y1="180.0" x2="442.3" y2="190.0" stroke="#191919" stroke-width="2"/><text x="450.3" y="190.0" font-size="14" font-weight="600" fill="#191919">0.0931</text><text x="228" y="232.0" text-anchor="end" font-size="15" fill="#191919">Vol H (2·H0 − 1.5 pred)</text><rect x="320.6" y="216.1" width="84.8" height="21.8" rx="4" fill="#e67e22" opacity="0.82"/><line x1="298.2" y1="227.0" x2="347.5" y2="227.0" stroke="#191919" stroke-width="2"/><line x1="298.2" y1="222.0" x2="298.2" y2="232.0" stroke="#191919" stroke-width="2"/><line x1="347.5" y1="222.0" x2="347.5" y2="232.0" stroke="#191919" stroke-width="2"/><text x="413.4" y="232.0" font-size="14" font-weight="600" fill="#191919">-0.235</text></svg>
+![19x · Order-flow H0 and unified scaling predictions (31 symbol-months, 95% CI)](../html/img/19x.svg)
 
 **Panel verdict (`19x`):** `ch19-flow-persistence` <span class="pill pill-bad">not supported</span> — dollar flow is persistent (**30/31**), yet whale bursts pull `H0 = 0.633 [0.602, 0.670]` (vs. `H0_count = 0.827`), flipping $2H_0 - 1.5$ negative (`-0.235` vs. `0.093`); volume scaling $H_0 - 0.5$ matches!
 

@@ -4,7 +4,7 @@ paginate: true
 size: 16:9
 math: katex
 title: "AFML Ch. 4 · Sample Weights"
-footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-18 from frozen 31-month sweeps"
+footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-21 from frozen 31-month sweeps"
 style: |
   section { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     color: #191919; background: #ffffff; padding: 48px 64px; font-size: 24px; }
@@ -39,7 +39,7 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
-  section svg { max-height: 410px; display: block; margin: 8px auto; }
+  section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
 <!-- _class: lead -->
@@ -80,7 +80,7 @@ Overlapping financial labels violate IID assumptions; weight by uniqueness and r
 
 * **Safe `t1` usage (§4.4):** using `t1` in training weights is *not* look-ahead leakage (never used as features or at test time). **Neutral-label trap (§4.6):** return attribution breaks on `0` labels; drop them. Watch `sklearn` issue `#4324` on class weights (§4.8).
 
-<svg viewBox="0 0 860 280" width="860" height="280" xmlns="http://www.w3.org/2000/svg" role="img"><text x="240" y="22" font-size="16" font-weight="700" fill="#191919">04x · 5% test false-alarm rate on shuffled noise at look-back L = 48</text><line x1="298.2" y1="32" x2="298.2" y2="248" stroke="#333" stroke-width="1.5" stroke-dasharray="4,3"/><text x="298.2" y="270" text-anchor="middle" font-size="13" fill="#666">0</text><text x="228" y="78.0" text-anchor="end" font-size="15" fill="#191919">Overlapping (step=1)</text><rect x="298.2" y="60.0" width="406.9" height="26.0" rx="4" fill="#dc3c3d" opacity="0.82"/><line x1="695.2" y1="73.0" x2="713.8" y2="73.0" stroke="#191919" stroke-width="2"/><line x1="695.2" y1="68.0" x2="695.2" y2="78.0" stroke="#191919" stroke-width="2"/><line x1="713.8" y1="68.0" x2="713.8" y2="78.0" stroke="#191919" stroke-width="2"/><text x="721.8" y="78.0" font-size="14" font-weight="600" fill="#191919">73.9%</text><text x="228" y="148.0" text-anchor="end" font-size="15" fill="#191919">Disjoint (step=48)</text><rect x="298.2" y="130.0" width="24.7" height="26.0" rx="4" fill="#006c10" opacity="0.82"/><line x1="319.6" y1="143.0" x2="326.5" y2="143.0" stroke="#191919" stroke-width="2"/><line x1="319.6" y1="138.0" x2="319.6" y2="148.0" stroke="#191919" stroke-width="2"/><line x1="326.5" y1="138.0" x2="326.5" y2="148.0" stroke="#191919" stroke-width="2"/><text x="334.5" y="148.0" font-size="14" font-weight="600" fill="#191919">4.48%</text><text x="228" y="218.0" text-anchor="end" font-size="15" fill="#191919">Uniqueness (t / √48)</text><rect x="298.2" y="200.0" width="9.9" height="26.0" rx="4" fill="#257de0" opacity="0.82"/><line x1="305.4" y1="213.0" x2="310.5" y2="213.0" stroke="#191919" stroke-width="2"/><line x1="305.4" y1="208.0" x2="305.4" y2="218.0" stroke="#191919" stroke-width="2"/><line x1="310.5" y1="208.0" x2="310.5" y2="218.0" stroke="#191919" stroke-width="2"/><text x="318.5" y="218.0" font-size="14" font-weight="600" fill="#191919">1.81%</text></svg>
+![04x · 5% test false-alarm rate on shuffled noise at look-back L = 48](../html/img/04x.svg)
 
 **Panel verdict (`04x`):** `ch04-overlap-inflates-momentum` <span class="pill pill-ok">supported</span> — at $L=48$, real mean $|t|$ collapses from `3.65 [2.72, 4.52]` to `0.77 [0.57, 0.95]` (`|t| > 1.96` drops `61% → 6%`).
 
