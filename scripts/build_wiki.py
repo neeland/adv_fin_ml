@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WIKI = ROOT / "wiki" / "afml"
 SRC = WIKI / "src"
 HTML_DIR = WIKI / "html"
+CHAPTERS = WIKI / "chapters"  # full chapter texts, one Markdown file per chapter
 IMG_FROM_SRC = "../html/img/"  # one copy of each chart, kept with the published pages
 CHARTS: dict[str, str] = {}    # chart name -> svg, filled by build_decks
 MARP_VERSION = "4.5.1"
@@ -70,6 +71,22 @@ STYLE = """\
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }"""
 
@@ -90,6 +107,37 @@ def fill(template: str, **subs: object) -> str:
     for k, v in subs.items():
         out = out.replace(f"@@{k}@@", str(v))
     return out
+
+
+def chapter_slides(ch: str) -> str | None:
+    """The full text of a chapter as slides, or None while it only has a summary.
+
+    ``wiki/afml/chapters/chNN.md`` separates slides with ``---`` lines; each starts with ``## title``.
+    """
+    path = CHAPTERS / f"ch{ch}.md"
+    if not path.exists():
+        return None
+    slides = [s.strip() for s in re.split(r"(?m)^---$", path.read_text())]
+    return "\n\n---\n\n".join(
+        f'<!-- _class: text -->\n<div class="kicker">Chapter {int(ch)} · {i} of {len(slides)}</div>\n\n{s}'
+        for i, s in enumerate(slides, 1))
+
+
+# summary slides that need smaller type to fit; scripts/check_slides.py finds them
+DENSE = {("02-part1-data-analysis", 5),
+         ("ch05-fractional-differentiation", 3), ("ch19-microstructural-features", 4)}
+
+
+def fit(slug: str, md: str) -> str:
+    """Show every bullet at once, and give the slides listed in ``DENSE`` smaller type.
+
+    Marp reveals ``*`` bullets one click at a time, so a slide opens looking empty; ``-`` does not.
+    """
+    md = re.sub(r"(?m)^( *)\* ", r"\1- ", md)
+    head, *slides = re.split(r"(?m)^---$", md)[1:]  # front matter, then slides
+    slides = [f"\n<!-- _class: dense -->{s}" if (slug, i) in DENSE else s
+              for i, s in enumerate(slides, 1)]
+    return "---".join(["", head, *slides])
 
 
 def ci_str(series: pd.Series, months: pd.Series, fmt: str = ".2f", scale: float = 1.0,
@@ -250,13 +298,23 @@ AFML's first lesson is organisational: separate specialised stations instead of 
 
 ---
 
-<div class="kicker">Audible Companion PDF & Snippet Atlas · Chapters 11–22</div>
+<div class="kicker">Audible Companion PDF & Snippet Atlas · Chapters 11–16</div>
 
-## Chapters 11–22 (Parts 3–5)
+## Chapters 11–16 (Part 3)
 
 | Ch. | Title | Audible PDF | Key Book Snippets |
 |---|---|---|---|
 @@CH_ROWS_2@@
+
+---
+
+<div class="kicker">Audible Companion PDF & Snippet Atlas · Chapters 17–22</div>
+
+## Chapters 17–22 (Parts 4–5)
+
+| Ch. | Title | Audible PDF | Key Book Snippets |
+|---|---|---|---|
+@@CH_ROWS_3@@
 """
 
 DECK2_BODY = r"""
@@ -614,14 +672,9 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
     n_mixed = sum(c["verdict"] == "mixed" for c in claims)
     n_not = sum(c["verdict"] == "not supported" for c in claims)
 
-    ch_rows_1 = "\n".join(
-        f"| Ch. {int(k)} | {v['title']} | {v['audible_pdf']} | {v['snippets']} |"
-        for k, v in list(book["chapters"].items())[:10]
-    )
-    ch_rows_2 = "\n".join(
-        f"| Ch. {int(k)} | {v['title']} | {v['audible_pdf']} | {v['snippets']} |"
-        for k, v in list(book["chapters"].items())[10:]
-    )
+    rows = [f"| Ch. {int(k)} | {v['title']} | {v['audible_pdf']} | {v['snippets']} |"
+            for k, v in book["chapters"].items()]
+    ch_rows_1, ch_rows_2, ch_rows_3 = map("\n".join, (rows[:10], rows[10:16], rows[16:]))
     laws_md = "\n".join(
         f'> **Law {lw["number"]} (Ch. {int(lw["chapter"])} · {lw["title"]}):** '
         f'*"{lw["statement"]}"*'
@@ -629,7 +682,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
     )
     deck1 = frontmatter("AFML Wiki · 1 · Course Map & Production Chain", built_date) + fill(
         DECK1_BODY, N_NOTEBOOKS=n_notebooks, N_CLAIMS=len(claims), LAWS=laws_md,
-        CH_ROWS_1=ch_rows_1, CH_ROWS_2=ch_rows_2,
+        CH_ROWS_1=ch_rows_1, CH_ROWS_2=ch_rows_2, CH_ROWS_3=ch_rows_3,
     )
 
     svg_03x = chart(
@@ -810,6 +863,15 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
                 qr_bits.append(f"* **{lbl}:** {joined}")
         qr_block = "\n".join(qr_bits) if qr_bits else "* See `docs/quantresearch.md` for full lecture & paper links."
         nb_html = re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(spec["notebooks"]))
+        # a full chapter text replaces the two summary slides
+        core = chapter_slides(ch) or (
+            f'<div class="kicker">Ch. {int(ch)} · Core Theory & Equations · {html.escape(spec["sections"])}</div>\n\n'
+            f"## {spec['slide2_title']}\n"
+            f"{fill(spec['slide2_body'], **ch_subs)}\n\n---\n\n"
+            f'<div class="kicker">Ch. {int(ch)} · Pitfalls, Benchmarks & Evidence · Audible PDF {html.escape(info["audible_pdf"])}</div>\n\n'
+            f"## {spec['slide3_title']}\n"
+            f"{fill(spec['slide3_body'], **ch_subs)}"
+        )
         body = (
             f"<!-- _class: lead -->\n"
             f'<div class="kicker">{html.escape(spec["part"])} · Chapter {int(ch)} Summary · Audible PDF {html.escape(info["audible_pdf"])}</div>\n\n'
@@ -818,12 +880,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
             f'<div class="tiles">\n{tiles_html}\n</div>\n\n'
             f'<div class="note">Sections: {html.escape(spec["sections"])} · Notebooks: {nb_html}</div>\n\n'
             f"{nav}\n\n---\n\n"
-            f'<div class="kicker">Ch. {int(ch)} · Core Theory & Equations · {html.escape(spec["sections"])}</div>\n\n'
-            f"## {spec['slide2_title']}\n"
-            f"{fill(spec['slide2_body'], **ch_subs)}\n\n---\n\n"
-            f'<div class="kicker">Ch. {int(ch)} · Pitfalls, Benchmarks & Evidence · Audible PDF {html.escape(info["audible_pdf"])}</div>\n\n'
-            f"## {spec['slide3_title']}\n"
-            f"{fill(spec['slide3_body'], **ch_subs)}\n\n---\n\n"
+            f"{core}\n\n---\n\n"
             f'<div class="kicker">Ch. {int(ch)} · Exercises & Primary Resources (quantresearch.org)</div>\n\n'
             f"## {spec['slide4_title']}\n"
             f"{fill(spec['slide4_body'], **ch_subs)}\n"
@@ -833,7 +890,7 @@ def build_decks() -> tuple[list[tuple[str, str, str]], dict]:
         md = frontmatter(f"AFML Ch. {int(ch)} · {info['title']}", built_date) + body
         chapter_decks.append((spec["slug"], f"Ch. {int(ch)} · {info['title']}", md))
 
-    decks = overview_decks + chapter_decks
+    decks = [(slug, label, fit(slug, md)) for slug, label, md in overview_decks + chapter_decks]
     meta = {
         "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "html_dir": "wiki/afml/html",

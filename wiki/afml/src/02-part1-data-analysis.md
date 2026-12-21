@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -61,17 +77,17 @@ style: |
 <div class="cols"><div>
 
 **Standard vs Information Bars (`02a_bars`):**
-* **Time bars** oversample dead hours, undersample bursts.
-* **Dollar bars** ($\sum p_t v_t \ge D$) stay invariant when price doubles.
-* **Imbalance bars** ($|\sum b_t w_t| \ge \mathbb{E}_0[T]|\mathbb{E}_0[b_t w_t]|$) suffer **EWMA threshold feedback** — unclipped, they collapse to 1-tick bars on DOGE 2022-10. **Run bars** stay bounded.
+- **Time bars** oversample dead hours, undersample bursts.
+- **Dollar bars** ($\sum p_t v_t \ge D$) stay invariant when price doubles.
+- **Imbalance bars** ($|\sum b_t w_t| \ge \mathbb{E}_0[T]|\mathbb{E}_0[b_t w_t]|$) suffer **EWMA threshold feedback** — unclipped, they collapse to 1-tick bars on DOGE 2022-10. **Run bars** stay bounded.
 
 </div><div>
 
 **Symmetric CUSUM Filter (`02b_event_sampling`, Snippet 2.4):**
 $$S^+_t = \max(0, S^+_{t-1} + r_t), \quad S^-_t = \min(0, S^-_{t-1} + r_t)$$
-* Fires when $S^+_t > h_t$ or $S^-_t < -h_t$, then resets to $0$.
-* Unlike Bollinger bands, hovering never triggers duplicate events.
-* Scale $h_t = k\hat\sigma_t$ so quiet weeks are not starved.
+- Fires when $S^+_t > h_t$ or $S^-_t < -h_t$, then resets to $0$.
+- Unlike Bollinger bands, hovering never triggers duplicate events.
+- Scale $h_t = k\hat\sigma_t$ so quiet weeks are not starved.
 
 </div></div>
 
@@ -83,8 +99,8 @@ $$S^+_t = \max(0, S^+_{t-1} + r_t), \quad S^-_t = \min(0, S^-_{t-1} + r_t)$$
 
 ## Triple-barrier & meta-labelling — honest 31-month test
 
-* **Triple barrier** (Snippets 3.1–3.5): first touch of profit-take ($\pi\sigma$), stop-loss ($-\varsigma\sigma$), or vertical expiry ($t_1$) — eliminates fixed-horizon regime drift.
-* **Meta-labelling** (Snippets 3.6–3.7): secondary classifier learns *whether* to bet and *size* given primary side.
+- **Triple barrier** (Snippets 3.1–3.5): first touch of profit-take ($\pi\sigma$), stop-loss ($-\varsigma\sigma$), or vertical expiry ($t_1$) — eliminates fixed-horizon regime drift.
+- **Meta-labelling** (Snippets 3.6–3.7): secondary classifier learns *whether* to bet and *size* given primary side.
 
 ![03x · Net return per bet after 10 bps taker fees (31 symbol-months, 95% CI)](../html/img/03x.svg)
 
@@ -96,21 +112,22 @@ $$S^+_t = \max(0, S^+_{t-1} + r_t), \quad S^-_t = \min(0, S^-_{t-1} + r_t)$$
 
 ## Overlapping labels manufacture false momentum
 
-* **Concurrency** $c_t = \sum_i \mathbf{1}_{t,i}$ and **average uniqueness** $\bar u_i = \frac{1}{T_i}\sum_t 1/c_t$ measure true independent sample size ($\sum \bar u_i \ll N$).
-* **Sequential bootstrap** (Snippets 4.3–4.5) down-weights redundant draws; **return attribution** (4.10) & **cumulative-uniqueness time decay** (4.11) weight economic impact.
+- **Concurrency** $c_t = \sum_i \mathbf{1}_{t,i}$ and **average uniqueness** $\bar u_i = \frac{1}{T_i}\sum_t 1/c_t$ measure true independent sample size ($\sum \bar u_i \ll N$).
+- **Sequential bootstrap** (Snippets 4.3–4.5) down-weights redundant draws; **return attribution** (4.10) & **cumulative-uniqueness time decay** (4.11) weight economic impact.
 
 ![04x · 5% test false-alarm rate on shuffled noise at look-back L = 48](../html/img/04x.svg)
 
 **Panel verdict (`04x`):** `ch04-overlap-inflates-momentum` <span class="pill pill-ok">supported</span> — at $L=48$, real mean $|t|$ drops from `3.65 [2.72, 4.52]` to `0.77 [0.57, 0.95]` (`|t| > 1.96` plunges from `61%` to `6%`).
 
 ---
+<!-- _class: dense -->
 
 <div class="kicker">Chapter 5 · Fractional Differentiation · Audible PDF pp. 46–56 · Frontier 05x</div>
 
 ## Stationarity without amnesia — and rough-volatility error
 
-* **FFD** (Snippets 5.1–5.4): $(1-B)^d = \sum w_k B^k$ with $w_k = -w_{k-1}\frac{d-k+1}{k}$, truncated at $|w_k| < \tau$. Pick smallest $d^* < 1$ passing 5% ADF while keeping high correlation with $\log p_t$.
-* **Frontier `05x` (Cont & Das 2024):** does $\log RV_t = \log\sigma_t^2 + \varepsilon_t$ make *smooth* volatility ($H = 0.5$) look rough?
+- **FFD** (Snippets 5.1–5.4): $(1-B)^d = \sum w_k B^k$ with $w_k = -w_{k-1}\frac{d-k+1}{k}$, truncated at $|w_k| < \tau$. Pick smallest $d^* < 1$ passing 5% ADF while keeping high correlation with $\log p_t$.
+- **Frontier `05x` (Cont & Das 2024):** does $\log RV_t = \log\sigma_t^2 + \varepsilon_t$ make *smooth* volatility ($H = 0.5$) look rough?
 
 ![05x · Hurst exponent H: smooth OU twin vs real 5-min realised variance (31 months)](../html/img/05x.svg)
 

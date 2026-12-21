@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -65,21 +81,22 @@ Integer differencing (d = 1) buys stationarity at the cost of complete memory lo
 
 ## Binomial weights & Fixed-Width Window Fracdiff (FFD)
 
-* **Stationarity vs. memory dilemma (§5.2–5.3):** prices ($d=0$) have memory but drift; returns ($d=1$) are stationary but memoryless (possibly biasing academic finance toward EMH). Cointegration is scarce and fragile (§5.7).
-* **Weight recursion (§5.4, Snippet 5.1):**
+- **Stationarity vs. memory dilemma (§5.2–5.3):** prices ($d=0$) have memory but drift; returns ($d=1$) are stationary but memoryless (possibly biasing academic finance toward EMH). Cointegration is scarce and fragile (§5.7).
+- **Weight recursion (§5.4, Snippet 5.1):**
   $$(1 - B)^d = \sum_{k=0}^{\infty} w_k B^k, \qquad w_0 = 1, \qquad w_k = -w_{k-1}\frac{d - k + 1}{k}.$$
   For $d \in (0, 1)$, $-1 < w_k < 0\;\forall k \ge 1$ and $w_k \to 0^-$ algebraically; for $d \in (1, 2)$, $w_1 < -1$ and $w_k > 0\;\forall k \ge 2$.
-* **FFD (§5.5.2, Snippet 5.3):** drop lags once $|w_k| < \tau$ (e.g., $10^{-5}$) so one constant causal kernel runs at every bar $t \ge K-1$ — eliminating the **negative drift** of expanding-window fracdiff (§5.5.1, Snippet 5.2).
+- **FFD (§5.5.2, Snippet 5.3):** drop lags once $|w_k| < \tau$ (e.g., $10^{-5}$) so one constant causal kernel runs at every bar $t \ge K-1$ — eliminating the **negative drift** of expanding-window fracdiff (§5.5.1, Snippet 5.2).
 
 
 ---
+<!-- _class: dense -->
 
 <div class="kicker">Ch. 5 · Pitfalls, Benchmarks & Evidence · Audible PDF pp. 46-56</div>
 
 ## Benchmarks, ADF caveats & rough volatility (`05x`)
 
-* **AFML Table 5.1 benchmark (§5.6):** across 87 global futures, $d=1$ over-differentiates *every contract*; E-mini S&P 500 passes 5% ADF (`-2.8623`) at **$d^* \approx 0.35$** with **0.995 correlation** to log-prices (vs. `0.03` for $d=1$).
-* **Measurement-error caveat (`05x`, Cont & Das 2024):** additive noise in $\log RV_t$ makes smooth OU volatility ($H=0.5$) look rough ($d_{\text{mem}} = H - \tfrac{1}{2} \approx -0.4$):
+- **AFML Table 5.1 benchmark (§5.6):** across 87 global futures, $d=1$ over-differentiates *every contract*; E-mini S&P 500 passes 5% ADF (`-2.8623`) at **$d^* \approx 0.35$** with **0.995 correlation** to log-prices (vs. `0.03` for $d=1$).
+- **Measurement-error caveat (`05x`, Cont & Das 2024):** additive noise in $\log RV_t$ makes smooth OU volatility ($H=0.5$) look rough ($d_{\text{mem}} = H - \tfrac{1}{2} \approx -0.4$):
 
 ![05x · Hurst exponent H: smooth OU twin vs real 5-min realised variance (31 months)](../html/img/05x.svg)
 
@@ -93,12 +110,12 @@ Integer differencing (d = 1) buys stationarity at the cost of complete memory lo
 ## Exercises & primary study path (Ch. 5)
 
 **Selected AFML Chapter 5 Exercises:**
-* **Ex 5.1–5.3:** Test ADF on over-differentiated IID noise, build a shifted cumulative sinusoid, and compare sinusoidal $R^2$ preserved by FFD($d^*$) vs. $d = 1$.
-* **Ex 5.4:** Test `fracDiff_FFD(fracDiff_FFD(series, d), -d)` and explain why truncation $\tau > 0$ breaks exact inversion.
-* **Ex 5.5 & 5.6:** Test FFD($d^*$) for Engle–Granger cointegration and Jarque–Bera normality (memory retains skew/kurtosis), then feed FFD($d^*$) into the Ch. 2–4 pipeline.
+- **Ex 5.1–5.3:** Test ADF on over-differentiated IID noise, build a shifted cumulative sinusoid, and compare sinusoidal $R^2$ preserved by FFD($d^*$) vs. $d = 1$.
+- **Ex 5.4:** Test `fracDiff_FFD(fracDiff_FFD(series, d), -d)` and explain why truncation $\tau > 0$ breaks exact inversion.
+- **Ex 5.5 & 5.6:** Test FFD($d^*$) for Engle–Granger cointegration and Jarque–Bera normality (memory retains skew/kurtosis), then feed FFD($d^*$) into the Ch. 2–4 pipeline.
 
 **Action loop:** run `05_fractional_differentiation` and `05x_rough_volatility` → implement `ffd_weights`, `frac_diff_ffd`, `hurst`.
 
-* **Slides:** [ORIE 5256 Lecture 3/10: Data Analysis](https://ssrn.com/abstract=3257419)
+- **Slides:** [ORIE 5256 Lecture 3/10: Data Analysis](https://ssrn.com/abstract=3257419)
 
 <div class="note"><a href="index.html">← Wiki Index</a> · <a href="ch04-sample-weights.html">← Ch. 4</a> · <b>Chapter 5 of 22</b> · <a href="ch06-ensemble-methods.html">Ch. 6 →</a></div>

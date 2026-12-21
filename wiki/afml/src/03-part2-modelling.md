@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -83,8 +99,8 @@ $$\mathbb{V}\!\left[\frac{1}{N}\sum_{i=1}^{N} \varphi_i\right] = \bar\sigma^2\!\
 </div><div>
 
 **Sklearn bug caught in AFML Sec. 7.5 (Snippet 7.4):**
-* `sklearn.model_selection.cross_val_score` passes `sample_weight` to `.fit()`, **not** to the test-fold scorer!
-* `afml.cv.cv_score` weights both training and evaluation (`neg_log_loss` / `accuracy`).
+- `sklearn.model_selection.cross_val_score` passes `sample_weight` to `.fit()`, **not** to the test-fold scorer!
+- `afml.cv.cv_score` weights both training and evaluation (`neg_log_loss` / `accuracy`).
 
 </div></div>
 
@@ -103,4 +119,4 @@ $$\mathbb{V}\!\left[\frac{1}{N}\sum_{i=1}^{N} \varphi_i\right] = \bar\sigma^2\!\
 | **SFI** (Snippet 8.4) | Single-feature OOS | Immune to substitution | Misses feature interactions |
 | **Clustered FI / Causal** | Post-AFML (`quantresearch.org`) | Groups collinear copies; guards against **collider/confounder bias** | Requires explicit causal graph (López de Prado & Zoonekynd, JPM 2026) |
 
-* **Chapter 9 tuning (Snippets 9.1–9.4):** wrap `PurgedKFold` in `RandomizedSearchCV` with **log-uniform priors**, optimise **`neg_log_loss`** (calibrated probabilities, not thresholded accuracy), and count every trial toward DSR!
+- **Chapter 9 tuning (Snippets 9.1–9.4):** wrap `PurgedKFold` in `RandomizedSearchCV` with **log-uniform priors**, optimise **`neg_log_loss`** (calibrated probabilities, not thresholded accuracy), and count every trial toward DSR!

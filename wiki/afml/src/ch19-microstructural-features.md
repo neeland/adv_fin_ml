@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -65,10 +81,10 @@ Three generations of microstructure features — price spreads, strategic impact
 
 ## Three generations of microstructure features
 
-* **1st Gen — Price sequences (§19.3):** Tick rule (+ 5 transforms: Kalman $\mathbb{E}_t[b_{t+1}]$, breaks, entropy, runs, FFD of $\sum b_t$); **Roll spread** $c = \sqrt{\max(0, -\operatorname{Cov}[\Delta p_t, \Delta p_{t-1}])}$; Parkinson/Beckers High–Low vol; **Corwin–Schultz spread & Becker–Parkinson vol** (Snippets 19.1–19.2, vital in OTC/bond markets).
-* **2nd Gen — Strategic trade (§19.4, use regression *t-values*, not raw $\hat\lambda$!):**
+- **1st Gen — Price sequences (§19.3):** Tick rule (+ 5 transforms: Kalman $\mathbb{E}_t[b_{t+1}]$, breaks, entropy, runs, FFD of $\sum b_t$); **Roll spread** $c = \sqrt{\max(0, -\operatorname{Cov}[\Delta p_t, \Delta p_{t-1}])}$; Parkinson/Beckers High–Low vol; **Corwin–Schultz spread & Becker–Parkinson vol** (Snippets 19.1–19.2, vital in OTC/bond markets).
+- **2nd Gen — Strategic trade (§19.4, use regression *t-values*, not raw $\hat\lambda$!):**
   $$\text{Kyle: } \Delta p_t = \lambda(b_t V_t) + \varepsilon_t \;\Big(\lambda = \tfrac{1}{2}\sqrt{\Sigma_0/\sigma_u^2}\Big), \quad \text{Amihud: } |\Delta\ln\tilde p_\tau| \propto \sum p_t V_t, \quad \text{Hasbrouck: } \Delta\ln\tilde p_\tau \propto \sum b_t\sqrt{p_t V_t}.$$
-* **3rd Gen — Sequential trade & footprints (§19.5–19.7):** EKOP **PIN**, volume-bar **VPIN** $= \frac{1}{nV}\sum |V_\tau^B - V_\tau^S|$, GUI round sizes, 4 predatory HFT types, TWAP first-5s spikes, and **microstructural info** $\varphi_\tau = F[-L_\tau]$.
+- **3rd Gen — Sequential trade & footprints (§19.5–19.7):** EKOP **PIN**, volume-bar **VPIN** $= \frac{1}{nV}\sum |V_\tau^B - V_\tau^S|$, GUI round sizes, 4 predatory HFT types, TWAP first-5s spikes, and **microstructural info** $\varphi_\tau = F[-L_\tau]$.
 
 
 ---
@@ -85,20 +101,21 @@ AFML §19.6.5 (Toth et al. 2011) notes sub-hour order-flow memory comes from **o
 
 
 ---
+<!-- _class: dense -->
 
 <div class="kicker">Ch. 19 · Exercises & Primary Resources (quantresearch.org)</div>
 
 ## Exercises & primary study path (Ch. 19)
 
 **Selected AFML Chapter 19 Exercises:**
-* **Ex 19.1–19.4:** Benchmark tick rule against true aggressor side (`01_data`), fit Roll spread, compare Parkinson/Beckers High–Low vol vs. close-to-close std, and compute Corwin–Schultz spread (`Snippet 19.1`).
-* **Ex 19.5–19.8:** Estimate Kyle, Hasbrouck, and Amihud $\lambda$ ($t$-values) on dollar bars, and compute volume-bar VPIN across a volatility event (DOGE Oct 2022 pump).
-* **Ex 19.9–19.12:** KS-test order-size shifts and TWAP first-5s minute spikes, and test lag-1 serial correlation of signed volume (`19x`).
+- **Ex 19.1–19.4:** Benchmark tick rule against true aggressor side (`01_data`), fit Roll spread, compare Parkinson/Beckers High–Low vol vs. close-to-close std, and compute Corwin–Schultz spread (`Snippet 19.1`).
+- **Ex 19.5–19.8:** Estimate Kyle, Hasbrouck, and Amihud $\lambda$ ($t$-values) on dollar bars, and compute volume-bar VPIN across a volatility event (DOGE Oct 2022 pump).
+- **Ex 19.9–19.12:** KS-test order-size shifts and TWAP first-5s minute spikes, and test lag-1 serial correlation of signed volume (`19x`).
 
 **Action loop:** run `notebooks/19x_order_flow_memory.ipynb` → implement `structure_function` and compare `side="true"` vs. `tick_rule`.
 
-* **YouTube:** [Optimal Execution Horizon (2026)](https://youtu.be/GtmYvs2G6K8) · [The Microstructure of the Flash Crash…](https://youtu.be/IngpJ18AhWU) · [The VPIN Flow Toxicity Metric and Liquidity…](https://youtu.be/0vPMZXGHMpc)
-* **Slides:** [ORIE 5256 Lecture 8/10: Useful Financial…](https://ssrn.com/abstract=3270269) · [Market Microstructure in the Age of Machine…](https://ssrn.com/abstract=3193702)
-* **Code:** [OEH.py.txt (Optimal Execution Horizon)](https://quantresearch.org/OEH.py.txt)
+- **YouTube:** [Optimal Execution Horizon (2026)](https://youtu.be/GtmYvs2G6K8) · [The Microstructure of the Flash Crash…](https://youtu.be/IngpJ18AhWU) · [The VPIN Flow Toxicity Metric and Liquidity…](https://youtu.be/0vPMZXGHMpc)
+- **Slides:** [ORIE 5256 Lecture 8/10: Useful Financial…](https://ssrn.com/abstract=3270269) · [Market Microstructure in the Age of Machine…](https://ssrn.com/abstract=3193702)
+- **Code:** [OEH.py.txt (Optimal Execution Horizon)](https://quantresearch.org/OEH.py.txt)
 
 <div class="note"><a href="index.html">← Wiki Index</a> · <a href="ch18-entropy-features.html">← Ch. 18</a> · <b>Chapter 19 of 22</b> · <a href="ch20-multiprocessing-vectorization.html">Ch. 20 →</a></div>

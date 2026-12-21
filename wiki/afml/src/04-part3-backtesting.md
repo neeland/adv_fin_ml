@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -64,8 +80,8 @@ style: |
 | **Resampling / CPCV** (Ch. 12) | Combinatorial Purged CV across $\binom{N}{k}$ splits | Generates full Sharpe distribution & **PBO** (`CSCV_1.py`) |
 | **Synthetic Monte Carlo** (Ch. 13) | Calibrate discrete OU process; find **OTR** mesh (`OTR.py`) | No historical peeking, but inherits model-specification assumptions |
 
-* **Chapter 10 Bet Sizing (Snippets 10.1–10.4):** map calibrated probability $p \to z = (p - 1/K)/\sqrt{p(1-p)} \to m = 2\Phi(z) - 1$, average concurrent active bets, and discretise size steps to suppress turnover.
-* **Chapter 11 & Bailey et al. (2014) MinBTL (`stats.min_btl`):** AFML §11.2 catalogues the Seven Sins & §11.6 derives CSCV/PBO; `min_btl` (from `quantresearch.org`) shows track-record length must grow faster than $\ln N$ trials.
+- **Chapter 10 Bet Sizing (Snippets 10.1–10.4):** map calibrated probability $p \to z = (p - 1/K)/\sqrt{p(1-p)} \to m = 2\Phi(z) - 1$, average concurrent active bets, and discretise size steps to suppress turnover.
+- **Chapter 11 & Bailey et al. (2014) MinBTL (`stats.min_btl`):** AFML §11.2 catalogues the Seven Sins & §11.6 derives CSCV/PBO; `min_btl` (from `quantresearch.org`) shows track-record length must grow faster than $\ln N$ trials.
 
 ---
 
@@ -101,14 +117,14 @@ $$v(\rho) = \frac{1+\rho}{1-\rho} - \frac{1+\rho+\rho^2}{1-\rho^2}\,\gamma_3\,\w
 <div class="cols"><div>
 
 **Chapter 15 · Strategy Risk (Snippets 15.1–15.5):**
-* Asymmetric payouts ($\pi_+, \pi_-$) tie precision $p$ and bet frequency $n$ to target Sharpe $\theta$.
-* Even with high precision, a small regime drop in $p$ can trigger strategy failure; model mixtures via `EF3M.py`.
+- Asymmetric payouts ($\pi_+, \pi_-$) tie precision $p$ and bet frequency $n$ to target Sharpe $\theta$.
+- Even with high precision, a small regime drop in $p$ can trigger strategy failure; model mixtures via `EF3M.py`.
 
 </div><div>
 
 **Chapter 16 · HRP & Post-AFML NCO (Snippets 16.1–16.5):**
-* **Markowitz's curse:** inverting a noisy covariance matrix amplifies estimation errors along small eigenvalues.
-* **HRP** (`HRP.py`): tree clustering → quasi-diagonalisation → recursive bisection (no matrix inversion).
-* **2019–2025 `quantresearch.org` upgrades:** **NCO** (Nested Clustered Optimization) & analytical proof of HRP variance reduction (Antonov, Lipton & López de Prado, Risk 2025).
+- **Markowitz's curse:** inverting a noisy covariance matrix amplifies estimation errors along small eigenvalues.
+- **HRP** (`HRP.py`): tree clustering → quasi-diagonalisation → recursive bisection (no matrix inversion).
+- **2019–2025 `quantresearch.org` upgrades:** **NCO** (Nested Clustered Optimization) & analytical proof of HRP variance reduction (Antonov, Lipton & López de Prado, Risk 2025).
 
 </div></div>

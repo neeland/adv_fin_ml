@@ -76,7 +76,7 @@ def math(text):
         return f"\x00{len(keep) - 1}\x00"
 
     text = re.sub(r"(?ms)^[ ]*```.*?^[ ]*```[ ]*$", stash, text)
-    text = re.sub(r"`[^`\n]+`", stash, text)
+    text = re.sub(r"`[^`\n]+`|\\\$", stash, text)  # code spans and literal \$ signs
     text = re.sub(r"\\operatorname\{", r"\\mathrm{", text)
 
     def disp(m):
@@ -103,17 +103,16 @@ def links(text, base):
     return re.sub(r"\]\(([^)\s]+)\)", f, text)
 
 
-def figure(svg, owner, figs):
+def figure(name, alt, owner, figs):
+    svg = (ROOT / "wiki/afml/html/img" / f"{name}.svg").read_text()
     h = hashlib.sha1(svg.encode()).hexdigest()
-    texts = [html.unescape(t) for t in re.findall(r"<text[^>]*>(.*?)</text>", svg)]
     if h not in figs:
-        slug = re.sub(r"[^a-z0-9]+", "-", texts[0].lower()).strip("-")[:60].strip("-")
-        slug = f"{slug}-{h[:8]}"  # a changed chart gets a new file name, so no stale cached image
+        slug = f"{name}-{h[:8]}"  # a changed chart gets a new file name, so no stale cached image
         figs[h] = dict(
             slug=slug,
             svg=svg,
-            title=texts[0],
-            alt="; ".join(texts).replace("[", "(").replace("]", ")"),
+            title=re.split(r"\. ", alt)[0],
+            alt=alt,
             owners=[],
         )
     if owner not in figs[h]["owners"]:
@@ -142,7 +141,7 @@ def deck(name, page, figs):
     body = re.split(r"(?m)^---\s*$", s, maxsplit=2)[2]
     out = []
     for slide in re.split(r"(?m)^---\s*$", body):
-        slide = slide.replace("<!-- _class: lead -->", "")
+        slide = re.sub(r"<!-- _class: \w+ -->", "", slide)
         k = re.search(r'<div class="kicker">(.*?)</div>', slide)
         kick = k.group(1) if k else ""
         if k:
@@ -154,12 +153,16 @@ def deck(name, page, figs):
             row = " · ".join(f"**{a}** {b}" for a, b in tiles)
             slide = re.sub(r'(?s)<div class="tiles">.*?\n</div>', lambda m, row=row: "> " + row, slide)
         slide = re.sub(
-            r"(?s)<svg.*?</svg>", lambda m: "\n" + figure(m.group(0), page, figs) + "\n", slide
+            r"!\[([^\]]*)\]\(\.\./html/img/([\w-]+)\.svg\)",
+            lambda m: figure(m.group(2), m.group(1), page, figs),
+            slide,
         )
         slide = re.sub(r'<div class="note">(.*?)</div>', r"\1", slide)
         slide = re.sub(r"</?div[^>]*>", "\n", slide)
         slide = inline(slide)
-        if re.search(r"(?m)^## ", slide):
+        if re.match(r"Chapter \d+ · \d+ of \d+$", kick):
+            pass  # a slide counter means nothing on a page
+        elif re.search(r"(?m)^## ", slide):
             slide = re.sub(r"(?m)^(## .*)$", lambda m, kick=kick: f"{m.group(1)}\n\n*{kick}*", slide, count=1)
         else:
             slide = f"*{kick}*\n\n" + slide
@@ -424,13 +427,13 @@ def render(figs: dict, images: Path) -> None:
         raise SystemExit("Charts need Chrome or Chromium. Install one, or set CHROME to its path.")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         for name, svg in missing.items():
-            w, h = re.search(r'width="(\d+)" height="(\d+)"', svg).groups()
+            w, h = (round(float(v)) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
             page = Path(tmp) / "figure.html"
             # the decks start chart titles at x=240, which cuts off the longest ones
             page.write_text(
                 "<!doctype html><meta charset=utf-8><style>body{margin:0;background:#fff}"
-                "svg{display:block;font-family:Helvetica,Arial,sans-serif}</style>"
-                + svg.replace('<text x="240" y="22"', '<text x="20" y="22"', 1)
+                f"svg{{display:block;width:{w}px;height:{h}px;font-family:Helvetica,Arial,sans-serif}}</style>"
+                + svg[svg.index("<svg"):].replace('<text x="240" y="22"', '<text x="20" y="22"', 1)
             )
             subprocess.run(
                 [

@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -75,7 +91,7 @@ AFML §1.2–1.3 separates specialised stations so researchers do not overfit a 
 | **Backtesters (§1.3.1.4)** | Track trial count & PBO/DSR; report *only* to management | `11x`, `14x`, `11–15` |
 | **Deployment & oversight (§1.3.1.5–6)** | HPC scaling & concave lifecycle (*cursus honorum*) | `16–19`, `18x`, `19x`, Ch. 20–22 |
 
-* **Macroscopic vs. microscopic alpha:** simple econometric regressions mined out macroscopic gold; ML extracts abundant microscopic alpha — then strategists form testable economic theories.
+- **Macroscopic vs. microscopic alpha:** simple econometric regressions mined out macroscopic gold; ML extracts abundant microscopic alpha — then strategists form testable economic theories.
 
 
 ---
@@ -84,10 +100,10 @@ AFML §1.2–1.3 separates specialised stations so researchers do not overfit a 
 
 ## Ten common pitfalls & governance rules (Table 1.2)
 
-* **Why silos fail (§1.2.1):** putting 50 PhDs in isolated silos guarantees either crowded low-Sharpe factors or selection-biased false positives; even 5 winners cannot carry 50 salaries.
-* **Backtest overfitting as finance's "P vs. NP" (§1.6):** short series, low SNR, and no controlled lab make flexible ML hazardous; knowingly overfitting is scientific fraud (§1.3.2.6).
-* **Concave allocation lifecycle (§1.3.1.6):** Embargo → Paper trading → Graduation (small size) → Re-allocation (grow with live proof) → Decommission as alpha decays.
-* **Quantamental centaur (§1.1, §1.6):** human + ML beats either alone; ML discovers non-linear features ("Kepler") to guide white-box theory ("Newton").
+- **Why silos fail (§1.2.1):** putting 50 PhDs in isolated silos guarantees either crowded low-Sharpe factors or selection-biased false positives; even 5 winners cannot carry 50 salaries.
+- **Backtest overfitting as finance's "P vs. NP" (§1.6):** short series, low SNR, and no controlled lab make flexible ML hazardous; knowingly overfitting is scientific fraud (§1.3.2.6).
+- **Concave allocation lifecycle (§1.3.1.6):** Embargo → Paper trading → Graduation (small size) → Re-allocation (grow with live proof) → Decommission as alpha decays.
+- **Quantamental centaur (§1.1, §1.6):** human + ML beats either alone; ML discovers non-linear features ("Kepler") to guide white-box theory ("Newton").
 
 > **Repo link (`01_data`):** We begin at Station 1 (Data Curators), auditing 9.7M Binance DOGE/USDT perpetual trades and discovering an entire missing day (`2022-10-29`) and ~25% shared-millisecond timestamps.
 
@@ -99,13 +115,13 @@ AFML §1.2–1.3 separates specialised stations so researchers do not overfit a 
 ## Exercises & primary study path (Ch. 1)
 
 **Selected AFML Chapter 1 Exercises:**
-* **Ex 1.2 & 1.7:** Why is an independently replicated journal strategy with annualised Sharpe $> 2$ at 95% confidence still likely a false discovery, and how does separating backtesters from researchers fix it?
-* **Ex 1.5 & 1.6:** Contrast classical linear econometrics with ML, and address the paradox of dismissing ML as a "black box" while trusting discretionary PMs.
-* **Ex 1.1 & 1.8:** Examine cultural obstacles in discretionary-to-quantamental transitions and how auditable algorithms reduce advisor conflicts of interest.
+- **Ex 1.2 & 1.7:** Why is an independently replicated journal strategy with annualised Sharpe $> 2$ at 95% confidence still likely a false discovery, and how does separating backtesters from researchers fix it?
+- **Ex 1.5 & 1.6:** Contrast classical linear econometrics with ML, and address the paradox of dismissing ML as a "black box" while trusting discretionary PMs.
+- **Ex 1.1 & 1.8:** Examine cultural obstacles in discretionary-to-quantamental transitions and how auditable algorithms reduce advisor conflicts of interest.
 
 **Action loop:** run `notebooks/01_data.ipynb` → verify `my_tick_rule` → ask *"quiz me on chapter 1"*.
 
-* **YouTube:** [Advances in Financial Machine Learning…](https://youtu.be/LvYEBUTEGS8) · [Cornell ORIE 5256 Course Introduction (2020)](https://youtu.be/UQSWzkqLp0U) · [The 7 Reasons Most Machine Learning Funds…](https://youtu.be/BRUlSm4gdQ4)
-* **Slides:** [ORIE 5256 Lecture 1/10: The Pitfalls of…](https://ssrn.com/abstract=3270329) · [ORIE 5256 Lecture 2/10: Financial…](https://ssrn.com/abstract=3257415) · [ORIE 5256 Lecture 10/10: The 7 Reasons Most…](https://ssrn.com/abstract=3447398)
+- **YouTube:** [Advances in Financial Machine Learning…](https://youtu.be/LvYEBUTEGS8) · [Cornell ORIE 5256 Course Introduction (2020)](https://youtu.be/UQSWzkqLp0U) · [The 7 Reasons Most Machine Learning Funds…](https://youtu.be/BRUlSm4gdQ4)
+- **Slides:** [ORIE 5256 Lecture 1/10: The Pitfalls of…](https://ssrn.com/abstract=3270329) · [ORIE 5256 Lecture 2/10: Financial…](https://ssrn.com/abstract=3257415) · [ORIE 5256 Lecture 10/10: The 7 Reasons Most…](https://ssrn.com/abstract=3447398)
 
 <div class="note"><a href="index.html">← Wiki Index</a> · <b>Chapter 1 of 22</b> · <a href="ch02-financial-data-structures.html">Ch. 2 →</a></div>

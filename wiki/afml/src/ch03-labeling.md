@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -65,11 +81,11 @@ Replace path-blind fixed-horizon labels with volatility-scaled triple barriers, 
 
 ## Triple-barrier exits & meta-labelling
 
-* **Why fixed-horizon fails (§3.2):** constant $\tau$ drifts across volatility regimes (collapsing quiet bars to `0`) and ignores intra-horizon stop-outs or margin calls.
-* **Triple barrier (§3.3–3.5, Snippets 3.1–3.5):** dynamic volatility $\sigma_{t_0}$ (EWM std), horizontal rails $+\pi\sigma_{t_0}$ (`pt`), $-\varsigma\sigma_{t_0}$ (`sl`), and vertical expiry $t_1^{\max}$:
+- **Why fixed-horizon fails (§3.2):** constant $\tau$ drifts across volatility regimes (collapsing quiet bars to `0`) and ignores intra-horizon stop-outs or margin calls.
+- **Triple barrier (§3.3–3.5, Snippets 3.1–3.5):** dynamic volatility $\sigma_{t_0}$ (EWM std), horizontal rails $+\pi\sigma_{t_0}$ (`pt`), $-\varsigma\sigma_{t_0}$ (`sl`), and vertical expiry $t_1^{\max}$:
   $$t_1 = \min\!\big(t_{\text{pt}},\; t_{\text{sl}},\; t_1^{\max}\big), \qquad r_i = \frac{p_{t_1}}{p_{t_0}} - 1.$$
   Without a primary side, barriers must be **symmetric** ($\pi = \varsigma$); only with an exogenous side can barriers be asymmetric (e.g., `[1, 2, 1]` or `[0, 1, 1]`).
-* **Meta-labelling (§3.6–3.8, Snippets 3.6–3.7):** given high-recall primary side $s_i \in \{-1, +1\}$, secondary ML learns binary $y_i = \mathbf{1}[s_i r_i > 0]$ to filter false positives, lift **precision & $F_1$**, and size bets (enabling the **Quantamental Way**).
+- **Meta-labelling (§3.6–3.8, Snippets 3.6–3.7):** given high-recall primary side $s_i \in \{-1, +1\}$, secondary ML learns binary $y_i = \mathbf{1}[s_i r_i > 0]$ to filter false positives, lift **precision & $F_1$**, and size bets (enabling the **Quantamental Way**).
 
 
 ---
@@ -78,8 +94,8 @@ Replace path-blind fixed-horizon labels with volatility-scaled triple barriers, 
 
 ## Pitfalls & 31-month empirical check (`03x`)
 
-* **Rare classes (§3.9, Snippet 3.8):** `dropLabels` removes classes below `minPct` while keeping $\ge 2$ classes; watch `sklearn` issue `#8566`.
-* **Honest 31-month panel (`03x`, 10 bps taker fees):**
+- **Rare classes (§3.9, Snippet 3.8):** `dropLabels` removes classes below `minPct` while keeping $\ge 2$ classes; watch `sklearn` issue `#8566`.
+- **Honest 31-month panel (`03x`, 10 bps taker fees):**
 
 ![03x · Net return per bet after 10 bps taker fees (31 symbol-months, 95% CI)](../html/img/03x.svg)
 
@@ -93,12 +109,12 @@ Replace path-blind fixed-horizon labels with volatility-scaled triple barriers, 
 ## Exercises & primary study path (Ch. 3)
 
 **Selected AFML Chapter 3 Exercises:**
-* **Ex 3.1–3.3:** Run CUSUM + daily-vol triple barriers (`ptSl=[1,1]`), apply `dropLabels` (Snippet 3.8), and test labelling vertical-barrier touches as `0` vs. `sign(ret)`.
-* **Ex 3.4 & 3.5:** Pair a trend-following MA primary (`ptSl=[1,2]`) and a Bollinger mean-reversion primary (`ptSl=[0,2]`) with a random-forest meta-labeller and compare precision, recall, and $F_1$ before vs. after.
+- **Ex 3.1–3.3:** Run CUSUM + daily-vol triple barriers (`ptSl=[1,1]`), apply `dropLabels` (Snippet 3.8), and test labelling vertical-barrier touches as `0` vs. `sign(ret)`.
+- **Ex 3.4 & 3.5:** Pair a trend-following MA primary (`ptSl=[1,2]`) and a Bollinger mean-reversion primary (`ptSl=[0,2]`) with a random-forest meta-labeller and compare precision, recall, and $F_1$ before vs. after.
 
 **Action loop:** run `03_labelling` and `03x_bars_and_labels` → implement `triple_barrier` and `edge`.
 
-* **YouTube:** [Meta-Labeling (2026)](https://youtu.be/XkchUyk6eOI)
-* **Slides:** [ORIE 5256 Lecture 3/10: Data Analysis](https://ssrn.com/abstract=3257419)
+- **YouTube:** [Meta-Labeling (2026)](https://youtu.be/XkchUyk6eOI)
+- **Slides:** [ORIE 5256 Lecture 3/10: Data Analysis](https://ssrn.com/abstract=3257419)
 
 <div class="note"><a href="index.html">← Wiki Index</a> · <a href="ch02-financial-data-structures.html">← Ch. 2</a> · <b>Chapter 3 of 22</b> · <a href="ch04-sample-weights.html">Ch. 4 →</a></div>

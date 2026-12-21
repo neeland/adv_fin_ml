@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -65,10 +81,10 @@ Tune hyperparameters strictly inside PurgedKFold using randomised log-uniform se
 
 ## Purged randomised search, log-uniform priors & log-loss
 
-* **Purged tuning (`clfHyperFit`, Snippets 9.1, 9.3):** wrap `GridSearchCV` or `RandomizedSearchCV` around `PurgedKFold` (Ch. 7) with `sample_weight` and optional post-tuning bagging.
-* **Log-Uniform distribution (§9.3.1, Snippet 9.4):** $x \sim \operatorname{LogUniform}(a, b) \iff \log x \sim U[\log a, \log b]$:
+- **Purged tuning (`clfHyperFit`, Snippets 9.1, 9.3):** wrap `GridSearchCV` or `RandomizedSearchCV` around `PurgedKFold` (Ch. 7) with `sample_weight` and optional post-tuning bagging.
+- **Log-Uniform distribution (§9.3.1, Snippet 9.4):** $x \sim \operatorname{LogUniform}(a, b) \iff \log x \sim U[\log a, \log b]$:
   $$F[x] = \frac{\log x - \log a}{\log b - \log a}, \qquad f[x] = \frac{1}{x \ln(b/a)} \quad (a \le x \le b).$$
-* **Cross-entropy / negative log-loss (§9.4):**
+- **Cross-entropy / negative log-loss (§9.4):**
   $$L[Y, P] = -\frac{1}{N}\sum_{n=0}^{N-1}\sum_{k=0}^{K-1} y_{n,k}\log p_{n,k}, \qquad \texttt{neg\_log\_loss} = -L[Y, P].$$
   Sample-weighted log-loss aligns directly with PnL ingredients: label = side, probability = bet size, sample weight = return magnitude.
 
@@ -79,10 +95,10 @@ Tune hyperparameters strictly inside PurgedKFold using randomised log-uniform se
 
 ## Uniform-grid traps, scoring pitfalls & sklearn workarounds
 
-* **Why uniform sampling fails on scale parameters (§9.3.1):** drawing `C` or `gamma` from $U[0, 100]$ puts **99% of draws above 1**, starving $[0.01, 1]$ despite equal sensitivity across orders of magnitude.
-* **Why accuracy misleads (§9.4):** accuracy ignores confidence — treating a disastrous 99%-confident miss identically to a 51% coin-flip miss.
-* **Meta-labelling exception (§9.4):** under severe class imbalance, predicting all `0`s inflates both `accuracy` and `neg_log_loss` with zero recall → use `scoring='f1'` (noting $F_1$ depends on which label is positive).
-* **Sklearn traps (§9.2–9.4):** `Pipeline.fit()` rejects bare `sample_weight` (fix: `MyPipeline`, Snippet 9.2); `cross_val_score` drops weights in `neg_log_loss` (issue `#9144` → use Ch. 7 `cvScore`). Count **every** tuning trial toward DSR!
+- **Why uniform sampling fails on scale parameters (§9.3.1):** drawing `C` or `gamma` from $U[0, 100]$ puts **99% of draws above 1**, starving $[0.01, 1]$ despite equal sensitivity across orders of magnitude.
+- **Why accuracy misleads (§9.4):** accuracy ignores confidence — treating a disastrous 99%-confident miss identically to a 51% coin-flip miss.
+- **Meta-labelling exception (§9.4):** under severe class imbalance, predicting all `0`s inflates both `accuracy` and `neg_log_loss` with zero recall → use `scoring='f1'` (noting $F_1$ depends on which label is positive).
+- **Sklearn traps (§9.2–9.4):** `Pipeline.fit()` rejects bare `sample_weight` (fix: `MyPipeline`, Snippet 9.2); `cross_val_score` drops weights in `neg_log_loss` (issue `#9144` → use Ch. 7 `cvScore`). Count **every** tuning trial toward DSR!
 
 
 ---
@@ -92,12 +108,12 @@ Tune hyperparameters strictly inside PurgedKFold using randomised log-uniform se
 ## Exercises & primary study path (Ch. 9)
 
 **Selected AFML Chapter 9 Exercises:**
-* **Ex 9.1 & 9.2:** Tune RBF SVC `(C, gamma)` on 10,000 synthetic rows via 10-fold $5\times 5$ grid search vs. 25-draw `logUniform(1e-2, 1e2)` randomised search under `neg_log_loss`.
-* **Ex 9.3 & 9.4:** Compare in-sample Sharpe ratios from tuning with `neg_log_loss` versus `accuracy`.
-* **Ex 9.5 & 9.6:** Why maximise $-L[Y, P]$ instead of $+L[Y, P]$, and when does accuracy fit a constant-bet-size strategy?
+- **Ex 9.1 & 9.2:** Tune RBF SVC `(C, gamma)` on 10,000 synthetic rows via 10-fold $5\times 5$ grid search vs. 25-draw `logUniform(1e-2, 1e2)` randomised search under `neg_log_loss`.
+- **Ex 9.3 & 9.4:** Compare in-sample Sharpe ratios from tuning with `neg_log_loss` versus `accuracy`.
+- **Ex 9.5 & 9.6:** Why maximise $-L[Y, P]$ instead of $+L[Y, P]$, and when does accuracy fit a constant-bet-size strategy?
 
 **Next build:** `notebooks/09_hyperparameters.py` (`log_uniform`, purged `RandomizedSearchCV`, calibration check).
 
-* **Slides:** [ORIE 5256 Lecture 4/10: Modelling](https://ssrn.com/abstract=3257420) · [Overfitting: Causes and Solutions (2020)](https://ssrn.com/abstract=3544431)
+- **Slides:** [ORIE 5256 Lecture 4/10: Modelling](https://ssrn.com/abstract=3257420) · [Overfitting: Causes and Solutions (2020)](https://ssrn.com/abstract=3544431)
 
 <div class="note"><a href="index.html">← Wiki Index</a> · <a href="ch08-feature-importance.html">← Ch. 8</a> · <b>Chapter 9 of 22</b> · <a href="ch10-bet-sizing.html">Ch. 10 →</a></div>

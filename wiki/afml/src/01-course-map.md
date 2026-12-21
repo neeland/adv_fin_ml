@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -111,9 +127,9 @@ AFML's first lesson is organisational: separate specialised stations instead of 
 
 ---
 
-<div class="kicker">Audible Companion PDF & Snippet Atlas · Chapters 11–22</div>
+<div class="kicker">Audible Companion PDF & Snippet Atlas · Chapters 11–16</div>
 
-## Chapters 11–22 (Parts 3–5)
+## Chapters 11–16 (Part 3)
 
 | Ch. | Title | Audible PDF | Key Book Snippets |
 |---|---|---|---|
@@ -123,6 +139,15 @@ AFML's first lesson is organisational: separate specialised stations instead of 
 | Ch. 14 | Backtest Statistics | pp. 120-130 | Snippets 14.1-14.5 (bet timing, holding period, HHI, DD/TuW, Third Law) |
 | Ch. 15 | Understanding Strategy Risk | pp. 130-135 | Snippets 15.1-15.5 (target Sharpe, SymPy, implied precision/frequency, strategy failure) |
 | Ch. 16 | Machine Learning Asset Allocation | pp. 136-150 | Snippets 16.1-16.5 (clustering, quasi-diagonalization, recursive bisection, HRP MC) |
+
+---
+
+<div class="kicker">Audible Companion PDF & Snippet Atlas · Chapters 17–22</div>
+
+## Chapters 17–22 (Parts 4–5)
+
+| Ch. | Title | Audible PDF | Key Book Snippets |
+|---|---|---|---|
 | Ch. 17 | Structural Breaks | pp. 156-166 | Snippets 17.1-17.4 (SADF inner loop, getXY, lagDF, ADF fit) |
 | Ch. 18 | Entropy Features | pp. 167-179 | Snippets 18.1-18.4 (plug-in, LZ library, Kontoyiannis match length, Gao estimators) |
 | Ch. 19 | Microstructural Features | pp. 180-186 | Snippets 19.1-19.2 (Corwin-Schultz spread & high-low volatility) |

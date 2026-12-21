@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -65,9 +81,9 @@ Guest chapter (LBNL/NERSC): bare-metal HPC software (MPI, HDF5, in-situ ADIOS) c
 
 ## HPC vs. commercial cloud & the MPI / HDF5 / ADIOS triad
 
-* **Flash Crash catalyst (§22.1–22.2):** SEC/CFTC took **5 months** to analyse ~20 TB from May 6, 2010; DOE/NERSC HPC routinely processes hundreds of TB in minutes.
-* **HPC vs. Cloud (§22.3–22.4):** cloud optimises throughput across independent objects with distributed node storage & **virtualised** networking (running coupled scientific codes **2–10× slower**, up to 53×, and costing **1.5–7× more** TCO in Magellan/NAS studies); HPC uses bare-metal InfiniBand + concentrated parallel storage for low-latency coupled streams.
-* **Core HPC software triad (§22.5):**
+- **Flash Crash catalyst (§22.1–22.2):** SEC/CFTC took **5 months** to analyse ~20 TB from May 6, 2010; DOE/NERSC HPC routinely processes hundreds of TB in minutes.
+- **HPC vs. Cloud (§22.3–22.4):** cloud optimises throughput across independent objects with distributed node storage & **virtualised** networking (running coupled scientific codes **2–10× slower**, up to 53×, and costing **1.5–7× more** TCO in Magellan/NAS studies); HPC uses bare-metal InfiniBand + concentrated parallel storage for low-latency coupled streams.
+- **Core HPC software triad (§22.5):**
   1. **MPI (§22.5.1):** portable point-to-point & collective inter-node messaging (MPICH).
   2. **HDF5 (§22.5.2):** compressed, indexed multi-dimensional binary arrays (beats ASCII I/O by **21×**).
   3. **In-Situ Processing (§22.5.3):** ADIOS + ICEE analyse/filter streams *in-flight* to bypass slow disk growth (<5%/yr vs. 2×/18 mo CPU).
@@ -98,7 +114,7 @@ Guest chapter (LBNL/NERSC): bare-metal HPC software (MPI, HDF5, in-situ ADIOS) c
 2. **Non-uniform FFT for TWAP detection (§22.6.6):** Apply a Lomb–Scargle periodogram / NUFFT to irregular Binance trade timestamps and test for once-per-minute (`1/60 Hz`) and 8-hour funding periodicities.
 3. **Distributed sweeps in `adv_fin_ml`:** Inspect `scripts/sweep.py` (`gpu-swarm` resumable work queue across free local/Kaggle workers) — the modern lightweight analogue of CIFT's batch orchestration.
 
-* **YouTube:** [The Microstructure of the Flash Crash…](https://youtu.be/IngpJ18AhWU)
-* **Slides:** [ORIE 5256 Lecture 9/10: High-Performance…](https://ssrn.com/abstract=3270316)
+- **YouTube:** [The Microstructure of the Flash Crash…](https://youtu.be/IngpJ18AhWU)
+- **Slides:** [ORIE 5256 Lecture 9/10: High-Performance…](https://ssrn.com/abstract=3270316)
 
 <div class="note"><a href="index.html">← Wiki Index</a> · <a href="ch21-brute-force-quantum.html">← Ch. 21</a> · <b>Chapter 22 of 22</b></div>

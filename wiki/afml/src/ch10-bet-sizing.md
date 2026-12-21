@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -65,11 +81,11 @@ Getting direction right is worthless if poor sizing forces deleveraging on path 
 
 ## From calibrated probabilities to dynamic limit sizes
 
-* **Concurrency sizing (§10.2):** from net active bets $c_t = c_{t,l} - c_{t,s}$, size via 2-Gaussian EF3M CDF or budgeting $m_t = c_{t,l}/\bar c_l - c_{t,s}/\bar c_s$.
-* **Probability $\to z \to$ size (§10.3, Snippet 10.1):** for $\|X\| \ge 2$ classes with $\tilde p = \max_i p_i$ on predicted label $x$:
+- **Concurrency sizing (§10.2):** from net active bets $c_t = c_{t,l} - c_{t,s}$, size via 2-Gaussian EF3M CDF or budgeting $m_t = c_{t,l}/\bar c_l - c_{t,s}/\bar c_s$.
+- **Probability $\to z \to$ size (§10.3, Snippet 10.1):** for $\|X\| \ge 2$ classes with $\tilde p = \max_i p_i$ on predicted label $x$:
   $$z = \frac{\tilde p - 1/\|X\|}{\sqrt{\tilde p(1 - \tilde p)}}, \qquad m = x\big(2Z[z] - 1\big) \in [-1, 1].$$
-* **Averaging & discretisation (§10.4–10.5, Snippets 10.2–10.3):** average $m$ across all concurrently active spans $[t_{i,0}, t_{i,1}]$, then step-round $\bar m = \operatorname{round}[m/d]\,d$ to cut churn.
-* **Dynamic sigmoid sizing & breakeven limit price (§10.6, Snippet 10.4):** for divergence $x = f_i - p_t$:
+- **Averaging & discretisation (§10.4–10.5, Snippets 10.2–10.3):** average $m$ across all concurrently active spans $[t_{i,0}, t_{i,1}]$, then step-round $\bar m = \operatorname{round}[m/d]\,d$ to cut churn.
+- **Dynamic sigmoid sizing & breakeven limit price (§10.6, Snippet 10.4):** for divergence $x = f_i - p_t$:
   $$m[\omega, x] = \frac{x}{\sqrt{\omega + x^2}}, \qquad \tilde q_t = \operatorname{Int}\!\big[m[\omega, f_i - p_t]\,Q\big], \qquad L[f_i, \omega, m] = f_i - m\sqrt{\frac{\omega}{1 - m^2}}.$$
 
 
@@ -79,10 +95,10 @@ Getting direction right is worthless if poor sizing forces deleveraging on path 
 
 ## Poker vs. chess, cash reserves & turnover control
 
-* **Poker vs. chess analogy (§10.1):** on price path $[1, 0.5, 1.25]$, sizing $[0.5, 1, 0]$ earns $+0.5$, whereas starting full and deleveraging on the dip $[1, 0.5, 0]$ *loses* $-0.125$ despite the identical correct forecast!
-* **Cash-reserve discipline (§10.2):** never deploy 100% size on the first signal; keep dry powder to scale into stronger divergence.
-* **Turnover suppression (§10.4–10.5):** overwriting active bets creates whipsaw fees; averaging concurrent bets and discretising step size $d$ keeps execution costs contained.
-* **Power alternative (§10.6):** $m[\omega, x] = \operatorname{sgn}[x]|x|^\omega$ reaches exact $\pm 1$ and turns flat near $x = 0$ for $\omega > 1$.
+- **Poker vs. chess analogy (§10.1):** on price path $[1, 0.5, 1.25]$, sizing $[0.5, 1, 0]$ earns $+0.5$, whereas starting full and deleveraging on the dip $[1, 0.5, 0]$ *loses* $-0.125$ despite the identical correct forecast!
+- **Cash-reserve discipline (§10.2):** never deploy 100% size on the first signal; keep dry powder to scale into stronger divergence.
+- **Turnover suppression (§10.4–10.5):** overwriting active bets creates whipsaw fees; averaging concurrent bets and discretising step size $d$ keeps execution costs contained.
+- **Power alternative (§10.6):** $m[\omega, x] = \operatorname{sgn}[x]|x|^\omega$ reaches exact $\pm 1$ and turns flat near $x = 0$ for $\omega > 1$.
 
 
 ---
@@ -92,13 +108,13 @@ Getting direction right is worthless if poor sizing forces deleveraging on path 
 ## Exercises & primary study path (Ch. 10)
 
 **Selected AFML Chapter 10 Exercises:**
-* **Ex 10.1 & 10.5:** Plot $m(\tilde p)$ for $\|X\| = 2,\dots,10$ classes and measure turnover reduction across discretisation steps $d \in \{0.01, 0.05, 0.10\}$.
-* **Ex 10.2–10.4:** Simulate 10,000 probabilities $U[0.5, 1]$ with random holding spans $U[1, 25]$; compare active-bet averaging, budgeting, and 2-Gaussian EF3M sizing.
-* **Ex 10.6 & 10.7:** Re-derive §10.6 dynamic limit-price formulas for the power sizing function $m[\omega, x] = \operatorname{sgn}[x]|x|^\omega$.
+- **Ex 10.1 & 10.5:** Plot $m(\tilde p)$ for $\|X\| = 2,\dots,10$ classes and measure turnover reduction across discretisation steps $d \in \{0.01, 0.05, 0.10\}$.
+- **Ex 10.2–10.4:** Simulate 10,000 probabilities $U[0.5, 1]$ with random holding spans $U[1, 25]$; compare active-bet averaging, budgeting, and 2-Gaussian EF3M sizing.
+- **Ex 10.6 & 10.7:** Re-derive §10.6 dynamic limit-price formulas for the power sizing function $m[\omega, x] = \operatorname{sgn}[x]|x|^\omega$.
 
 **Next build:** `notebooks/10_bet_sizing.py` (`bet_size`, `avg_active_signals`, `discrete_signal`, dynamic limit prices).
 
-* **YouTube:** [Meta-Labeling (2026)](https://youtu.be/XkchUyk6eOI)
-* **Slides:** [ORIE 5256 Lecture 5/10: Backtesting I](https://ssrn.com/abstract=3257497)
+- **YouTube:** [Meta-Labeling (2026)](https://youtu.be/XkchUyk6eOI)
+- **Slides:** [ORIE 5256 Lecture 5/10: Backtesting I](https://ssrn.com/abstract=3257497)
 
 <div class="note"><a href="index.html">← Wiki Index</a> · <a href="ch09-hyperparameter-tuning.html">← Ch. 9</a> · <b>Chapter 10 of 22</b> · <a href="ch11-dangers-of-backtesting.html">Ch. 11 →</a></div>

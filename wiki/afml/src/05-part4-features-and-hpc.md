@@ -39,6 +39,22 @@ style: |
   .pill-bad { background: #fdecea; color: #dc3c3d; }
   .pill-mix { background: #fff4e0; color: #b56500; }
   .pill-open { background: #eef2f7; color: #4a5568; }
+  section.text { padding: 34px 60px 44px; font-size: 19px; place-content: start; }
+  section.text h2 { font-size: 29px; margin: 0 0 8px; }
+  section.text .kicker { font-size: 13px; margin-bottom: 2px; }
+  section.text p, section.text li { line-height: 1.38; }
+  section.text p, section.text ul, section.text ol { margin: 0 0 9px; }
+  section.text table { font-size: 16px; margin: 4px 0 10px; }
+  section.text th, section.text td { padding: 4px 10px; }
+  section.text blockquote { font-size: 18px; margin: 6px 0; }
+  section.text pre { font-size: 15px; line-height: 1.34; margin: 4px 0 10px; padding: 10px 14px; }
+  section.text .katex-display { margin: 8px 0; }
+  section.text img { max-height: 235px; }
+  section.dense { padding-top: 32px; font-size: 20px; }
+  section.dense h2 { font-size: 28px; }
+  section.dense table { font-size: 14px; }
+  section.dense th, section.dense td { padding: 3px 10px; }
+  section.dense img { max-height: 340px; }
   section img { max-height: 410px; display: block; margin: 8px auto; }
   footer { color: #9c9c9c; font-size: 13px; }
 ---
@@ -58,9 +74,9 @@ style: |
 
 ## Detecting explosive regimes before models break
 
-* **Problem:** Standard regressions assume stable parameters, yet DOGE 2022-10 doubles in 72 hours.
-* **CUSUM & Chow-type tests:** detect mean/slope shifts once a candidate break date is tested.
-* **SADF / GSADF (Snippets 17.1–17.4):** compute the supremum of backward-expanding Augmented Dickey–Fuller statistics to catch **explosive bubbles** ($\delta > 0$ in $\Delta y_t = \alpha + \beta y_{t-1} + \dots$) in real time.
+- **Problem:** Standard regressions assume stable parameters, yet DOGE 2022-10 doubles in 72 hours.
+- **CUSUM & Chow-type tests:** detect mean/slope shifts once a candidate break date is tested.
+- **SADF / GSADF (Snippets 17.1–17.4):** compute the supremum of backward-expanding Augmented Dickey–Fuller statistics to catch **explosive bubbles** ($\delta > 0$ in $\Delta y_t = \alpha + \beta y_{t-1} + \dots$) in real time.
 
 > **Connection to Chapter 5:** Notebook `05_fractional_differentiation` warned that a single ADF statistic can be fooled across a structural break — SADF tracks the break directly.
 
@@ -70,7 +86,7 @@ style: |
 
 ## The tape is predictable trade by trade — and random by 256 trades
 
-* **Plug-in entropy** (Snippet 18.1) is biased downward in small samples; subtract from 20 shuffled copies at equal symbol length (`afml.entropy.predictability`).
+- **Plug-in entropy** (Snippet 18.1) is biased downward in small samples; subtract from 20 shuffled copies at equal symbol length (`afml.entropy.predictability`).
 
 ![18x · Shuffle-corrected predictability (bits/symbol) by transaction-time aggregation](../html/img/18x.svg)
 
@@ -82,7 +98,7 @@ style: |
 
 ## Order-flow memory: dollars vs trade counts
 
-* **Three generations:** (1) Tick rule, Roll, Corwin–Schultz (Snippets 19.1–19.2); (2) Kyle's $\lambda$, Amihud's $\lambda$, Hasbrouck's $\lambda$ (as *t*-values); (3) PIN, **VPIN** (`VPIN.pdf`), order-splitting persistence (§19.6.5), and microstructural info $\varphi_\tau$.
+- **Three generations:** (1) Tick rule, Roll, Corwin–Schultz (Snippets 19.1–19.2); (2) Kyle's $\lambda$, Amihud's $\lambda$, Hasbrouck's $\lambda$ (as *t*-values); (3) PIN, **VPIN** (`VPIN.pdf`), order-splitting persistence (§19.6.5), and microstructural info $\varphi_\tau$.
 
 ![19x · Order-flow H0 and unified scaling predictions (31 symbol-months, 95% CI)](../html/img/19x.svg)
 
