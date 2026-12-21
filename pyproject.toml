@@ -54,6 +54,7 @@ select = ["E", "F", "I", "B"]
 "notebooks/*.py" = ["E402", "E501", "E702", "E703", "B018", "B905", "F821"]  # display(), plot one-liners
 "scripts/build_wiki.py" = ["E501"]  # 16:9 Marp markdown slides & inline SVG templates
 "scripts/wiki_chapters.py" = ["E501"]  # 22 chapter Marp slide templates
+"scripts/publish_github_wiki.py" = ["E501"]  # Markdown page templates
 
 [tool.jupytext]
 formats = "notebooks///ipynb,notebooks///py:percent"

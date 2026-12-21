@@ -5,12 +5,13 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Now
 
-- **Branch:** `claude/audit-and-tutor` (from `main` at 6484d41), waiting for the owner's review.
-- **Last agent:** Claude Code, 2026-12-18.
-- **State:** all unit tests pass (`uv run pytest -m "not notebooks"`), all 15 notebooks pass on
-  real data (`uv run pytest -m notebooks`), `ruff check .` clean.
+- **Branch:** `claude/wiki-deep-decks` (deeper chapter decks and wiki pages). `claude/audit-and-tutor`
+  (PR #1) and `claude/github-wiki-script` are merged.
+- **Last agent:** Claude Code, 2026-12-21.
+- **State:** `scripts/publish_github_wiki.py` rebuilds the [GitHub wiki](https://github.com/neeland/adv_fin_ml/wiki)
+  from this repo; it pushes only with `--push`, from a clean checkout that matches `origin/main`.
 
-## Done on this branch
+## Done in PR #1 (merged)
 
 - PBO relative rank fixed to Bailey et al.'s ω = rank / (N + 1): mean PBO on noise is now 0.5
   for any N (was 1.0 for N = 2). `research/results/11x.csv` re-swept; findings unchanged.
@@ -22,10 +23,9 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Next
 
-1. Owner reviews and merges `claude/audit-and-tutor` into `main`.
-2. Build notebook `08_feature_importance` on Numerai v6.0 (`afml.public.numerai`, purge with
+1. Build notebook `08_feature_importance` on Numerai v6.0 (`afml.public.numerai`, purge with
    `afml.public.era_t1`), following rule 2.
-3. Ch 14-16 notebooks on Ken French factors; ch 17 on FRED.
+2. Ch 14-16 notebooks on Ken French factors; ch 17 on FRED.
 
 ## Test before you hand off
 
