@@ -122,6 +122,31 @@ def event_rates(close: pd.Series, k: float, scaled: bool, skip: pd.Series | None
     return hit.sum(), np.array([b.mean() for b in np.array_split(hit, 20)])
 
 
+def tape_window(trades: pd.DataFrame, pieces: int = 8, seconds: int = 24) -> dict:
+    """Two hours of trades cut into ``pieces`` bars by each rule, for the re-cut animation.
+
+    The marks are ``seconds``-long cells of the real tape: last price, dollars and net side.
+    The cuts come from every trade, not from the cells.
+    """
+    w = trades.loc["2022-10-24 18:00":"2022-10-24 19:59:59.999"]
+    second = ((w.index - w.index[0].floor("h")) / pd.Timedelta("1s")).to_numpy()
+    cell = w.assign(signed=w["dollar"] * w["side"]).groupby((second // seconds).astype(int))
+    out = {"seconds": seconds, "price": cell["price"].last().tolist(), "cell": list(cell.groups),
+           "dollar": cell["dollar"].sum().round(0).tolist(), "n": cell["price"].size().tolist(),
+           "side": np.sign(cell["signed"].sum()).astype(int).tolist(), "trades": len(w)}
+    dollar = w["dollar"].to_numpy()
+    for name, x in (("time", None), ("tick", np.ones(len(w))), ("volume", w["qty"].to_numpy()),
+                    ("dollar", dollar)):
+        if x is None:
+            bar = (second // (7200 / pieces)).astype(int)
+        else:
+            bar = np.minimum(np.cumsum(x) // (x.sum() / pieces), pieces - 1).astype(int)
+        first = np.searchsorted(bar, np.arange(1, pieces))
+        out[f"cut_{name}"] = second[first].round(1).tolist()
+        out[f"held_{name}"] = [round(float(dollar[bar == k].sum() / 1e6), 3) for k in range(pieces)]
+    return out
+
+
 def ch02(trades: pd.DataFrame) -> None:
     video: dict = {}
     n = int(48 * (trades.index[-1] - trades.index[0]) / pd.Timedelta("1D"))
@@ -172,8 +197,21 @@ def ch02(trades: pd.DataFrame) -> None:
     ax.set(yscale="log", xlabel="bar number", ylabel="trades per bar (log)")
     ax.legend(frameon=False)
     save(fig, "ch02-imbalance-collapse")
+    day = (free.index[:end] - pd.Timestamp("2022-10-01", tz="UTC")) / pd.Timedelta("1D") + 1  # 4.5 = noon on the 4th
+    mid = pd.Series(part).rolling(201, center=True, min_periods=1).median().to_numpy()
+    at = np.unique(np.searchsorted(day, np.linspace(day[0], day[-1], 420)).clip(0, end - 1))
+    video["free_day"], video["free_ticks"] = day[at].to_numpy().round(3).tolist(), part[at].tolist()
+    video["free_median"] = mid[at].tolist()
+    video["free_collapse_day"] = round(float(day[int((mid <= 1).argmax())]), 3)
 
     # Result 5: event rate per block of bars, with and without the return over the missing day
+    video["tape"] = tape_window(trades)
+    daily = trades.resample("1D").agg({"dollar": "sum", "qty": "sum"})
+    video["day_price"] = [round(d / q, 5) if q else None for d, q in zip(daily["dollar"], daily["qty"], strict=True)]
+    moved = trades["price"].diff().fillna(0).to_numpy() != 0
+    wrong = bars.tick_rule(trades["price"]) != trades["side"].to_numpy()
+    video["tick_rule"] = {"moved": round(float(1 - wrong[moved].mean()), 4), "same": round(float(1 - wrong[~moved].mean()), 4),
+                          "same_share_of_errors": round(float((wrong & ~moved).sum() / wrong.sum()), 4)}
     db = bars.dollar_bars(trades, dollars / 6000)
     five = bars.time_bars(trades, "5min")
     fig, axes = plt.subplots(1, 2, sharey=True)
@@ -212,6 +250,21 @@ def ch02(trades: pd.DataFrame) -> None:
         for gap in (None, "1h"):
             s = bars.bar_stats(b, max_gap=gap)
             print(f"{name}, max_gap={gap}: JB {s['jarque_bera']:.1f}, var of var {s['ret_var_of_var']:.3f}")
+            video.setdefault("jb_month", {})[f"{name}_{'all' if gap is None else 'clean'}"] = round(float(s["jarque_bera"]), 1)
+    i = int(np.flatnonzero(bars.spans_silence(b))[0])  # b holds the dollar bars here
+    inside = trades.loc[b["start"].iloc[i]:b.index[i]]
+    video["gap_bar"] = {
+        "start": str(b["start"].iloc[i]), "end": str(b.index[i]), "size": round(dollars / 1488 / 1e6, 2),
+        "open": float(b["open"].iloc[i]), "close": float(b["close"].iloc[i]),
+        "before": round(float(inside.loc[:"2022-10-29", "dollar"].sum() / 1e6), 2),
+        "after": round(float(inside.loc["2022-10-30":, "dollar"].sum() / 1e6), 2),
+        "returns": (100 * np.log(b["close"]).diff().iloc[i - 20:i + 20]).round(3).tolist()}
+    around = trades["price"].loc["2022-10-28 12:00":"2022-10-30 12:00"].resample("10min").last()
+    video["gap_price"] = [None if np.isnan(v) else v for v in around]
+    base = {"time": bars.time_bars(before, "30min"), "tick": bars.tick_bars(before, len(before) // (48 * 28)),
+            "volume": bars.volume_bars(before, before["qty"].sum() / (48 * 28)), "dollar": by_dollar}
+    video["before_gap"] = {k: {c: round(float(v), 4) for c, v in bars.bar_stats(b).items()} for k, b in base.items()}
+    print(pd.DataFrame(video["before_gap"]))
 
     # Result 2: does the ranking survive a shift of where the first bar starts?
     for offset in (0, 0.25, 0.5, 0.75):
@@ -229,13 +282,26 @@ def ch02(trades: pd.DataFrame) -> None:
           round(stats.kurtosis(np.log(half_hour["close"]).diff().dropna(), fisher=False), 1),
           "predicted from trades per bar:", round(3 * (1 + (n_ticks.std() / n_ticks.mean()) ** 2), 1))
 
-    # Result 4: what the clip hides
+    video["kurtosis"] = {"cv": round(float(n_ticks.std() / n_ticks.mean()), 3), "measured": round(float(
+        stats.kurtosis(np.log(half_hour["close"]).diff().dropna(), fisher=False)), 2)}
+
+    # Result 4: what the clip hides. The histograms count bars whose length falls in each half-decade
+    decades = np.arange(0, 7.01, 0.25)
+    video["length_edges"] = decades.tolist()
+    def lengths(name, x):
+        counts, _ = np.histogram(np.log10(x), decades)
+        video.setdefault("lengths", {})[name] = {"share": (counts / len(x)).round(5).tolist(), "bars": len(x),
+                                                 "median": float(np.median(x)), "longest": int(x.max())}
+    lengths("imbalance_free", free)
+    for kind in ("imbalance", "run"):
+        lengths(f"{kind}_clipped", bars.information_bars(trades, kind, "tick", expected_ticks=2000, span=100)["n_ticks"])
     for kind, clip, label in (("run", (0, np.inf), "no clip"), ("run", (1, 1), "E[T] fixed"),
                               ("imbalance", (1, 1), "E[T] fixed")):
         ticks = bars.information_bars(trades, kind, "tick", expected_ticks=2000, span=100,
                                       clip=clip)["n_ticks"]
         print(f"{kind}, {label}: {len(ticks)} bars, median {ticks.median():.0f}, "
               f"99% {ticks.quantile(.99):.0f}, longest {ticks.max()}")
+        lengths(f"{kind}_{'free' if clip[0] == 0 else 'fixed'}", ticks)
 
     close = db["close"]
     skip = bars.spans_silence(db)
@@ -255,6 +321,22 @@ def ch02(trades: pd.DataFrame) -> None:
     video["cusum_close"] = close.to_numpy()[lo:lo + 400].round(6).tolist()
     side = side.reindex(close.index).fillna(0).to_numpy().astype(int)
     video["cusum_side"] = side[lo:lo + 400].tolist()
+    # The video uses 3 sigma: the event rate at 2 sigma is a question in notebook 02b
+    vol = labeling.ewm_vol(close, skip=skip)
+    r = np.log(close).diff().mask(skip).fillna(0.0).to_numpy()
+    h, up, dn = (3 * vol).fillna(np.inf).to_numpy(), 0.0, 0.0
+    levels = []
+    for i in range(lo + 400):
+        up, dn = max(0.0, up + r[i]), min(0.0, dn + r[i])
+        fired = 1 if up > h[i] else -1 if dn < -h[i] else 0
+        levels.append((up, dn, h[i], fired))
+        if fired:
+            up = dn = 0.0
+    up, dn, h, fired = map(np.array, zip(*levels[lo:], strict=True))
+    video.update(cusum3_up=(100 * up).round(4).tolist(), cusum3_down=(100 * dn).round(4).tolist(),
+                 cusum3_h=(100 * h).round(4).tolist(), cusum3_side=fired.tolist())
+    video["event_rate"] = {str(k): round(float(event_rates(close, k, True, skip)[1].mean()), 4) for k in (1, 3, 4, 5)}
+    print("event rate by k:", video["event_rate"])
     video["hist_edges"] = edges.tolist()
     VIDEO_DATA.mkdir(parents=True, exist_ok=True)
     (VIDEO_DATA / "ch02.json").write_text(json.dumps(video, separators=(",", ":")))
