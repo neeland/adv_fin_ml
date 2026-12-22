@@ -279,7 +279,7 @@ class C03Ribbon(Lecture):
         r, sig, tau, top = pts[:, 0], pts[:, 1], DATA["tau_time"], 200
         n = len(r)
         chart = left(axes(x=(0, n, 72), y=(-top, top, 100), width=9.0, height=4.3, x_label="5-minute bars, 24 to 27 October 2022",
-                        y_label="return over the next hour, bp", x_ticks={72: "25 Oct", 216: "26 Oct", 360: "27 Oct"}), -0.75)
+                        y_label="return over the next hour, bp (capped at ±200)", x_ticks={72: "25 Oct", 216: "26 Oct", 360: "27 Oct"}), -0.75)
         dots = VGroup(*[chart.dot(i, np.clip(v, -top, top), WHITE, 0.035) for i, v in enumerate(r)])
         self.say("Each dot here is one five minute bar. Its height is what the price did over the next hour, in basis points: "
                  "hundredths of a percent.", FadeIn(head), FadeIn(chart), FadeIn(dots, lag_ratio=0.01, run_time=3))
@@ -404,7 +404,7 @@ class C04Volatility(Lecture):
         lam_eq = Math(r"\cssId{lam}{\lambda}=\frac{2}{\text{span}+1}", scale=0.95)
         mu = Math(r"\mu_t=(1-\cssId{lam1}{\lambda})\,\mu_{t-1}+\cssId{lam2}{\lambda}\,\cssId{r}{r_t}", scale=0.8)
         s2 = Math(r"\begin{aligned}\sigma_t^2=(1-\cssId{lam1}{\lambda})\big(&\sigma_{t-1}^2\\ +\,\cssId{lam2}{\lambda}(\cssId{r}{r_t}-&\mu_{t-1})^2\big)\end{aligned}", scale=0.8)
-        VGroup(lam_eq, mu, s2).arrange(DOWN, buff=0.35).move_to([4.8, 0.0, 0])
+        VGroup(lam_eq, mu, s2).arrange(DOWN, buff=0.3).move_to([4.8, -0.2, 0])
         self.say("Where does sigma come from? {fade} Here are real returns, bar by bar. The estimate remembers recent bars well, and "
                  "older ones less and less. The brightness of each stem is its weight.", FadeIn(head), FadeIn(chart),
                  fade=[FadeIn(bars), FadeIn(cursor), FadeIn(live)])
@@ -673,7 +673,7 @@ class C08Choosing(Lecture):
     def construct(self):
         head = self.title("Barriers that match the clock", f"{K} · choosing the barriers · measured")
         fan_c = left(axes(x=(0, 20, 5), y=(-6, 6, 2), x_label="bars after the event", y_label="random walks, in σ", width=5.2, height=4.1), -0.75)
-        right = at(axes(x=(0, 21, 5), y=(0, 50, 10), x_label="bars until the first touch", y_label="real events, %", width=5.0, height=4.1),
+        right = at(axes(x=(0, 21, 5), y=(0, 60, 10), x_label="bars until the first touch", y_label="real events, %", width=5.0, height=4.1),
                    3.55, -0.75)
         rng = np.random.default_rng(8)
         fan = np.concatenate([np.zeros((60, 1)), rng.normal(0, 1, (60, 20)).cumsum(axis=1)], axis=1)
@@ -706,7 +706,7 @@ class C08Choosing(Lecture):
         self.say("Now, how far away should the barriers be? On the left, random walks. {h} On the right, our real events, counted by how "
                  "many bars they last.", FadeIn(head), FadeIn(fan_c), FadeIn(walks_), FadeIn(lims), h=[FadeIn(right), FadeIn(h)])
         t1 = TOUCH[(1, 1)]
-        q = T("Expiry at bar 20: what share of events gets there?", 28, LIMIT).move_to([3.5, 3.3, 0])
+        q = T("What share reaches the expiry?", 28, LIMIT).move_to([3.9, 3.2, 0])
         self.say("Barriers at one sigma, expiry at bar twenty. {q} Look at the shape, and guess what share of events ever reaches the "
                  "expiry.", q=FadeIn(q))
         self.countdown(4, at=(6.3, 2.4, 0))
@@ -1010,7 +1010,7 @@ class C12RealGate(Lecture):
         self.say(f"Half way: {{h}} above 0.5, {(p > 0.5).sum():,} bets, and {100 * y[p > 0.5].mean():.1f} percent. {{f}} Above 0.55, only {at55.sum()} bets are "
                  f"left, and {100 * y[at55].mean():.1f} percent of them win.", FadeOut(ask), FadeIn(line), h=to(cut, 0.5, 2.5), f=to(cut, 0.55, 2.5))
         self.say(f"It looks like a lift. But watch the error. {{e}} With {at55.sum()} bets, a fair coin wanders by {100 * np.sqrt(0.25 / at55.sum()):.0f} points either "
-                 "way. We need a fairer test.", e=Indicate(err, color=YELLOW), pause=0.6)
+                 "way. We need a fairer test.", e=Indicate(err, color=YELLOW, scale_factor=1.04), pause=0.6)
         dots.clear_updaters()
         self.clear_all(keep=[head])
 
@@ -1045,7 +1045,7 @@ class C12RealGate(Lecture):
         assert 1.0 < lift < 1.6
         nl = at(axes(x=(0.44, 0.56, 0.02), y=(0, 3, 1), x_label="AUC: the chance that a random winner is ranked above a random loser", y_label=" · ",
                      width=10.5, height=2.4, x_ticks={v: f"{v:.2f}" for v in (0.44, 0.46, 0.48, 0.50, 0.52, 0.54, 0.56)}, y_ticks=[]), 0, -1.0)
-        nl.y_label.set_opacity(0)
+        VGroup(nl.y_label, nl.yaxis).set_opacity(0)
         spread = Line(nl.c2p(fake[0] - fake[1], 1), nl.c2p(fake[0] + fake[1], 1), color=NOISE, stroke_width=16)
         f_t = T(f"shuffled: {fake[0]:.3f} ± {fake[1]:.3f}", 28, NOISE).next_to(spread, UP, buff=0.25).shift(LEFT * 1.2)
         reals = VGroup(*[nl.dot(a, 1, ACTIVITY, 0.1) for a in auc])
@@ -1098,7 +1098,7 @@ class C12RealGate(Lecture):
                  go=[to(b.up, 4.47, 2.5), to(b.dn, 4.47, 2.5)], pause=0.5)
         self.say(f"The gain drops to {WIDE['gain']} points. {{n}} And of {WIDE['of']} sets of fake answers, made by shifting the real ones in time, {WIDE['match']} do as well. "
                  f"The AUC falls too, to {WIDE['auc']:.2f}.", FadeIn(a2[0]), n=[FadeIn(a2[1], lag_ratio=0.1), FadeIn(a2[2])], pause=0.8)
-        end = T("no evidence that this filter works", 30, WARN).move_to([x0, -2.8, 0], aligned_edge=LEFT)
+        end = T("no evidence that this filter works", 27, WARN).move_to([x0, -2.8, 0], aligned_edge=LEFT)
         self.say("It is gone. {v} A promising number on one set-up, and nothing on the next, is what luck looks like. A small edge could still be hiding: this many bets "
                  "cannot rule one out. But we have no evidence that the filter works.", v=FadeIn(end), pause=0.8)
         self.say("Had we stopped at the first test, we would have reported a discovery.", pause=1.0)
@@ -1107,7 +1107,7 @@ class C12RealGate(Lecture):
         ret = DATA["meta_ret_bp"]
         head = self.title("A win rate is not a profit", f"{K} · Result 3 · measured")
         nl = at(axes(x=(-12, 12, 4), y=(0, 3, 1), x_label="basis points per bet", y_label=" · ", width=10.5, height=2.6, y_ticks=[]), 0, -1.0)
-        nl.y_label.set_opacity(0)
+        VGroup(nl.y_label, nl.yaxis).set_opacity(0)
         zero = nl.vline(0, NOISE, dashed=False, width=2)
         wl = VGroup(T(f"average win +{ret['win']:.0f} bp", 32, GAIN), T(f"average loss −{abs(ret['loss']):.0f} bp", 32, LOSS)).arrange(RIGHT, buff=1.2)
         at(wl, 0, 1.75)
@@ -1115,9 +1115,9 @@ class C12RealGate(Lecture):
                  FadeIn(head), w=FadeIn(wl))
         m = nl.dot(ret["mean"], 1.9, ACTIVITY, 0.13)
         e = Line(nl.c2p(ret["mean"] - ret["se"], 1.9), nl.c2p(ret["mean"] + ret["se"], 1.9), color=ACTIVITY, stroke_width=6)
-        ml = T(f"mean bet +{ret['mean']:.1f} ± {ret['se']:.1f} bp", 28, ACTIVITY).next_to(m, UP, buff=0.25)
+        ml = T(f"mean bet +{ret['mean']:.1f} ± {ret['se']:.1f} bp", 28, ACTIVITY).next_to(e, RIGHT, buff=0.25)
         fee = Line(nl.c2p(0, 0.6), nl.c2p(-10, 0.6), color=WARN, stroke_width=16)
-        fl = T("taker fees, 5 bp in and 5 bp out", 28, WARN).next_to(fee, UP, buff=0.2)
+        fl = T("taker fees, 5 bp in and 5 bp out", 28, WARN).next_to(fee, UP, buff=0.2).align_to(fee, RIGHT).shift(LEFT * 0.15)
         self.say(f"Together, the mean bet earned {ret['mean']:.1f} basis points, {{m}} with a standard error of {ret['se']:.1f}. {{f}} A taker fee of five points to get in, "
                  "and five to get out, is far larger.", FadeIn(nl), FadeIn(zero), m=[FadeIn(e), FadeIn(m), FadeIn(ml)], f=[GrowFromEdge(fee, RIGHT), FadeIn(fl)], pause=0.8)
         self.say("So whether fewer, better bets are a good trade depends on you. With the same size per bet, total profit can fall. If capital is "
@@ -1136,7 +1136,7 @@ class C13Using(Lecture):
                  FadeIn(head), FadeIn(lab), Create(box[0]), Create(box[1]), FadeIn(arr), FadeIn(bet), a=Indicate(lab[0], color=ACTIVITY))
         tb = RoundedRectangle(width=3.7, height=1.2, corner_radius=0.2, color=LIMIT).move_to([1.0, -1.5, 0])
         tb_t = T("triple barrier", 28, LIMIT).move_to(tb)
-        past = DashedVMobject(CubicBezier(box[0].get_bottom(), box[0].get_bottom() + DOWN * 1.6, tb.get_left() + LEFT * 2.6, tb.get_left() + LEFT * 0.35), num_dashes=22, color=LIMIT)
+        past = DashedVMobject(CubicBezier(box[0].get_bottom(), box[0].get_bottom() + DOWN * 1.6, tb.get_left() + LEFT * 2.6, tb.get_left() + LEFT * 0.35, color=LIMIT), num_dashes=22)
         tip1 = Arrow(tb.get_left() + LEFT * 0.4, tb.get_left(), color=LIMIT, buff=0.02, max_tip_length_to_length_ratio=0.8)
         teach = DashedLine(tb.get_top(), box[1].get_bottom() + DOWN * 0.3, color=LIMIT)
         tip2 = Arrow(box[1].get_bottom() + DOWN * 0.4, box[1].get_bottom(), color=LIMIT, buff=0.02, max_tip_length_to_length_ratio=0.8)
@@ -1268,7 +1268,7 @@ class C14Wrap(Lecture):
                         ("Chapter 10", "turn a probability into a bet size"))]).arrange(DOWN, buff=0.5, aligned_edge=LEFT).move_to([0, 0.7, 0])
         for row in nxt:
             row[1].shift([0, row[0].baseline - row[1].baseline, 0])
-            row[1].align_to([nxt.get_left()[0] + 2.2, 0, 0], LEFT)
+            row[1].align_to([nxt.get_left()[0] + 2.6, 0, 0], LEFT)
         nxt.set_x(0)
         nb = T("Now write it yourself: notebook 03_labelling", 30, MODEL).move_to([0, -2.2, 0])
         self.say("{a} Chapter four uses the end times to weight labels that overlap. {b} Chapter seven keeps them from leaking through cross validation. {c} And chapter ten turns "
