@@ -102,3 +102,30 @@ def test_ch03_numbers_from_the_notebook_match_the_text():
     row = next(line for line in text.splitlines() if "sqrt{20} \\approx 4.5" in line)
     for piece in (f"{wide['auc']}", f"{wide['gain']} points", f"{wide['match']} of {wide['of']}"):
         assert piece in row
+
+
+def test_a_live_number_leaves_no_ghost_and_its_copies_stand_still():
+    pytest.importorskip("manim")
+    import lecture
+
+    box = [1.0]
+    live = lecture.readout("value", lambda: box[0], "{:.0f}")
+    old, twin = live.submobjects[1], live.copy()
+    box[0] = 1234.0
+    live.update(0.1)
+    twin.update(0.1)
+    assert live.shown == "1234" and twin.shown == "1"
+    assert not old.family_members_with_points()
+
+
+def test_two_cues_can_move_the_same_object():
+    manim = pytest.importorskip("manim")
+    import lecture
+
+    level = manim.ValueTracker(0)
+    first, second = level.animate.set_value(1), level.animate.set_value(5)
+    for builder, end in ((first, 1), (second, 5)):
+        anim = lecture._ready(builder)
+        anim.begin()
+        anim.finish()
+        assert level.get_value() == end
