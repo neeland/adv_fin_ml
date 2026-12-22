@@ -78,6 +78,28 @@ def test_skipping_a_gap_return_protects_volatility_events_and_labels():
     assert labeling.crosses(t1, skip).tolist() == [False, True, False]
 
 
+def test_features_forget_a_skipped_gap():
+    from afml import features
+
+    rng = np.random.default_rng(1)
+    t = pd.date_range("2024", periods=3000, freq="1s", name="time")
+    r = rng.normal(0, 1e-4, 3000)
+    calm = 100 * np.exp(np.cumsum(r))
+    jump = calm * np.where(np.arange(3000) >= 1555, 1.4, 1.0)
+
+    def make(price):
+        return bars.tick_bars(pd.DataFrame({"price": price, "qty": 1.0, "dollar": price,
+                                            "side": 1}, index=t), 10)
+
+    skip = pd.Series(np.arange(300) == 155, make(jump).index)
+    cols = ["ret_1", "ret_5", "ret_20", "ret_50", "vol_20", "vol_50"]
+    raw = features.bar_features(make(jump))[cols].iloc[156:200]
+    cleaned = features.bar_features(make(jump), skip=skip)[cols].iloc[156:200]
+    truth = features.bar_features(make(calm), skip=skip)[cols].iloc[156:200]
+    assert raw["ret_50"].min() > 0.3
+    np.testing.assert_allclose(cleaned, truth, atol=1e-12)
+
+
 def test_cusum_never_fires_before_its_threshold_is_known():
     idx = pd.date_range("2024", periods=20, freq="1min")
     close = pd.Series(np.r_[[100.0] * 5, [120.0] * 15], idx)
