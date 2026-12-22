@@ -322,8 +322,8 @@ class C03Tape(Lecture):
         tab = table([["10 Oct 2022", "price", "DOGE", "dollars", "side"]] +
                     [[a, f"{p:.5f}", q, f"{d:,}", "buy" if s > 0 else "sell"] for a, _, p, q, d, s in rec], size=28,
                     colors={(i + 1, 4): GAIN if r[-1] > 0 else LOSS for i, r in enumerate(rec)}, col_gap=0.8).move_to([0, 0.2, 0])
-        self.say("Here are six real trades, as the exchange records them: a time, a price, a size, and who was in a hurry. Buy means the buyer crossed the "
-                 "spread. Sell means the seller did.", FadeIn(head), FadeIn(tab, lag_ratio=0.15), pause=0.5)
+        self.say("Here are six real trades, as the exchange records them: a time, a price, a size, and who was in a hurry. Buy means the buyer "
+                 "crossed the spread: took the best price a seller was offering, instead of waiting for a better one. Sell is the same, from the other side.", FadeIn(head), FadeIn(tab, lag_ratio=0.15), pause=0.5)
         chart = axes(x=(22, 31, 1), y=(0.061975, 0.062005, 0.00001), x_label="seconds after 06:33:00", y_label="price, USDT", y_ticks=[0.06198, 0.06199, 0.062],
                      y_fmt="{:.5f}", width=10.6, height=3.6).move_to([0, -0.35, 0])
         dots = VGroup(*[Dot(chart.c2p(t, p), radius=0.5 * (d / 7721) ** 0.5, color=GAIN if s > 0 else LOSS, fill_opacity=0.65,
@@ -558,9 +558,9 @@ class C05Units(Lecture):
         self.say("Now the detail that trips people up. Lay the trades end to end along a ruler of dollars, with a mark every thousand. {a} Four hundred, then three hundred: both end inside the first thousand. "
                  "Bar zero.", FadeIn(head), FadeIn(rail), FadeIn(marks), FadeIn(run_lab), FadeIn(tag()),
                  a=[GrowFromEdge(blocks[0], LEFT), FadeIn(heads[0]), GrowFromEdge(blocks[1], LEFT), FadeIn(heads[1]), FadeIn(nums[0])])
-        self.say("{b} The next trade crosses the mark. In our convention, it opens the next bar. {c} Then comes a trade of fifteen hundred. It is bigger than a whole bar, but a trade cannot be cut "
+        self.say("{b} Five hundred crosses the mark. In our convention, it opens the next bar. {b2} Two hundred stays inside that bar. {c} Then comes a trade of fifteen hundred. It is bigger than a whole bar, but a trade cannot be cut "
                  "in two, so it still makes only one. {d} And the last one lands exactly on three thousand: bar three.",
-                 b=[GrowFromEdge(blocks[2], LEFT), FadeIn(heads[2]), GrowFromEdge(blocks[3], LEFT), FadeIn(heads[3]), FadeIn(nums[1])],
+                 b=[GrowFromEdge(blocks[2], LEFT), FadeIn(heads[2]), FadeIn(nums[1])], b2=[GrowFromEdge(blocks[3], LEFT), FadeIn(heads[3])],
                  c=[GrowFromEdge(blocks[4], LEFT), FadeIn(heads[4]), FadeIn(nums[2])], d=[GrowFromEdge(blocks[5], LEFT), FadeIn(heads[5]), FadeIn(nums[3])])
         eq = Math(r"\text{bar number}=\left\lfloor\frac{C_t}{D}\right\rfloor", WHITE, 1.0).move_to([3.6, -2.4, 0])
         self.say("{eq} So the bar number is the running total, divided by the bar size, rounded down. The total never resets, so nothing is lost. Other people close the bar with the crossing trade and "
@@ -637,7 +637,7 @@ class C06Ruler(Lecture):
         cap2 = foot("eight squares, one for each bar: side = its activity τ", CLOCK, 26)
         eq = Math(r"\text{kurtosis}=\frac{\cssId{r4}{\mathbb{E}[r^4]}}{\mathbb{E}[r^2]^2}=3\,\frac{\cssId{sq}{\mathbb{E}[\tau^2]}}{\cssId{mn}{\mathbb{E}[\tau]^2}}", scale=0.95).move_to([3.4, 1.2, 0])
         self.clear_all(keep=[head, bars_, mean, cap], run=0.4)
-        self.say("How heavy do the tails get? Give each bar a square, with side tau. The busy bar's square dwarfs all the rest. Why squares? Kurtosis is built on the fourth power of a return, {four} and that grows like tau squared.",
+        self.say("How heavy do the tails get? Give each bar a square, with side tau. The busy bar's square dwarfs all the rest. Why squares? Kurtosis is built on the fourth power of a return. {four} The variance, a squared return, grows in step with tau. Square it again, and you get tau squared.",
                  ReplacementTransform(bars_, squares, run_time=1.8), FadeOut(mean), FadeOut(cap), FadeIn(cap2), Write(eq, run_time=1.8), four=[eq.light("r4", CLOCK), eq.light("sq", CLOCK)])
         avg2 = cell * np.sqrt(np.mean(share**2))
         a = box(-3.4 - avg2 / 2, -3.4 + avg2 / 2, -1.6, -1.6 + avg2, YELLOW, 0.4)
@@ -647,8 +647,8 @@ class C06Ruler(Lecture):
         b.scale(scale, about_point=[-1.1, -1.6, 0])
         al = VGroup(T("average", 26, YELLOW), T("square", 26, YELLOW)).arrange(DOWN, buff=0.1).next_to(a, DOWN, buff=0.15)
         bl = VGroup(T("square of", 26, WHITE), T("the average", 26, WHITE)).arrange(DOWN, buff=0.08).next_to(b, DOWN, buff=0.15)
-        num = T(f"3 × {np.mean(share**2):.1f} = {3 * np.mean(share**2):.1f}", 32, YELLOW).move_to([3.4, 0.0, 0])
-        self.say("Average those squares. {b} Compare that with the square of the average bar. {eq} Kurtosis is three times their ratio. The three is what one bell gives. {num} Here the ratio is two point eight, "
+        num = T(f"3 × {np.mean(share**2):.2f} ≈ {3 * np.mean(share**2):.1f}", 32, YELLOW).move_to([3.4, 0.0, 0])
+        self.say("Average those squares. {b} Compare that with the square of the average bar. {eq} Kurtosis is three times their ratio. The three is what one bell gives. {num} Here the ratio is about two point eight, "
                  "so this simple model expects a kurtosis of about eight and a half.", ReplacementTransform(squares, a, run_time=1.5), FadeOut(cap2), FadeIn(al),
                  b=[FadeIn(b), FadeIn(bl)], eq=[eq.light("r4", WHITE), eq.light("sq"), eq.grow("sq", a), eq.grow("mn", b)], num=FadeIn(num), pause=0.6)
         eq2 = Math(r"=3\,\big(1+\cssId{cv}{\mathrm{CV}_\tau^2}\big)", scale=1.1).paint(cv=YELLOW).move_to([3.4, 0.0, 0])
@@ -660,10 +660,17 @@ class C06Ruler(Lecture):
         self.say("{eq} The ratio is one, plus the coefficient of variation squared: the spread of activity, over its average. {same} If activity never varies, the two squares are equal, and kurtosis is three. {twice} If its spread equals its average, "
                  "the first square has twice the area, and kurtosis doubles to six.", eq=[FadeOut(num), Write(eq2), FadeIn(cv), FadeIn(now)], same=ratio.animate(run_time=1.5).set_value(1), twice=ratio.animate(run_time=1.5).set_value(2), pause=0.6)
         fine = foot("Assumes a zero average return, and activity independent of the bell's draw", MUTED, 26)
-        self.say("It assumes a mean of zero, and activity that is independent of the draw. Activity also comes in clusters, so the variance of time bars clusters with it.", FadeIn(fine))
+        a.clear_updaters()
+        days = DATA["dollar_per_day"]
+        strip = VGroup(*[box(-6.5 + 0.17 * i, -6.37 + 0.17 * i, -1.6, -1.6 + 2.6 * d / max(days) + 0.01, ACTIVITY, 0.7, 0) for i, d in enumerate(days)])
+        strip.add(T("dollar bars per day, October 2022:", 26, ACTIVITY).move_to([-3.9, -2.0, 0]), T("busy days come together", 26, WHITE).move_to([-3.9, -2.45, 0]))
+        self.say("It assumes a mean of zero, and activity that is independent of the draw. {cl} Activity also comes in clusters, so the variance of time bars clusters with it.", FadeIn(fine),
+                 cl=[FadeOut(VGroup(a, b, al, bl)), FadeOut(now), FadeIn(strip, lag_ratio=0.03, run_time=1.5)])
+        who = VGroup(T("prices walk in activity time", 30, WHITE), T("Mandelbrot and Taylor, 1967", 28, MUTED), T("Clark, 1973", 28, MUTED)).arrange(DOWN, buff=0.25).move_to([-3.7, 0.2, 0])
+        same = VGroup(box(-3.4 - cell * scale / 2, -3.4 + cell * scale / 2, -1.6, -1.6 + cell * scale, YELLOW, 0.4), b.copy(), T("equal activity, equal squares", 26, WHITE).move_to([-2.9, -2.0, 0]), T("kurtosis 3", 32, YELLOW).move_to([-2.4, 0.2, 0]))
         claim = foot("Prediction: sample at equal activity, and returns look closer to normal", LIMIT)
         self.say("The idea that prices walk in activity time goes back to Mandelbrot and Taylor, and to Clark, half a century ago. And it makes a claim you can test. {c} Sample at equal activity, and returns should look closer "
-                 "to normal. We will hold it to that.", c=[ReplacementTransform(fine, claim), ratio.animate(run_time=2.5).set_value(1)], pause=0.9)
+                 "to normal. We will hold it to that.", FadeOut(strip), FadeIn(who), c=[ReplacementTransform(fine, claim), FadeOut(who), FadeIn(same)], pause=0.9)
         self.clear_all()
 
 
@@ -943,7 +950,15 @@ class C09Fund(Lecture):
         bad = foot("The short 'earns' costs it would really have to pay", WARN)
         self.say("One warning. Suppose prices stand still, and you subtract trading costs inside the fund. {a} It sinks a little every day. {b} Now go short that series. The costs come back as profit. {c} Nobody earns their own costs, so keep them outside, in a series of their own.",
                  FadeIn(head), FadeIn(cc), FadeIn(flat), FadeIn(tag()), a=[Create(lo, run_time=1.5), FadeIn(tlo)], b=[TransformFromCopy(lo, hi, run_time=1.5), FadeIn(thi)], c=FadeIn(bad))
-        self.say("Keep two more numbers beside it. The cost of crossing the spread for one unit of the fund. And its capacity: you can trade only as many units as the least liquid leg allows.")
+        self.play(*[FadeOut(m) for m in (cc, flat, lo, hi, tlo, thi, bad)], run_time=0.5)
+        ask, bid = Line([-6.0, 0.9, 0], [-2.9, 0.9, 0], color=LOSS, stroke_width=6), Line([-6.0, -0.7, 0], [-2.9, -0.7, 0], color=GAIN, stroke_width=6)
+        cross = VGroup(T("1  the cost of crossing", 30, WHITE).move_to([-3.9, 2.0, 0]), ask, bid, at(T("sellers ask 100.02", 26, LOSS), -6.0, 1.25), at(T("buyers bid 99.98", 26, GAIN), -6.0, -1.05),
+                       Line([-4.4, 0.85, 0], [-4.4, -0.65, 0], color=LIMIT, stroke_width=6), at(T("buy, then sell:", 26, LIMIT), -4.15, 0.3), at(T("you lose this gap", 26, LIMIT), -4.15, -0.1), T("add it up over every leg", 26, MUTED).move_to([-4.3, -1.9, 0]))
+        legs = VGroup(T("2  the capacity", 30, WHITE).move_to([3.7, 2.0, 0]), box(2.2, 3.2, -1.2, 1.3, ACTIVITY, 0.6), box(4.2, 5.2, -1.2, -0.3, ACTIVITY, 0.6), T("X", 28, WHITE).move_to([2.7, -1.5, 0]), T("Y", 28, WHITE).move_to([4.7, -1.5, 0]),
+                      T("units of the fund each leg can supply", 26, MUTED).move_to([3.7, -2.0, 0]))
+        cap = VGroup(Line([1.8, -0.3, 0], [5.6, -0.3, 0], color=LIMIT, stroke_width=5), T("limit", 28, LIMIT).move_to([6.1, -0.3, 0]))
+        self.say("Keep two more numbers beside it. The cost of crossing the spread for one unit of the fund. {y} And its capacity: you can trade only as many units {z} as the least liquid leg allows.",
+                 FadeIn(cross), y=FadeIn(legs), z=FadeIn(cap), pause=0.8)
         self.clear_all()
         head = self.title("Can the fund fail?", f"{K} · §2.4.1")
         y = ValueTracker(50)
@@ -986,6 +1001,7 @@ class C10Weights(Lecture):
 
         rr = at(readout("volatility", vol, "{:.0%}", YELLOW, 34), 1.7, 2.3)
         wt = at(readout("weights", vec, lambda v: f"{v[0]:+.2f}, {v[1]:+.2f}", WHITE, 30), 1.7, 1.65)
+        gross = at(readout("gross exposure", lambda: float(np.abs(vec()).sum()), "${:.2f}", LIMIT, 30), 1.7, 1.08)
         lam = np.array([0.07, 0.01])
         axis = np.array([[1, 1], [1, -1]]) / np.sqrt(2)
 
@@ -998,8 +1014,8 @@ class C10Weights(Lecture):
         split = always_redraw(lambda: VGroup(box(bx, bx + bw * shares()[0], by - 0.25, by + 0.25, ACTIVITY, 0.6), box(bx + bw * shares()[0], bx + bw, by - 0.25, by + 0.25, MODEL, 0.6)))
         sl = VGroup(at(T("together", 26, ACTIVITY), 1.7, 0.45), T("apart", 26, MODEL).move_to([0, 0.45, 0]).align_to([6.3, 0, 0], RIGHT))
         s1, s2 = at(readout("", lambda: shares()[0], "{:.0%}", ACTIVITY, 28), 1.7, by - 0.6), at(readout("", lambda: shares()[1], "{:.0%}", MODEL, 28), 5.4, by - 0.6)
-        self.say("Now turn it, and watch the risk. {a} Hold both assets, along the cloud, and volatility is at its highest: twenty six percent. {b} Long one and short the other, across the cloud, and it falls to ten.",
-                 FadeIn(rr), FadeIn(wt), a=ang.animate(run_time=2.5).set_value(PI / 4), b=ang.animate(run_time=3.5).set_value(-PI / 4), pause=0.6)
+        self.say("Now turn it, and watch the risk. The arrow keeps a length of one. {a} Halfway between the two, that puts seventy one cents in each asset, {g} or a dollar forty one of exposure in all. That is why volatility reaches twenty six percent, above either asset alone. {b} Long one and short the other, across the cloud, and it falls to ten.",
+                 FadeIn(rr), FadeIn(wt), g=FadeIn(gross), a=ang.animate(run_time=2.5).set_value(PI / 4), b=ang.animate(run_time=3.5).set_value(-PI / 4), pause=0.6)
         d1, d2 = o + 2.65 * np.r_[axis[0], 0], o + 2.65 * np.r_[axis[1], 0]
         e1, e2 = Line(2 * o - d1, d1, color=ACTIVITY, stroke_width=4), Line(2 * o - d2, d2, color=MODEL, stroke_width=4)
         split.update()
@@ -1008,14 +1024,14 @@ class C10Weights(Lecture):
         self.say("Those two directions are special. {a} They are perpendicular, and moves along one say nothing, on average, about moves along the other. Finding them is called principal component analysis, or PCA. {b} So the risk of any portfolio splits cleanly in two: "
                  "a share from moving together, and a share from moving apart.", a=[Create(e1), Create(e2)], b=[FadeIn(split), FadeIn(sl), FadeIn(s1), FadeIn(s2)])
         self.say("{turn} Turn the arrow, and the shares trade places.", turn=[ang.animate(run_time=4).set_value(PI / 4)])
-        e = VGroup(*[Math(x, scale=0.72) for x in (r"\sigma^2=\sum_n\beta_n^2\,\Lambda_{nn}", r"\beta_n=\sigma\sqrt{R_n/\Lambda_{nn}}", r"\boldsymbol\omega=\mathbf{W}\boldsymbol\beta")])
-        e.arrange(DOWN, buff=0.22, aligned_edge=LEFT).move_to([3.9, -2.3, 0])
-        self.say("{eq} In symbols: beta is how far the arrow reaches along each direction, and lambda is the variance there. So you can work backwards. Choose the risk shares R, solve for beta, and turn it back into weights.", eq=Write(e), pause=0.5)
-        self.play(FadeOut(e), run_time=0.4)
-        gross = at(readout("gross exposure", lambda: float(np.abs(vec()).sum()), "{:.2f}", LIMIT, 32), 1.7, -1.6)
-        gross.refresh()
+        e = VGroup(*[Math(x, scale=0.72) for x in (r"\sigma^2=\sum_n\beta_n^2\,\lambda_n", r"\beta_n=\sigma\sqrt{R_n/\lambda_n}", r"\boldsymbol\omega=\mathbf{W}\boldsymbol\beta")])
+        e.arrange(DOWN, buff=0.22, aligned_edge=LEFT)
+        at(e, 1.5, -2.35)
+        key = at(VGroup(T("σ: volatility", 24, MUTED), T("W: directions", 24, MUTED), T("ω: weights", 24, MUTED)).arrange(DOWN, buff=0.3, aligned_edge=LEFT), 4.6, -2.35)
+        self.say("{eq} In symbols: beta is how far the arrow reaches along each direction, and lambda is the variance there. So you can work backwards. Choose the risk shares R, solve for beta, and turn it back into weights.", eq=[Write(e), FadeIn(key)], pause=0.5)
+        self.play(FadeOut(e), FadeOut(key), run_time=0.4)
         self.say("Say you want all the risk in the quiet direction. {a} The arrow turns there, and the pair is nearly immune to the common move. {b} But it is too quiet. To match the volatility of a single asset, stretch it. {c} That takes two point eight dollars of positions for every dollar of capital.",
-                 FadeIn(gross), a=ang.animate(run_time=2).set_value(-PI / 4), b=size.animate(run_time=2.5).set_value(2.0), c=Indicate(gross), pause=0.7)
+                 a=ang.animate(run_time=2).set_value(-PI / 4), b=size.animate(run_time=2.5).set_value(2.0), c=Indicate(gross), pause=0.7)
         warn = foot("Aim for 100% volatility and it takes 14 units. The price of quiet is leverage.", WARN)
         self.say("{w} Aim for a volatility of a hundred percent, and it takes fourteen. And the smallest directions are the worst estimated, so these weights are fragile on new data.", w=FadeIn(warn))
         one = foot("Rescaled to 1 unit of exposure, volatility is only 7%", LIMIT)
@@ -1140,7 +1156,7 @@ class C12Cusum(Lecture):
                  "{c} Or keep a bar only when something has happened.", FadeOut(spans), a=[*pick(set(range(5, 120, 10))), FadeIn(lab[0])], b=[*pick(set(rng.choice(120, 12, replace=False))), ReplacementTransform(lab[0], lab[1])],
                  c=[*pick(set(np.flatnonzero(side))), ReplacementTransform(lab[1], lab[2])], pause=0.5)
         self.say("What counts as something? A large move, a structural break, a jump in order flow. The question for the model changes. No longer: where does price go next? But: now that this has happened, what usually follows?")
-        self.say("One caution. A model trained on events is only good on events. {g} Trade it on the grey bars, and your backtest no longer describes what you do.", g=line.animate(run_time=1).set_color(GREY), pause=0.5)
+        self.say("One caution. A model trained on events is only good on events. {g} Trade it on the grey bars, and your backtest no longer describes what you do.", g=[line.animate(run_time=1).set_color(GREY).set_stroke(opacity=0.35), *[b.animate(run_time=1).set(width=0.13).set_color(MUTED) for i, b in enumerate(beads) if not side[i]], ReplacementTransform(lab[2], foot("grey bars: the model never learned from these", MUTED))], pause=0.5)
         self.clear_all()
 
         # two levels
@@ -1181,10 +1197,12 @@ class C12Cusum(Lecture):
         self.play(FadeOut(n1), *[FadeOut(m) for m in (t_up, t_dn, nu, nd, zero, h1, h2, hl, names)], run_time=0.5)
         eq = VGroup(Math(r"S_t^+=\max(0,\;S_{t-1}^++r_t)", GAIN, 0.9), Math(r"S_t^-=\min(0,\;S_{t-1}^-+r_t)", LOSS, 0.9), Math(r"\text{event if } S_t^+>h \text{ or } S_t^-<-h", LIMIT, 0.9)).arrange(DOWN, buff=0.4).move_to([3.7, 0.9, 0])
         brace = VGroup(Line(pc.c2p(5.1, price[4]), pc.c2p(5.1, price[6]), color=LOSS, stroke_width=6), Line(pc.c2p(4, price[4]), pc.c2p(5.2, price[4]), color=LOSS, stroke_width=3), Line(pc.c2p(5.0, price[6]), pc.c2p(6, price[6]), color=LOSS, stroke_width=3))
-        mean = VGroup(T("how far price has fallen", 26, LOSS), T("from its highest point", 26, LOSS), T("since the last event", 26, LOSS)).arrange(DOWN, buff=0.1).move_to([3.7, -1.6, 0])
-        self.say("In symbols, each total adds the new return, but may never cross zero. {m} And that gives them a simple meaning. The second tank is how far price has fallen from its highest point since the last event. The first is how far it has risen from its lowest.",
-                 Write(eq), m=[Create(brace), FadeIn(mean)])
-        self.say("The book resets only the tank that fired. We reset both. With a constant mark, the events are identical, because when one fires, the other is already empty.", pause=0.4)
+        mean = VGroup(T("how far price has fallen", 26, LOSS), T("from its highest point", 26, LOSS), T("since the last event", 26, LOSS)).arrange(DOWN, buff=0.1).move_to([3.7, -1.2, 0])
+        rise = VGroup(Line(pc.c2p(2, price[0]), pc.c2p(2, price[2]), color=GAIN, stroke_width=6), Line(pc.c2p(0, price[0]), pc.c2p(2.1, price[0]), color=GAIN, stroke_width=3))
+        mean2 = VGroup(T("how far it has risen", 26, GAIN), T("from its lowest point", 26, GAIN)).arrange(DOWN, buff=0.1).move_to([3.7, -2.4, 0])
+        self.say("In symbols, each total adds the new return, but may never cross zero. {m} And that gives them a simple meaning. The second tank is how far price has fallen from its highest point since the last event. {up} The first is how far it has risen from its lowest.",
+                 Write(eq), m=[Create(brace), FadeIn(mean)], up=[Create(rise), FadeIn(mean2)])
+        self.say("The book resets only the tank that fired. We reset both. With a constant mark, the events are identical, because when one fires, the other is already empty.", FadeIn(foot("After an event, the book empties the tank that fired. We empty both.", LIMIT, 26)), pause=0.4)
         self.clear_all()
 
         head = self.title("What you feed it decides what an event is", f"{K} · §2.5.2")
@@ -1202,10 +1220,28 @@ class C12Cusum(Lecture):
                 xs.append(i + 1)
                 ys.append(0)
                 level = 0
+        sur = Math(r"\text{surprise}\quad e_t=y_t-\mathbb{E}_{t-1}[y_t]", LIMIT, 0.8).move_to([0, 2.35, 0])
         g = VGroup(a1.hline(1.0), a1.hline(-1.0), a2.hline(1.2))
-        self.say("You can feed it any series, by giving it the surprise: the new value minus what you expected. {a} Feed it returns, and it finds moves in one direction. Chop that goes nowhere never fires. {b} Feed it the size of each return, and nothing cancels. It fires again and again, "
-                 "faster when the market is wild.", FadeIn(head), FadeIn(a1), FadeIn(a2), FadeIn(g), FadeIn(tag()), a=Create(a1.line(range(13), cs, ACTIVITY, 5), run_time=2.5), b=Create(a2.line(xs, ys, MODEL, 5), run_time=4), pause=0.5)
-        self.say("Compare a Bollinger band. It signals on every bar while price sits outside the band. The CUSUM filter speaks once, then waits for something new.", pause=0.5)
+        self.say("You can feed it any series, by giving it {s} the surprise: the new value minus what you expected. {a} Feed it returns, and it finds moves in one direction. Chop that goes nowhere never fires. {b} Feed it the size of each return, and nothing cancels. It fires again and again, "
+                 "faster when the market is wild.", FadeIn(head), FadeIn(a1), FadeIn(a2), FadeIn(g), FadeIn(tag()), s=FadeIn(sur), a=Create(a1.line(range(13), cs, ACTIVITY, 5), run_time=2.5), b=Create(a2.line(xs, ys, MODEL, 5), run_time=4), pause=0.5)
+        self.clear_all()
+
+        head = self.title("Compare: a Bollinger band", f"{K} · real dollar bars")
+        full, fires = np.array(DATA["cusum_close"]), np.array(DATA["cusum3_side"])
+        first, last = 98, 122
+        idx = np.arange(first, last + 1)
+        avg, dev = (np.array([f(full[i - 19:i + 1]) for i in idx]) for f in (np.mean, np.std))
+        w = full[idx]
+        lo, hi = min(w.min(), (avg - 2 * dev).min()) - 0.0003, max(w.max(), (avg + 2 * dev).max()) + 0.0005
+        bc = axes(x=(first, last, 4), y=(lo, hi, 0.001), y_ticks=list(np.arange(np.ceil(lo / 0.001) * 0.001, hi, 0.001)), y_fmt="{:.3f}", x_label="dollar bar", y_label="price, USDT", width=8.6, height=4.2).move_to([-1.9, -0.35, 0])
+        price = VGroup(bc.line(idx, w, ACTIVITY, 4), *[bc.dot(i, v, ACTIVITY, 0.05) for i, v in zip(idx, w, strict=True)])
+        band = VGroup(bc.line(idx, avg, GREY, 3), bc.line(idx, avg + 2 * dev, MODEL, 4), bc.line(idx, avg - 2 * dev, MODEL, 4))
+        out = VGroup(*[bc.dot(i, v, WARN, 0.12) for i, v, m, d in zip(idx, w, avg, dev, strict=True) if abs(v - m) > 2 * d])
+        fired = VGroup(*[Triangle(color=YELLOW, fill_opacity=1, stroke_width=0).scale_to_fit_height(0.26).rotate(0 if fires[i] > 0 else PI).move_to(bc.c2p(i, full[i]) + (UP if fires[i] > 0 else DOWN) * 0.4) for i in idx if fires[i]])
+        words = VGroup(T("20-bar average", 28, GREY), T("± 2 standard", 28, MODEL), T("deviations", 28, MODEL), T("outside the band", 28, WARN), T("CUSUM event", 28, YELLOW)).arrange(DOWN, aligned_edge=LEFT, buff=0.24)
+        at(words, 3.2, 0.2)
+        self.say("Compare a Bollinger band: {b} a moving average, plus and minus two standard deviations. {o} It signals on every bar while price sits outside the band. {c} The CUSUM filter speaks once, then waits for something new.",
+                 FadeIn(head), FadeIn(bc), FadeIn(price), b=[FadeIn(band), FadeIn(words[:3])], o=[FadeIn(out, lag_ratio=0.3), FadeIn(words[3])], c=[FadeIn(fired, lag_ratio=0.3), FadeIn(words[4])], pause=0.8)
         self.clear_all()
 
 
@@ -1289,8 +1325,9 @@ class C13Rate(Lecture):
                  c=Create(cur, run_time=2), p=[FadeIn(pts, lag_ratio=0.3, run_time=1.5), FadeIn(leg[1])], pause=0.5)
         self.say("{q} I left out two, on purpose. Notebook two b asks you to predict it. Pause here, and write down your number.", q=FadeIn(q))
         self.countdown(5)
+        first = foot("Pure noise explains the count, so the count is not evidence", WARN)
         end = foot("CUSUM chooses when to ask. It does not give an answer.", LIMIT)
-        self.say("A fit this good is also a warning. If a random walk explains how often events come, then their number is no evidence of a pattern. {e} CUSUM tells you when to ask a question. It does not answer it.", e=FadeIn(end), pause=0.8)
+        self.say("{w} A fit this good is also a warning. If a random walk explains how often events come, then their number is no evidence of a pattern. {e} CUSUM tells you when to ask a question. It does not answer it.", w=[FadeIn(first), Indicate(cur, scale_factor=1.0, color=WARN)], e=ReplacementTransform(first, end), pause=0.8)
         self.clear_all()
 
 
@@ -1347,12 +1384,12 @@ class C14Activity(Lecture):
         x0, x1, y0 = -5.0, 6.0, -1.6
 
         def px(v):
-            return x0 + (x1 - x0) * (np.log10(max(v, 0.3)) - np.log10(0.3)) / (np.log10(30000) - np.log10(0.3))
+            return x0 + (x1 - x0) * (np.log10(v) + 1) / (np.log10(30000) + 1)
 
         rail = Line([x0, y0, 0], [x1, y0, 0], color=GREY, stroke_width=3)
-        tk = VGroup(*[VGroup(Line([px(v), y0 - 0.1, 0], [px(v), y0, 0], color=GREY), T(f"{v:,}", 26, MUTED).move_to([px(v), y0 - 0.38, 0])) for v in (1, 10, 100, 1000, 10000)])
+        tk = VGroup(*[VGroup(Line([px(v), y0 - 0.1, 0], [px(v), y0, 0], color=GREY), T(f"{v:,}", 26, MUTED).move_to([px(v), y0 - 0.38, 0])) for v in (0.1, 1, 10, 100, 1000, 10000)])
         lab = T("Jarque–Bera statistic, log scale: further right is less normal", 26, MUTED).move_to([0.5, y0 - 0.95, 0])
-        ok = VGroup(box(x0, px(6), y0, 2.0, GAIN, 0.12, 0), T("normal data: below 6", 26, GAIN).move_to([px(1.3), 2.3, 0]), T("19 times in 20", 26, GAIN).move_to([px(1.3), 1.72, 0]))
+        ok = VGroup(box(x0, px(6), y0, 2.0, GAIN, 0.12, 0), T("normal data: below 6", 26, GAIN).move_to([(x0 + px(6)) / 2, 2.3, 0]), T("19 times in 20", 26, GAIN).move_to([(x0 + px(6)) / 2, 1.72, 0]))
         rows = {"tick": 0.95, "volume": 0.25, "dollar": -0.45, "time": -1.15}
         nm = VGroup(*[T(n, 28, CLOCK if n == "time" else ACTIVITY).move_to([x0 - 0.2, y, 0]).align_to([x0 - 0.2, 0, 0], RIGHT) for n, y in rows.items()])
         big = {n: Dot([px(base[n]["jarque_bera"]), y, 0], radius=0.13, color=CLOCK if n == "time" else ACTIVITY) for n, y in rows.items()}
@@ -1377,13 +1414,15 @@ class C14Activity(Lecture):
         u = 1.35
         cols = VGroup(*[VGroup(at(T(n, 30, CLOCK if n == "time" else ACTIVITY), -6.4, 1.2 - 0.75 * i), box(-4.8, -4.8 + u * vv[n], 1.0 - 0.75 * i, 1.4 - 0.75 * i, CLOCK if n == "time" else ACTIVITY, 0.6),
                                  at(T(f"{vv[n]:.2f}", 30, WHITE), -4.6 + u * vv[n], 1.2 - 0.75 * i)) for i, n in enumerate(("time", "dollar", "volume", "tick"))])
-        t1 = at(T("how uneven volatility is, block by block", 26, MUTED), -6.4, 1.95)
+        t1 = at(T("how much variance differs between 20 blocks", 26, MUTED), -6.4, 1.95)
+        nx = -4.8 + u * 2 / 67
+        noise = VGroup(DashedVMobject(Line([nx, 1.55, 0], [nx, -1.65, 0], color=LIMIT, stroke_width=4), num_dashes=24), at(T("0.03: noise alone", 26, LIMIT), nx - 0.05, -1.95))
         ks = DATA["kurtosis"]
         pred = 3 * (1 + ks["cv"] ** 2)
         kb = 0.17
         two = VGroup(*[VGroup(box(x - 0.6, x + 0.6, -2.2, -2.2 + kb * v, col, 0.6), T(f"{v:.1f}", 32, WHITE).move_to([x, -1.9 + kb * v, 0]), T(w, 26, col).move_to([x, -2.55, 0])) for x, v, w, col in ((2.4, 3, "one bell", GREY), (4.1, pred, "predicted", YELLOW), (5.8, ks["measured"], "measured", CLOCK))])
         t2 = T("kurtosis of half-hour returns", 26, MUTED).move_to([4.1, 1.95, 0])
-        self.say("{v} Volatility is steadier too. Cut the month into twenty blocks: the variance of time bars jumps from block to block, and that of activity bars hardly does. Pure sampling noise would give about point oh three.", FadeIn(head), FadeIn(t1), v=FadeIn(cols, lag_ratio=0.3, run_time=2.5))
+        self.say("{v} Volatility is steadier too. Cut the month into twenty blocks, divide each block's variance by the overall one, and ask how much those ratios vary. Zero would mean the same volatility all month. {t} Time bars jump from block to block, and activity bars hardly do. {z} Sampling noise alone would give about point oh three.", FadeIn(head), FadeIn(t1), z=FadeIn(noise), t=Indicate(cols[0], color=CLOCK), v=FadeIn(cols, lag_ratio=0.3, run_time=2.5))
         self.say("And our formula? {p} From the uneven number of trades per half hour, it predicts a kurtosis of fifteen. {m} The returns show eighteen. So the ruler explains most of the fat tails here. Not all of them.", FadeIn(t2), FadeIn(two[0]), p=FadeIn(two[1]), m=FadeIn(two[2]), pause=0.9)
         self.clear_all()
 
@@ -1447,6 +1486,8 @@ class C15MissingDay(Lecture):
         c = axes(x=(-20, 20, 10), y=(-5, 40, 10), y_ticks=[0, 10, 20, 30, 40], x_label="dollar bars before and after the hole", y_label="log return of the bar, %", width=6.6, height=3.9).move_to([-3.1, -0.25, 0])
         z = c.c2p(0, 0)[1]
         bs = VGroup(*[box(c.c2p(i - 20 - 0.35, 0)[0], c.c2p(i - 20 + 0.35, 0)[0], min(z, c.c2p(0, v)[1]), max(z, c.c2p(0, v)[1]), WARN if i == 20 else ACTIVITY, 0.8, 0) for i, v in enumerate(ret)])
+        spike = VGroup(T("the same +46% bar:", 26, WARN), T(f"log return {ret[20]:.0f}%", 26, WARN)).arrange(DOWN, buff=0.1, aligned_edge=LEFT)
+        at(spike, c.c2p(1.2, 0)[0], c.c2p(0, 32)[1])
         jb = DATA["jb_month"]
         lt = at(T("Jarque–Bera, whole month", 28, MUTED), 1.2, 2.0)
         r1 = at(T(f"time bars     {jb['time_clean']:,.0f}", 32, CLOCK), 1.2, 1.2)
@@ -1454,9 +1495,9 @@ class C15MissingDay(Lecture):
         r3 = at(T("dollar bars  5", 32, ACTIVITY), 1.2, 0.45)
         w = at(T("checking only between bars", 26, WARN), 1.2, -0.5)
         w2 = at(T("checking inside each bar too", 26, GAIN), 1.2, -0.5)
-        self.say("See what one row does. {b} These are the forty returns around it. {n} With the obvious check, which compares one bar's start with the last one's end, time bars score about eight thousand. Dollar bars, with their hidden hole, score seventeen million. It looks as if the theory has failed.",
-                 FadeIn(head), FadeIn(c), b=FadeIn(bs, lag_ratio=0.05, run_time=2), n=[FadeIn(lt), FadeIn(r1), FadeIn(r2), FadeIn(w)], pause=0.8)
-        self.say("{x} Now look for the longest silence inside each bar, and leave that one return out. {n} Seventeen million becomes five. Whatever the clock, a return across a silent day is not a return.", x=[bs[20].animate(run_time=0.8).set_opacity(0.12), Indicate(w, color=YELLOW)],
+        self.say("See what one row does. {b} These are the forty returns around it. {sp} The tall one is our forty six percent bar. As a log return, that is thirty eight percent. {n} With the obvious check, which compares one bar's start with the last one's end, time bars score about eight thousand. Dollar bars, with their hidden hole, score seventeen million. It looks as if the theory has failed.",
+                 FadeIn(head), FadeIn(c), b=FadeIn(bs, lag_ratio=0.05, run_time=2), sp=FadeIn(spike), n=[FadeIn(lt), FadeIn(r1), FadeIn(r2), FadeIn(w)], pause=0.8)
+        self.say("{x} Now look for the longest silence inside each bar, and leave that one return out. {n} Seventeen million becomes five. Whatever the clock, a return across a silent day is not a return.", x=[bs[20].animate(run_time=0.8).set_opacity(0.12), FadeOut(spike), Indicate(w, color=YELLOW)],
                  n=[ReplacementTransform(r2, r3), ReplacementTransform(w, w2)], pause=1.0)
         end = foot("Wrong by a factor of thousands? Suspect the data before the theory.", WARN)
         self.say("{e} When a result contradicts the theory by a factor of thousands, it is more often a fault in the data than a discovery.", e=FadeIn(end), pause=0.8)
@@ -1554,7 +1595,7 @@ class C17Memory(Lecture):
         keep = VGroup(c, fixed, scaled, leg, sf, ss, cap, ring)
         self.play(FadeOut(keep), run_time=0.6)
 
-        v = axes(x=(-200, 400, 100), y=(0, 600, 100), x_label="dollar bars since the missing day", y_label="estimated volatility per bar, hundredths of a percent", width=10.6, height=4.0).move_to([-0.4, -0.45, 0])
+        v = axes(x=(-200, 400, 100), y=(0, 600, 100), x_label="dollar bars since the missing day", y_label="estimated volatility per bar, basis points (0.01%)", width=10.6, height=4.0).move_to([-0.4, -0.45, 0])
         raw, clean = np.array(DATA["vol_raw"]), np.array(DATA["vol_clean"])
         xs = np.arange(-200, 400)
         b0, b1, b2 = v.line(xs[:200], raw[:200], ACTIVITY, 5), v.line(xs[199:], raw[199:], WARN, 5), v.line(xs[199:], clean[199:], GAIN, 5)
@@ -1562,7 +1603,7 @@ class C17Memory(Lecture):
         p2 = VGroup(v.dot(100, raw[300], WARN, 0.11), T(f"{raw[300]:.0f}, a hundred bars later", 30, WARN).next_to(v.c2p(100, raw[300]), UP, buff=0.2).shift(RIGHT * 2.7))
         p3 = VGroup(v.dot(100, clean[300], GAIN, 0.11), T(f"{clean[300]:.0f} without that return", 30, GAIN).move_to(v.c2p(290, 135)))
         new = self.retitle(head, "One bad return, remembered", f"{K} · measured")
-        self.say("The missing day. {a} Volatility had been around forty units. {b} Then comes that one enormous return, and the estimate leaps to over five hundred. {c} And a moving average forgets slowly. A hundred bars later it still says two hundred. {d} Without that one return, it would say fifty four.",
+        self.say("The missing day. {a} Volatility had been around forty basis points, that is, forty hundredths of a percent. {b} Then comes that one enormous return, and the estimate leaps to over five hundred. {c} And a moving average forgets slowly. A hundred bars later it still says two hundred. {d} Without that one return, it would say fifty four.",
                  new, FadeIn(v), a=Create(b0, run_time=1.5), b=[Create(b1, run_time=3), FadeIn(p1)], c=FadeIn(p2), d=[Create(b2, run_time=1.5), FadeIn(p3)], pause=0.7)
         self.say("The threshold is three times that number. So for hundreds of bars the marks stood far too wide, and the filter went deaf.", pause=0.6)
         gone = VGroup(v, b0, b1, b2, p1, p2, p3)
