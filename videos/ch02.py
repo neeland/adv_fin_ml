@@ -244,14 +244,14 @@ class C02Known(Lecture):
 
         # one figure, three dates; months are counted from 1 December 2024
         head = self.title("One number, three dates", f"{K} · §2.2")
-        tl = axes(x=(0, 274, 31), y=(0.4, 1.4, 0.4), x_label="2024 to 2025", y_label="earnings per share you could know", width=11.6, height=3.1,
+        tl = axes(x=(0, 274, 31), y=(0.4, 1.4, 0.4), x_label="2024 to 2025", y_label="earnings you could know", width=11.6, height=3.1,
                   x_ticks={0: "Dec", 62: "Feb", 121: "Apr", 182: "Jun", 243: "Aug"}, y_ticks=[0.7, 1.1], y_fmt="{:.2f}").move_to([0.1, -0.45, 0])
         rel4, end1, rel1, rev = 75, 120, 160, 250
         quarter = Line(tl.c2p(31, 1.3), tl.c2p(end1, 1.3), color=WHITE, stroke_width=8)
         qlab = T("the first quarter", 24, WHITE).next_to(quarter, DOWN, buff=0.12)
-        pin_e = VGroup(tl.vline(end1, WHITE), T("quarter ends 31 Mar", 24, WHITE).move_to(tl.c2p(end1, 0.52)).shift(LEFT * 1.65))
-        pin_r = VGroup(tl.vline(rel1, GAIN), T("released 10 May", 24, GAIN).move_to(tl.c2p(rel1, 1.32)).shift(RIGHT * 1.4))
-        pin_v = VGroup(tl.vline(rev, WARN), T("revised", 24, WARN).move_to(tl.c2p(rev, 0.52)).shift(LEFT * 0.7))
+        pin_e = VGroup(tl.vline(end1, WHITE), T("Q1 ends 31 Mar", 24, WHITE).next_to(tl.c2p(end1, 1.4), UP, buff=0.12))
+        pin_r = VGroup(tl.vline(rel1, GAIN), T("released 10 May", 24, GAIN).next_to(tl.c2p(rel1, 1.4), UP, buff=0.12).shift(RIGHT * 1.05))
+        pin_v = VGroup(tl.vline(rev, WARN), T("revised", 24, WARN).next_to(tl.c2p(rev, 1.4), UP, buff=0.12))
         self.say("Take a single number, a quarterly profit. It has three dates. {a} The quarter it describes, which ends on the thirty "
                  "first of March. {b} The day it is released, the tenth of May. {c} And often a day in August when it is quietly revised.",
                  FadeIn(head), FadeIn(tl), FadeIn(tag()), a=[Create(quarter), FadeIn(qlab), FadeIn(pin_e)], b=FadeIn(pin_r), c=FadeIn(pin_v))
@@ -531,8 +531,8 @@ class C05Units(Lecture):
             y = 1.2 - i * 0.95
             rows.add(VGroup(at(T(name, 30, WHITE), -5.6, y), box(-3.6, -3.6 + 3.2 * v, y - 0.25, y + 0.25, ACTIVITY, 0.55), at(T(f"{v:.2f}", 30, WHITE), -3.4 + 3.2 * v, y)))
         cap = at(T("how much the daily number of bars varies (spread ÷ mean), whole month", 26, MUTED), -5.6, 2.1)
-        self.say("That argument is about years, over which prices drift. Over one wild month it can fail. {a} Here price and activity took off together, and dollar bars had the least steady daily "
-                 "count of the three.", FadeIn(head), FadeIn(cap), a=FadeIn(rows, lag_ratio=0.3, run_time=2.5))
+        self.say("That argument is about years, over which prices drift. Over one wild month it can fail. Here price and activity took off together, and {a} dollar bars had the least steady daily "
+                 "count of the three.", FadeIn(head), FadeIn(cap), FadeIn(rows, lag_ratio=0.3, run_time=1.5), a=[rows[2][1].animate.set_color(LIMIT), rows[2][2].animate.set_color(LIMIT)])
         eq = Math(r"D=\frac{\text{total dollars}}{\text{number of bars you want}}", LIMIT, 1.0).move_to([0, -2.2, 0])
         self.say("To choose the size, work backwards. {eq} Total dollars, divided by the number of rows you want. In live use, take that total from the past, say the last twenty days. You cannot know this "
                  "month's total in advance.", eq=Write(eq), pause=0.6)
@@ -624,21 +624,21 @@ class C06Ruler(Lecture):
         self.say("On a log scale the tails are plain to see. {a} At four typical moves, one bell says almost never. The mixture says it happens. And notice: no single bar had a fat tail. "
                  "The mixing made it.", FadeIn(nl), FadeIn(tl), a=[Indicate(VGroup(logc.dot(4, 1.34e-4, GREY, 0.12)), scale_factor=1.6), FadeIn(logc.dot(4, float(np.mean([bell(v, 4.0) for v in share])), YELLOW, 0.12))], pause=0.6)
         bars_.clear_updaters()
-        self.clear_all(keep=[head, bars_, mean, ml, cap])
 
         # squares
-        self.play(FadeOut(ml), bars_.animate.shift(UP * 0), run_time=0.3)
         cell = 0.6
         side = cell * share
         gaps = 0.12
-        left = 0.0 - (side.sum() + gaps * 7) / 2
+        left = -6.4
         squares, x = VGroup(), left
         for v in side:
             squares.add(box(x, x + v, -1.9, -1.9 + v, CLOCK, 0.5))
             x += v + gaps
         cap2 = foot("eight squares, one for each bar: side = its activity τ", CLOCK, 26)
-        self.say("How heavy do the tails get? The fourth power of a return grows like tau squared. So give each bar a square, with side tau. {go} The busy bar's square dwarfs all the rest.",
-                 go=[ReplacementTransform(bars_, squares, run_time=1.8), FadeOut(mean), FadeOut(cap), FadeIn(cap2)])
+        eq = Math(r"\text{kurtosis}=\frac{\cssId{r4}{\mathbb{E}[r^4]}}{\mathbb{E}[r^2]^2}=3\,\frac{\cssId{sq}{\mathbb{E}[\tau^2]}}{\cssId{mn}{\mathbb{E}[\tau]^2}}", scale=0.95).move_to([3.4, 1.2, 0])
+        self.clear_all(keep=[head, bars_, mean, cap], run=0.4)
+        self.say("How heavy do the tails get? Give each bar a square, with side tau. The busy bar's square dwarfs all the rest. Why squares? Kurtosis is built on the fourth power of a return, {four} and that grows like tau squared.",
+                 ReplacementTransform(bars_, squares, run_time=1.8), FadeOut(mean), FadeOut(cap), FadeIn(cap2), Write(eq, run_time=1.8), four=[eq.light("r4", CLOCK), eq.light("sq", CLOCK)])
         avg2 = cell * np.sqrt(np.mean(share**2))
         a = box(-3.4 - avg2 / 2, -3.4 + avg2 / 2, -1.6, -1.6 + avg2, YELLOW, 0.4)
         b = box(-1.1 - cell / 2, -1.1 + cell / 2, -1.6, -1.6 + cell, WHITE, 0.4)
@@ -647,11 +647,10 @@ class C06Ruler(Lecture):
         b.scale(scale, about_point=[-1.1, -1.6, 0])
         al = VGroup(T("average", 26, YELLOW), T("square", 26, YELLOW)).arrange(DOWN, buff=0.1).next_to(a, DOWN, buff=0.15)
         bl = VGroup(T("square of", 26, WHITE), T("the average", 26, WHITE)).arrange(DOWN, buff=0.08).next_to(b, DOWN, buff=0.15)
-        eq = Math(r"\text{kurtosis}=\frac{\mathbb{E}[r^4]}{\mathbb{E}[r^2]^2}=3\,\frac{\cssId{sq}{\mathbb{E}[\tau^2]}}{\cssId{mn}{\mathbb{E}[\tau]^2}}", scale=0.95).move_to([3.4, 1.2, 0]).paint(sq=YELLOW)
         num = T(f"3 × {np.mean(share**2):.1f} = {3 * np.mean(share**2):.1f}", 32, YELLOW).move_to([3.4, 0.0, 0])
         self.say("Average those squares. {b} Compare that with the square of the average bar. {eq} Kurtosis is three times their ratio. The three is what one bell gives. {num} Here the ratio is two point eight, "
                  "so this simple model expects a kurtosis of about eight and a half.", ReplacementTransform(squares, a, run_time=1.5), FadeOut(cap2), FadeIn(al),
-                 b=[FadeIn(b), FadeIn(bl)], eq=[Write(eq, run_time=1.5)], num=[eq.grow("sq", a), eq.grow("mn", b), FadeIn(num)], pause=0.6)
+                 b=[FadeIn(b), FadeIn(bl)], eq=[eq.light("r4", WHITE), eq.light("sq"), eq.grow("sq", a), eq.grow("mn", b)], num=FadeIn(num), pause=0.6)
         eq2 = Math(r"=3\,\big(1+\cssId{cv}{\mathrm{CV}_\tau^2}\big)", scale=1.1).paint(cv=YELLOW).move_to([3.4, 0.0, 0])
         cv = Math(r"\mathrm{CV}_\tau=\frac{\text{spread of }\tau}{\text{average }\tau}", MUTED, 0.85).move_to([3.4, -1.3, 0])
         ratio = ValueTracker(float(np.mean(share**2)))
@@ -874,8 +873,8 @@ class C09Fund(Lecture):
         head = self.title("The ETF trick: follow one dollar", f"{K} · §2.4.1")
         day = ValueTracker(0)
         px, py = [100, 102, 101], [50, 50.5, 49.5]
-        cx = axes(x=(0, 2, 1), y=(99, 103, 1), x_ticks=[0, 1, 2], y_ticks=[100, 102], x_label="day", y_label="price of X, held long", width=3.5, height=1.45).move_to([-4.6, 0.95, 0])
-        cy = axes(x=(0, 2, 1), y=(49, 51, 1), x_ticks=[0, 1, 2], y_ticks=[49, 50, 51], x_label="day", y_label="price of Y, held short", width=3.5, height=1.45).move_to([-4.6, -1.9, 0])
+        cx = axes(x=(0, 2, 1), y=(99, 103, 1), x_ticks=[0, 1, 2], y_ticks=[100, 102], x_label="day", y_label="price of X, held long", width=3.5, height=1.45).move_to([-4.6, 1.1, 0])
+        cy = axes(x=(0, 2, 1), y=(49, 51, 1), x_ticks=[0, 1, 2], y_ticks=[49, 50, 51], x_label="day", y_label="price of Y, held short", width=3.5, height=1.45).move_to([-4.6, -1.95, 0])
 
         def follow(c, ys, color):
             return always_redraw(lambda: VGroup(c.line(*(lambda d: (d, np.interp(d, range(3), ys)))(sorted({0, min(max(day.get_value(), 0.01), 1), max(day.get_value(), 0.01)})), color, 5),
@@ -885,40 +884,51 @@ class C09Fund(Lecture):
         fund = ValueTracker(1.0)
         ck = axes(x=(0, 2, 1), y=(0.995, 1.015, 0.005), x_ticks=[0, 1, 2], y_ticks=[1, 1.005, 1.01], y_fmt="{:.3f}", x_label="day", y_label="value K of the fund, dollars", width=4.4, height=3.6).move_to([4.2, -0.6, 0])
         kdots = VGroup(ck.dot(0, 1.0, YELLOW, 0.11))
+        mark = tag()
         live = at(readout("fund value", fund, "${:.3f}", YELLOW, 38), 1.9, 2.35)
         self.say("So do not model the spread. Model a tiny fund. {go} Put in one dollar, run the strategy, and write down what the fund is worth each day. That gives a single price series.",
-                 FadeIn(head), FadeIn(tag()), go=[FadeIn(ck), FadeIn(kdots), FadeIn(live)])
+                 FadeIn(head), FadeIn(mark), go=[FadeIn(ck), FadeIn(kdots), FadeIn(live)])
         hx, hy = T("0.005 units of X", 28, GAIN).move_to([-0.6, 1.15, 0]), T("−0.010 units of Y", 28, LOSS).move_to([-0.6, -1.65, 0])
         self.say("{x} Fifty cents buys X at one hundred. That is point oh oh five units. {y} The other fifty cents is short Y at fifty: minus one hundredth of a unit. These two holdings now stay fixed.",
                  x=[FadeIn(cx), FadeIn(lx), FadeIn(hx)], y=[FadeIn(cy), FadeIn(ly), FadeIn(hy)])
 
-        def pay(text, color, start, xy):
-            c = T(text, 32, color, weight="BOLD").move_to(start)
-            return c, c.animate(run_time=1.1).move_to(xy).set_opacity(0)
+        def pay(x, y, total):  # the two profits meet in the free space between the charts
+            up, dn = (T(t, 32, GAIN if t[0] == "+" else LOSS, weight="BOLD").move_to([-0.6, h, 0]) for t, h in ((x, 0.6), (y, -1.05)))
+            return up, dn, T(total, 34, YELLOW, weight="BOLD").move_to([-0.6, -0.22, 0])
 
-        d1x, m1x = pay("+0.010", GAIN, [-0.6, 0.6, 0], live.get_center())
-        d1y, m1y = pay("−0.005", LOSS, [-0.6, -2.2, 0], live.get_center())
+        d1x, d1y, sum1 = pay("+0.010", "−0.005", "+0.005")
         self.say("Day one. {go} X gains two dollars, on point oh oh five units: plus one cent. Y rises by half a dollar, and we are short: minus half a cent. {add} The fund is worth one point oh oh five.",
-                 go=[day.animate(run_time=1.5).set_value(1), FadeIn(d1x), FadeIn(d1y)], add=[m1x, m1y, fund.animate(run_time=1.1).set_value(1.005), FadeIn(ck.dot(1, 1.005, YELLOW, 0.11)), Create(ck.line([0, 1], [1, 1.005], YELLOW, 5))])
-        d2x, m2x = pay("−0.005", LOSS, [-0.6, 0.6, 0], live.get_center())
-        d2y, m2y = pay("+0.010", GAIN, [-0.6, -2.2, 0], live.get_center())
-        self.say("Day two. {go} X gives back a dollar: minus half a cent. But Y falls by a dollar, and the short earns a full cent. {add} One point oh one.",
-                 go=[day.animate(run_time=1.5).set_value(2), FadeIn(d2x), FadeIn(d2y)], add=[m2x, m2y, fund.animate(run_time=1.1).set_value(1.01), FadeIn(ck.dot(2, 1.01, YELLOW, 0.11)), Create(ck.line([1, 2], [1.005, 1.01], YELLOW, 5))], pause=0.8)
-        for m in (lx, ly):
-            m.clear_updaters()
-        self.clear_all(keep=[head])
+                 go=[day.animate(run_time=1.5).set_value(1), FadeIn(d1x), FadeIn(d1y)], add=[ReplacementTransform(VGroup(d1x, d1y), sum1, run_time=1.0), fund.animate(run_time=1.1).set_value(1.005), FadeIn(ck.dot(1, 1.005, YELLOW, 0.11)), Create(ck.line([0, 1], [1, 1.005], YELLOW, 5))])
+        d2x, d2y, sum2 = pay("−0.005", "+0.010", "+0.005")
+        self.say("Day two. {go} X gives back a dollar: minus half a cent. But Y falls by a dollar, and the short earns a full cent. {add} One point oh one.", FadeOut(sum1),
+                 go=[day.animate(run_time=1.5).set_value(2), FadeIn(d2x), FadeIn(d2y)], add=[ReplacementTransform(VGroup(d2x, d2y), sum2, run_time=1.0), fund.animate(run_time=1.1).set_value(1.01), FadeIn(ck.dot(2, 1.01, YELLOW, 0.11)), Create(ck.line([1, 2], [1.005, 1.01], YELLOW, 5))], pause=0.8)
+        self.clear_all(keep=[head, mark, cx, lx, hx, cy, ly, hy, live])
 
-        e1 = Math(r"h_{i,t}=\frac{\cssId{w}{\omega_{i,t}}\,\cssId{k}{K_t}}{\cssId{o}{o_{i,t+1}}\,\varphi_{i,t}\,\cssId{s}{\sum_j|\omega_{j,t}|}}", scale=0.95).move_to([-3.4, 1.35, 0])
-        e2 = Math(r"K_t=K_{t-1}+\sum_i \cssId{h}{h_{i,t-1}}\,\varphi_{i,t}\,\big(\cssId{d}{\delta_{i,t}}+\cssId{c}{d_{i,t}}\big)", scale=0.95).move_to([-2.5, -1.2, 0])
-        r1 = VGroup(T("weight × fund value", 26, YELLOW), T("price you can really get: the next open", 26, LIMIT), T("total weight, so exposure is $1 per $1", 26, MODEL)).arrange(DOWN, aligned_edge=LEFT, buff=0.18)
-        r2 = VGroup(T("units held", 26, YELLOW), T("price change", 26, LIMIT), T("carry: dividends, funding", 26, MODEL)).arrange(DOWN, aligned_edge=LEFT, buff=0.18)
-        at(r1, 0.7, 1.35)
-        at(r2, 2.5, -1.2)
-        self.say("Those were the only two steps. Set the holdings: {a} the weight, times what the fund is worth, {b} divided by the price you can really trade at, which is the next open, {c} and by the total weight, so that a dollar in the fund carries a dollar "
-                 "of exposure.", Write(e1), a=[e1.light("w"), e1.light("k"), FadeIn(r1[0])], b=[e1.light("o", LIMIT), FadeIn(r1[1])], c=[e1.light("s", MODEL), FadeIn(r1[2])])
-        phi = foot("φ: dollars per price point.   On a new holding's first day, δ is close minus open", MUTED, 26)
-        self.say("Then let it earn: {a} units held, {b} times the change in price, {c} plus any carry, such as a dividend. {phi} Phi turns price points into dollars. And on the first day of a new holding, count from the open you paid, not from yesterday's close.",
-                 Write(e2), a=[e2.light("h"), FadeIn(r2[0])], b=[e2.light("d", LIMIT), FadeIn(r2[1])], c=[e2.light("c", MODEL), FadeIn(r2[2])], phi=FadeIn(phi), pause=0.5)
+        # the same picture, back at day 0, beside the two formulas
+        wx, wy = T("weight ½", 24, MUTED).move_to([-3.2, 1.5, 0]), T("weight −½", 24, MUTED).move_to([-3.2, -1.55, 0])
+        ux, uy = T("0.005 units", 24, GAIN).move_to([-3.2, 1.02, 0]), T("−0.010 units", 24, LOSS).move_to([-3.2, -2.03, 0])
+        self.play(day.animate.set_value(0), fund.animate.set_value(1.0), live.animate.shift(RIGHT * 0.55 + UP * 0.35), ReplacementTransform(hx, ux), ReplacementTransform(hy, uy), FadeIn(wx), FadeIn(wy), run_time=1.0)
+        e1 = Math(r"h_{i,t}=\frac{\cssId{w}{\omega_{i,t}}\,\cssId{k}{K_t}}{\cssId{o}{o_{i,t+1}}\,\varphi_{i,t}\,\cssId{s}{\sum_j|\omega_{j,t}|}}", scale=0.88)
+        at(e1, -1.75, 1.5)
+        r1 = VGroup(T("weight × fund value", 26, YELLOW), T("the next open price", 26, LIMIT), T("total weight", 26, MODEL)).arrange(DOWN, aligned_edge=LEFT, buff=0.18)
+        at(r1, 3.55, 1.4)
+        n1 = Math(r"\text{X:}\quad 0.005=\frac{\cssId{w}{\tfrac12\times 1.00}}{\cssId{o}{100}\times \cssId{s}{1}}", scale=0.85).paint(w=YELLOW, o=LIMIT, s=MODEL)
+        at(n1, -1.8, 0.2)
+        ringx, ringy = (always_redraw(lambda c=c, ys=ys: Circle(radius=0.2, color=LIMIT, stroke_width=5).move_to(c.c2p(day.get_value(), np.interp(day.get_value(), range(3), ys)))) for c, ys in ((cx, px), (cy, py)))
+        self.say("Those were the only two steps. Here they are as formulas, beside the same two assets. Set the holdings: {a} the weight, {k} times what the fund is worth, {b} divided by the price you can really trade at, which is the next open, {c} and by the total weight, so that a dollar in the fund carries a dollar "
+                 "of exposure. {n} For X, that is half of one dollar, over a hundred.", Write(e1), a=[e1.light("w"), wx.animate.set_color(YELLOW), wy.animate.set_color(YELLOW), FadeIn(r1[0])], k=[e1.light("k"), Indicate(live, scale_factor=1.1)],
+                 b=[e1.light("o", LIMIT), FadeIn(ringx), FadeIn(ringy), FadeIn(r1[1])], c=[e1.light("s", MODEL), wx.animate.set_color(MODEL), wy.animate.set_color(MODEL), FadeIn(r1[2])], n=[Write(n1), Indicate(ux, color=GAIN)], pause=0.4)
+        e2 = Math(r"K_t=K_{t-1}+\sum_i \cssId{h}{h_{i,t-1}}\,\varphi_{i,t}\,\big(\cssId{d}{\delta_{i,t}}+\cssId{c}{d_{i,t}}\big)", scale=0.95)
+        at(e2, -1.8, -1.05)
+        r2 = VGroup(T("units held", 26, YELLOW), T("price change", 26, LIMIT), T("carry (none here)", 26, MODEL)).arrange(RIGHT, buff=0.45)
+        at(r2, -1.8, -1.95)
+        n2 = Math(r"1.005=1.000+\cssId{h1}{0.005}\times\cssId{d1}{2}-\cssId{h2}{0.010}\times\cssId{d2}{0.5}", scale=0.85).paint(h=YELLOW, d=LIMIT)
+        at(n2, -1.8, -2.65)
+        risex, risey = (Line(c.c2p(1, ys[0]), c.c2p(1, ys[1]), color=LIMIT, stroke_width=8) for c, ys in ((cx, px), (cy, py)))
+        phi = foot("φ: dollars per price point, here 1.   On a new holding's first day, δ is close minus open", MUTED, 26).shift(DOWN * 0.22)
+        self.say("Then let it earn: {a} units held, {b} times the change in price, {c} plus any carry, such as a dividend. {n} On day one, that is a cent up, half a cent down. {phi} Phi turns price points into dollars. And on the first day of a new holding, count from the open you paid, not from yesterday's close.",
+                 Write(e2), FadeOut(ringx), FadeOut(ringy), a=[e2.light("h"), ux.animate.set_color(YELLOW), uy.animate.set_color(YELLOW), FadeIn(r2[0])], b=[e2.light("d", LIMIT), day.animate(run_time=0.8).set_value(1), FadeIn(risex), FadeIn(risey), FadeIn(r2[1])],
+                 c=[e2.light("c", MODEL), FadeIn(r2[2])], n=[Write(n2), fund.animate(run_time=1.1).set_value(1.005)], phi=FadeIn(phi), pause=0.5)
         self.clear_all()
 
         # costs, and failure
@@ -1085,11 +1095,22 @@ class C11Roll(Lecture):
         self.say("In our example the capital on day three is a hundred and four, not a hundred and one. {i} The holder ends almost exactly flat. {g} The glued series claims three percent. As long as the real prices are positive, so is this index.",
                  FadeIn(ci), i=[Create(li), FadeIn(ti)], g=[Create(lg), FadeIn(tg)], pause=0.6)
         self.clear_all(keep=[head])
-        rail = Line([-6, -0.4, 0], [6, -0.4, 0], color=ACTIVITY, stroke_width=6)
-        pay = VGroup(*[Arrow([x, 0.75 if i % 2 else -1.55, 0], [x, -0.35 if i % 2 else -0.45, 0], color=GAIN if i % 2 else LOSS, buff=0.05, stroke_width=6) for i, x in enumerate(np.linspace(-5, 5, 7))])
-        pt = T("a funding payment, commonly every eight hours", 28, MUTED).move_to([0, 1.3, 0])
-        self.say("Our own data avoids all this, and has another catch. A perpetual future never expires. {f} It is held near the spot price by funding payments, back and forth between longs and shorts. They are cash, so they belong in the fund's carry. Prices alone do not show them.",
-                 self.retitle(head, "Perpetual futures: funding instead of rolls", f"{K} · our data"), Create(rail), f=[FadeIn(pay, lag_ratio=0.3, run_time=2.5), FadeIn(pt)], pause=0.6)
+        cp = axes(x=(0, 56, 8), y=(97, 103, 1), x_ticks=list(range(0, 57, 8)), y_ticks=[98, 100, 102], x_label="hours", y_label="price", width=8.6, height=4.0).move_to([-2.1, -0.2, 0])
+        hrs = np.linspace(0, 56, 225)
+        spot = 100 + 0.9 * np.sin(hrs / 11) + 0.35 * np.sin(hrs / 3.1)
+        perp = spot + 1.35 * np.sin(2 * np.pi * (hrs + 4) / 32) * (1 + 0.15 * np.sin(hrs / 2.3))
+        ls, lp = cp.line(hrs, spot, WHITE, 4), cp.line(hrs, perp, ACTIVITY, 5)
+        pay = VGroup()
+        for t in range(8, 56, 8):
+            a, b = float(np.interp(t, hrs, perp)), float(np.interp(t, hrs, spot))
+            pay.add(Arrow(cp.c2p(t, a), cp.c2p(t, b), color=LOSS if a > b else GAIN, buff=0, stroke_width=6, max_tip_length_to_length_ratio=0.35))
+        words = VGroup(T("perpetual price", 28, ACTIVITY), T("spot price", 28, WHITE), T("funding, every 8 hours:", 26, MUTED), T("longs pay shorts", 28, LOSS), T("shorts pay longs", 28, GAIN)).arrange(DOWN, aligned_edge=LEFT, buff=0.26)
+        at(words, 2.9, 0.3)
+        cash = foot("Funding is cash: it belongs in the fund's carry, and prices alone do not show it", LIMIT, 26)
+        self.say("Our own data avoids all this, and has another catch. A perpetual future never expires, so nothing ties it to the spot price at the end. {f} Instead, funding payments pull it back. {l} When it trades above spot, longs usually pay shorts. {s} Below, shorts usually pay longs. "
+                 "{cash} These payments are cash, so they belong in the fund's carry. Prices alone do not show them.",
+                 self.retitle(head, "Perpetual futures: funding instead of rolls", f"{K} · our data"), FadeIn(cp), FadeIn(ls), FadeIn(lp), FadeIn(pay), FadeIn(words), FadeIn(tag()),
+                 f=Indicate(pay, scale_factor=1.05, color=YELLOW), l=Indicate(words[3], color=LOSS), s=Indicate(words[4], color=GAIN), cash=FadeIn(cash), pause=0.6)
         self.clear_all()
 
 
@@ -1297,7 +1318,7 @@ class C14Activity(Lecture):
         lt, ld = ch.line(range(1, 32), tb, CLOCK, 5), ch.line(range(1, 32), db, ACTIVITY, 5)
         tt, td = T("time bars", 28, CLOCK).next_to(ch.c2p(31, 48), RIGHT, buff=0.2), T("dollar bars", 28, ACTIVITY).next_to(ch.c2p(31, 344), RIGHT, buff=0.2)
         quiet = VGroup(ch.dot(16, 3, YELLOW, 0.12), T("3", 32, YELLOW).next_to(ch.c2p(16, 3), DOWN, buff=0.15))
-        wild = VGroup(ch.dot(30, 392, YELLOW, 0.12), T("392", 32, YELLOW).next_to(ch.c2p(30, 392), UP, buff=0.12).shift(LEFT * 0.15))
+        wild = VGroup(ch.dot(30, 392, YELLOW, 0.12), at(T("392", 32, YELLOW), ch.c2p(31.2, 1)[0] + 0.12, ch.c2p(1, 392)[1] + 0.42))
         self.say("First, where do the rows fall? {t} Half-hour bars give forty eight on every day that has data. {d} Dollar bars follow the market. {q} Three on the sixteenth. {w} Three hundred and ninety two on the thirtieth.",
                  FadeIn(head), FadeIn(ch), FadeIn(hole), t=[Create(lt, run_time=1.5), FadeIn(tt)], d=[Create(ld, run_time=2.5), FadeIn(td)], q=FadeIn(quiet), w=FadeIn(wild), pause=0.5)
         late = box(ch.c2p(25.5, 1)[0], ch.c2p(31.2, 1)[0], ch.c2p(1, 1)[1], ch.c2p(1, 1000)[1], YELLOW, 0.1, 2)
