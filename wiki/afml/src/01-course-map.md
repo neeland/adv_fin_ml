@@ -4,7 +4,7 @@ paginate: true
 size: 16:9
 math: katex
 title: "AFML Wiki · 1 · Course Map & Production Chain"
-footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-21 from frozen 31-month sweeps"
+footer: "adv_fin_ml · AFML Learning Wiki · built 2026-12-22 from frozen 31-month sweeps"
 style: |
   section { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     color: #191919; background: #ffffff; padding: 48px 64px; font-size: 24px; }

@@ -12,14 +12,16 @@ import sys
 from pathlib import Path
 
 HTML = Path(__file__).resolve().parents[1] / "wiki" / "afml" / "html"
-MEASURE = """() => [...document.querySelectorAll('section[id]')].map((s, i) => {
-  const box = s.getBoundingClientRect(), scale = box.height / s.offsetHeight || 1;
+# Marp sizes display maths only on the slide being shown, so step through the slides one by one,
+# and measure layout offsets (not screen boxes), which Marp's scaling of the slide cannot change.
+MEASURE = """() => {
+  const s = document.querySelector('svg.bespoke-marp-active section[id]');
   const footer = s.querySelector('footer');
-  const limit = footer ? footer.getBoundingClientRect().top : box.bottom;
+  const limit = footer ? footer.offsetTop : s.offsetHeight;
   const body = [...s.children].filter(e => e !== footer && e.tagName !== 'HEADER');
-  const low = Math.max(...body.map(e => e.getBoundingClientRect().bottom));
-  return [i + 1, Math.round((low - limit) / scale), (s.querySelector('h1,h2') || {}).textContent];
-})"""
+  const low = Math.max(...body.map(e => e.offsetTop + e.offsetHeight));
+  return [Math.round(low - limit), (s.querySelector('h1,h2') || {}).textContent];
+}"""
 
 
 def main() -> int:
@@ -33,9 +35,13 @@ def main() -> int:
         page = browser.new_page(viewport={"width": 1280, "height": 720})
         for deck in decks:
             page.goto(deck.as_uri(), wait_until="load")
-            page.add_style_tag(content="svg.bespoke-marp-slide{display:block!important}")
             page.evaluate("document.fonts.ready")
-            for i, over, title in page.evaluate(MEASURE):
+            n = page.evaluate("document.querySelectorAll('svg.bespoke-marp-slide').length")
+            for i in range(1, n + 1):
+                page.evaluate(f"location.hash = '#{i}'")
+                page.wait_for_function(f"document.querySelector('svg.bespoke-marp-active section[id=\"{i}\"]')")
+                page.wait_for_timeout(40)
+                over, title = page.evaluate(MEASURE)
                 if over > 0:
                     bad += 1
                     print(f"{deck.stem} slide {i}: {over}px too long · {title}")

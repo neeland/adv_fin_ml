@@ -34,6 +34,11 @@ dev = [
 datasets = ["numerapi>=2.19"]
 # Optional: `uv sync --group tutor` lets the Jupyter MCP server see and run your open notebook
 tutor = ["jupyter-collaboration>=4", "jupyter-mcp-tools>=0.1"]
+video = [
+    "kokoro-onnx>=0.6.1",
+    "manim>=0.22.1",
+    "soundfile>=0.14.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -55,6 +60,9 @@ select = ["E", "F", "I", "B"]
 "scripts/build_wiki.py" = ["E501"]  # 16:9 Marp markdown slides & inline SVG templates
 "scripts/wiki_chapters.py" = ["E501"]  # 22 chapter Marp slide templates
 "scripts/publish_github_wiki.py" = ["E501"]  # Markdown page templates
+"videos/*.py" = ["E501"]  # narration is prose; Manim layout calls are long
+"scripts/wiki_figures.py" = ["E501"]  # long printed summaries of measured results
+"scripts/check_slides.py" = ["E501"]  # JavaScript run in the browser
 
 [tool.jupytext]
 formats = "notebooks///ipynb,notebooks///py:percent"

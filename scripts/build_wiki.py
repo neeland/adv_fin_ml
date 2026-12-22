@@ -124,7 +124,7 @@ def chapter_slides(ch: str) -> str | None:
 
 
 # summary slides that need smaller type to fit; scripts/check_slides.py finds them
-DENSE = {("02-part1-data-analysis", 5),
+DENSE = {("04-part3-backtesting", 4), ("02-part1-data-analysis", 5),
          ("ch05-fractional-differentiation", 3), ("ch19-microstructural-features", 4)}
 
 
