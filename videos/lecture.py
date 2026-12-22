@@ -330,14 +330,7 @@ class Readout(VGroup):
         x, y, _ = self.where.get_center()
         new.shift([x - new.get_left()[0], y - new.baseline, 0])
         at = 1 if self.label else 0
-        self.submobjects[at].set_opacity(0)  # Manim still draws the old text until the play call ends
         self.submobjects[at] = new
-
-    def __deepcopy__(self, memo):
-        """Copies are frozen: a fade needs its start and end to keep the same letters."""
-        new = super().__deepcopy__(memo)
-        new.updaters = []
-        return new
 
 
 def readout(label: str, value, fmt="{:.2f}", color=WHITE, size: float = 30) -> Readout:
