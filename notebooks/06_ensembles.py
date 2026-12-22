@@ -144,10 +144,12 @@ trades = data.load_trades()
 db = bars.dollar_bars(trades, trades["dollar"].sum() / 6000)
 close = db["close"]
 
+gap = bars.spans_silence(db)  # bars whose return covers more than 1h without a trade
 t1 = labeling.vertical_barrier(close.index[::2], close, n_bars=50).dropna()
+t1 = t1[~labeling.crosses(t1, gap)]  # a label across missing data records a jump nobody could trade
 ret = close.reindex(t1.to_numpy()).to_numpy() / close.reindex(t1.index).to_numpy() - 1
 y = pd.Series(np.sign(ret), index=t1.index)
-X = features.bar_features(db).reindex(t1.index)
+X = features.bar_features(db, skip=gap).reindex(t1.index)
 ok = X.notna().all(axis=1) & (y != 0)
 X, y, t1 = X[ok], y[ok], t1[ok]
 u_bar = weights.average_uniqueness(close.index, t1).mean()
@@ -241,4 +243,4 @@ ax.legend(loc="lower right")
 #    fold so axis-aligned tree splits capture diagonal boundaries, and compare default RF's OOB accuracy directly
 #    against shuffled stratified $k$-fold CV (`07_purged_cv`).
 # 5. **Event-sampled labels.** Repeat the table on the sparse CUSUM triple-barrier labels from notebook `03_labelling`
-#    (where $\bar u$ is much higher). How much smaller is the default RF's OOB inflation?
+#    (where $\bar u$ is several times higher). How much smaller is the default RF's OOB inflation?
