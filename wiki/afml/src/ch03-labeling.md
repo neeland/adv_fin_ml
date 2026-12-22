@@ -540,7 +540,7 @@ two = pd.DataFrame({"label": [1] * 97 + [0] * 3})
 assert len(labeling.drop_rare_labels(two)) == 100   # never leaves a single class
 ```
 
-Our triple-barrier labels hit this case. Of 1,707 events, only 4 end at the vertical barrier (Result 2). Any class built from those, such as "label 0 at expiry", would be far too rare to learn.
+Our triple-barrier labels hit this case. With $1\sigma$ barriers, fewer than 1 in 1,000 events end at the vertical barrier (Result 2). Any class built from those, such as "label 0 at expiry", would be far too rare to learn.
 
 Dropping is not the only option. You can also **merge** a rare class into a neighbour, **reweight** classes (`class_weight="balanced"` in scikit-learn), or **redesign the barriers** so the class is not rare. That last option is often the honest one: a class that almost never happens may come from a set-up you did not intend.
 
@@ -574,7 +574,7 @@ Commit to a number for each, then read on.
 | Bars, horizon | $\tau$ | Zeros by day | Rank correlation with the day's volatility |
 |---|---|---|---|
 | 5-minute, 12 bars | fixed | 4% to 55% | **−0.84** |
-| 5-minute, 12 bars | scaled | 21% to 44% | −0.01 |
+| 5-minute, 12 bars | scaled | 21% to 44% | −0.18 |
 | Dollar, 20 bars | fixed | 0% to 40% | −0.14 |
 | Dollar, 20 bars | scaled | 3% to 72% | +0.15 |
 
@@ -585,7 +585,7 @@ Commit to a number for each, then read on.
 
 ## Reading Result 1
 
-**On time bars, a fixed threshold is a volatility gauge.** The calmer the day, the more zeros. A classifier can score well on these labels by recognising the *regime*, which is easy, instead of the *direction*, which is the point. Scaling $\tau$ removes the link and halves the spread between days.
+**On time bars, a fixed threshold is a volatility gauge.** The calmer the day, the more zeros. A classifier can score well on these labels by recognising the *regime*, which is easy, instead of the *direction*, which is the point. Scaling $\tau$ removes most of the link and more than halves the spread between days.
 
 **On dollar bars the link is already weak.** Sampling by value traded has done much of the work. So there are two separate remedies for flaw 1: scale the threshold, or change the clock.
 
@@ -600,16 +600,16 @@ One more caution: a month-wide median $\tau$ is itself look-ahead. It is fine fo
 
 ## Result 2: noise decides the label mix
 
-*Measured* on 1,707 CUSUM events. The **placebo** flips the sign of every bar return at random, then recomputes volatility, events and labels, 200 times. It keeps the size and order of the moves and destroys any direction.
+*Measured* on 1,766 CUSUM events. The one bar whose return spans the missing day is left out of the volatility, the events and the labels (Chapter 2, Result 3). The **placebo** flips the sign of every bar return at random, then recomputes volatility, events and labels, 200 times. It keeps the size and order of the moves and destroys any direction.
 
 | Barriers $(\pi, \varsigma)$ | profit-take | stop-loss | expiry | (3.1b) | (3.1d) | Placebo profit-take |
 |---|---|---|---|---|---|---|
-| (1, 1) | 50.4% | 49.4% | 0.2% | 50% | 50% | 49.8 ± 1.3% |
-| (2, 1) | 38.7% | 60.6% | 0.8% | 33% | 38% | 37.6 ± 1.4% |
-| (1, 2) | 62.4% | 36.8% | 0.8% | 67% | 62% | 61.6 ± 1.5% |
-| (2, 2) | 49.7% | 47.0% | 3.3% | 50% | 50% | 48.0 ± 1.8% |
-| (3, 3) | 42.7% | 39.2% | 18.1% | – | – | 40.2 ± 2.2% |
-| (4.5, 4.5) | 27.1% | 25.1% | 47.9% | – | – | 25.5 ± 2.1% |
+| (1, 1) | 51.0% | 49.0% | 0.0% | 50% | 50% | 50.0 ± 1.2% |
+| (2, 1) | 39.5% | 60.2% | 0.3% | 33% | 38% | 37.8 ± 1.4% |
+| (1, 2) | 62.7% | 36.9% | 0.4% | 67% | 62% | 61.8 ± 1.4% |
+| (2, 2) | 50.2% | 47.1% | 2.7% | 50% | 50% | 48.4 ± 1.8% |
+| (3, 3) | 43.3% | 39.2% | 17.5% | – | – | 40.6 ± 2.2% |
+| (4.5, 4.5) | 27.5% | 25.0% | 47.5% | – | – | 25.7 ± 2.1% |
 
 ![Histogram of the profit-take share for barriers two and one over 200 placebo tapes. The real tape and the overshoot formula fall inside it; the uncorrected formula falls outside](../html/img/ch03-placebo.svg)
 
@@ -622,7 +622,7 @@ One more caution: a month-wide median $\tau$ is itself look-ahead. It is fine fo
 
 **There is no detectable direction here.** Every measured share is within about 1.5 placebo standard deviations of the placebo mean. Compared with the uncorrected (3.1b), the (2, 1) row looks like a 5-point edge. It is overshoot.
 
-**With $1\sigma$ barriers the expiry is decoration.** The median event lasts 2 bars and 4 of 1,707 reach bar 20. At $4.5\sigma$, as the $\sqrt{h}$ rule suggests, about half do.
+**With $1\sigma$ barriers the expiry is decoration.** The median event lasts 2 bars, and fewer than 1 in 1,000 reach bar 20. At $4.5\sigma$, as the $\sqrt{h}$ rule suggests, about half do.
 
 **Formulas (3.1b) and (3.1d) ignore the expiry**, so they do not apply to the last two rows. The placebo still does, which is why it is the better tool.
 
@@ -635,15 +635,15 @@ One more caution: a month-wide median $\tau$ is itself look-ahead. It is fine fo
 
 ## Result 3: meta-labelling on real data
 
-![Precision of bets taken against the secondary model's threshold, for six random seeds, with the 5th to 95th percentile band from shuffled labels. The real lines lie mostly inside the band](../html/img/ch03-meta.svg)
+![Precision of bets taken against the secondary model's threshold, for six random seeds, with a band from shuffled labels. The lines sit inside the band at low thresholds and near or above its top at high ones](../html/img/ch03-meta.svg)
 
-*Measured:* the primary bets in the direction of each CUSUM breakout. Of 1,598 bets with complete features, **51.8%** made money, 1.4 standard errors above a coin flip. The secondary is a random forest on simple bar features, scored with purged 5-fold cross-validation.
+*Measured:* the primary bets in the direction of each CUSUM breakout. Of 1,657 bets with complete features, **51.8%** made money, 1.5 standard errors above a coin flip. The secondary is a random forest on simple bar features, scored with purged 5-fold cross-validation.
 
-| Six random seeds | Bets taken | Precision |
-|---|---|---|
-| no filter | 100% | 51.8% |
-| threshold 0.50 | 55% to 57% | 51.4% to 52.8% |
-| threshold 0.55 | 6% to 8% | 53.2% to 59.8% |
+| Six random seeds | Bets taken | Precision | Shuffled labels, 5th to 95th percentile |
+|---|---|---|---|
+| no filter | 100% | 51.8% | |
+| threshold 0.50 | 57% to 59% | 51.3% to 52.9% | 49.8% to 54.3% |
+| threshold 0.55 | 8% to 9% | 55.6% to 61.7% | 45.3% to 58.1% |
 
 ---
 
@@ -652,13 +652,15 @@ One more caution: a month-wide median $\tau$ is itself look-ahead. It is fine fo
 
 ## Reading Result 3
 
-**The features show no detectable ability to tell good breakouts from bad.** The AUC (the chance that a random winner is ranked above a random loser) is 0.505 to 0.509. Shuffled labels give 0.501 ± 0.021.
+**A hint, not a finding.** The AUC (the chance that a random winner is ranked above a random loser) is 0.516 to 0.521. Shuffled labels give 0.501 ± 0.018, so the real model is about one standard deviation above luck.
 
-**One seed would have misled us.** At a threshold of 0.55, one seed reports 59.8% and another 53.2%, on the same data. Quote a range, never the best run.
+**The right-hand side of the chart looks better than it is.** At 0.55, four of six seeds beat the band. But the seeds share the same 1,657 bets, so they are not six pieces of evidence. We also looked at thirteen thresholds, and the best of thirteen is often outside a band drawn for one. The honest next step is to fix *one* threshold now and test it on new months.
 
-**A win rate above 50% still lost money.** The average win was 61 basis points and the average loss 69, so the mean bet returned −1.7 basis points before costs, with a standard error of 3.3. Barriers fix where you *try* to exit; overshoot decides what you get.
+**A win rate is not a profit.** The average win was 61 basis points and the average loss 63, so the mean bet earned 1.3 basis points before costs, with a standard error of 1.6. A taker fee of 5 basis points on each side is far larger.
 
-**What would change this?** Informative features (Chapters 5, 8 and 17–19) or a primary with a real edge. Notebook `03x_bars_and_labels` repeats the test over 31 symbol-months.
+> **The missing day again.** With that single bar left in, the same calculation says the mean bet *loses* 1.7 basis points. One bad row changed the sign of the answer.
+
+Notebook `03x_bars_and_labels` asks the same question over 31 symbol-months.
 
 ---
 

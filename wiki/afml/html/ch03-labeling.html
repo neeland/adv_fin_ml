@@ -2913,7 +2913,7 @@ kept = labeling.drop_rare_labels(labels, min_share=<span class="hljs-number">0.0
 two = pd.DataFrame({<span class="hljs-string">&quot;label&quot;</span>: [<span class="hljs-number">1</span>] * <span class="hljs-number">97</span> + [<span class="hljs-number">0</span>] * <span class="hljs-number">3</span>})
 <span class="hljs-keyword">assert</span> <span class="hljs-built_in">len</span>(labeling.drop_rare_labels(two)) == <span class="hljs-number">100</span>   <span class="hljs-comment"># never leaves a single class</span>
 </code></pre>
-<p>Our triple-barrier labels hit this case. Of 1,707 events, only 4 end at the vertical barrier (Result 2). Any class built from those, such as &quot;label 0 at expiry&quot;, would be far too rare to learn.</p>
+<p>Our triple-barrier labels hit this case. With <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>σ</mi></mrow><annotation encoding="application/x-tex">1\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span></span></span></span> barriers, fewer than 1 in 1,000 events end at the vertical barrier (Result 2). Any class built from those, such as &quot;label 0 at expiry&quot;, would be far too rare to learn.</p>
 <p>Dropping is not the only option. You can also <strong>merge</strong> a rare class into a neighbour, <strong>reweight</strong> classes (<code>class_weight=&quot;balanced&quot;</code> in scikit-learn), or <strong>redesign the barriers</strong> so the class is not rare. That last option is often the honest one: a class that almost never happens may come from a set-up you did not intend.</p>
 <footer>adv_fin_ml · AFML Learning Wiki · built 2026-12-22 from frozen 31-month sweeps</footer>
 </section>
@@ -3157,7 +3157,7 @@ footer { color: #9c9c9c; font-size: 13px; }
 <td>5-minute, 12 bars</td>
 <td>scaled</td>
 <td>21% to 44%</td>
-<td>−0.01</td>
+<td>−0.18</td>
 </tr>
 <tr>
 <td>Dollar, 20 bars</td>
@@ -3279,7 +3279,7 @@ section img { max-height: 410px; display: block; margin: 8px auto; }
 footer { color: #9c9c9c; font-size: 13px; }
 ;" data-marpit-pagination-total="34" data-size="16:9"><div class="kicker">Chapter 3 · 24 of 32</div>
 <h2 id="reading-result-1">Reading Result 1</h2>
-<p><strong>On time bars, a fixed threshold is a volatility gauge.</strong> The calmer the day, the more zeros. A classifier can score well on these labels by recognising the <em>regime</em>, which is easy, instead of the <em>direction</em>, which is the point. Scaling <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span></span></span></span> removes the link and halves the spread between days.</p>
+<p><strong>On time bars, a fixed threshold is a volatility gauge.</strong> The calmer the day, the more zeros. A classifier can score well on these labels by recognising the <em>regime</em>, which is easy, instead of the <em>direction</em>, which is the point. Scaling <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span></span></span></span> removes most of the link and more than halves the spread between days.</p>
 <p><strong>On dollar bars the link is already weak.</strong> Sampling by value traded has done much of the work. So there are two separate remedies for flaw 1: scale the threshold, or change the clock.</p>
 <p><strong>Do not over-read the dollar-bar range.</strong> The days with 0% and 40% zeros are quiet days with a few dozen bars at most, and each label shares most of its 20-bar window with the next. A handful of independent observations can land anywhere.</p>
 <p>One more caution: a month-wide median <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span></span></span></span> is itself look-ahead. It is fine for describing data, not for a backtest.</p>
@@ -3389,7 +3389,7 @@ section img { max-height: 410px; display: block; margin: 8px auto; }
 footer { color: #9c9c9c; font-size: 13px; }
 ;" data-marpit-pagination-total="34" data-size="16:9"><div class="kicker">Chapter 3 · 25 of 32</div>
 <h2 id="result-2-noise-decides-the-label-mix">Result 2: noise decides the label mix</h2>
-<p><em>Measured</em> on 1,707 CUSUM events. The <strong>placebo</strong> flips the sign of every bar return at random, then recomputes volatility, events and labels, 200 times. It keeps the size and order of the moves and destroys any direction.</p>
+<p><em>Measured</em> on 1,766 CUSUM events. The one bar whose return spans the missing day is left out of the volatility, the events and the labels (Chapter 2, Result 3). The <strong>placebo</strong> flips the sign of every bar return at random, then recomputes volatility, events and labels, 200 times. It keeps the size and order of the moves and destroys any direction.</p>
 <table>
 <thead>
 <tr>
@@ -3405,57 +3405,57 @@ footer { color: #9c9c9c; font-size: 13px; }
 <tbody>
 <tr>
 <td>(1, 1)</td>
-<td>50.4%</td>
-<td>49.4%</td>
-<td>0.2%</td>
+<td>51.0%</td>
+<td>49.0%</td>
+<td>0.0%</td>
 <td>50%</td>
 <td>50%</td>
-<td>49.8 ± 1.3%</td>
+<td>50.0 ± 1.2%</td>
 </tr>
 <tr>
 <td>(2, 1)</td>
-<td>38.7%</td>
-<td>60.6%</td>
-<td>0.8%</td>
+<td>39.5%</td>
+<td>60.2%</td>
+<td>0.3%</td>
 <td>33%</td>
 <td>38%</td>
-<td>37.6 ± 1.4%</td>
+<td>37.8 ± 1.4%</td>
 </tr>
 <tr>
 <td>(1, 2)</td>
-<td>62.4%</td>
-<td>36.8%</td>
-<td>0.8%</td>
+<td>62.7%</td>
+<td>36.9%</td>
+<td>0.4%</td>
 <td>67%</td>
 <td>62%</td>
-<td>61.6 ± 1.5%</td>
+<td>61.8 ± 1.4%</td>
 </tr>
 <tr>
 <td>(2, 2)</td>
-<td>49.7%</td>
-<td>47.0%</td>
-<td>3.3%</td>
+<td>50.2%</td>
+<td>47.1%</td>
+<td>2.7%</td>
 <td>50%</td>
 <td>50%</td>
-<td>48.0 ± 1.8%</td>
+<td>48.4 ± 1.8%</td>
 </tr>
 <tr>
 <td>(3, 3)</td>
-<td>42.7%</td>
+<td>43.3%</td>
 <td>39.2%</td>
-<td>18.1%</td>
+<td>17.5%</td>
 <td>–</td>
 <td>–</td>
-<td>40.2 ± 2.2%</td>
+<td>40.6 ± 2.2%</td>
 </tr>
 <tr>
 <td>(4.5, 4.5)</td>
-<td>27.1%</td>
-<td>25.1%</td>
-<td>47.9%</td>
+<td>27.5%</td>
+<td>25.0%</td>
+<td>47.5%</td>
 <td>–</td>
 <td>–</td>
-<td>25.5 ± 2.1%</td>
+<td>25.7 ± 2.1%</td>
 </tr>
 </tbody>
 </table>
@@ -3567,7 +3567,7 @@ footer { color: #9c9c9c; font-size: 13px; }
 ;" data-marpit-pagination-total="34" data-size="16:9"><div class="kicker">Chapter 3 · 26 of 32</div>
 <h2 id="reading-result-2">Reading Result 2</h2>
 <p><strong>There is no detectable direction here.</strong> Every measured share is within about 1.5 placebo standard deviations of the placebo mean. Compared with the uncorrected (3.1b), the (2, 1) row looks like a 5-point edge. It is overshoot.</p>
-<p><strong>With <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>σ</mi></mrow><annotation encoding="application/x-tex">1\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span></span></span></span> barriers the expiry is decoration.</strong> The median event lasts 2 bars and 4 of 1,707 reach bar 20. At <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4.5</mn><mi>σ</mi></mrow><annotation encoding="application/x-tex">4.5\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4.5</span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span></span></span></span>, as the <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mi>h</mi></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{h}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1078em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal">h</span></span></span><span style="top:-2.8922em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+<p><strong>With <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>σ</mi></mrow><annotation encoding="application/x-tex">1\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span></span></span></span> barriers the expiry is decoration.</strong> The median event lasts 2 bars, and fewer than 1 in 1,000 reach bar 20. At <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4.5</mn><mi>σ</mi></mrow><annotation encoding="application/x-tex">4.5\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4.5</span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span></span></span></span>, as the <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mi>h</mi></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{h}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1078em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal">h</span></span></span><span style="top:-2.8922em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
 c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
 c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
 c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
@@ -3687,14 +3687,15 @@ section img { max-height: 410px; display: block; margin: 8px auto; }
 footer { color: #9c9c9c; font-size: 13px; }
 ;" data-marpit-pagination-total="34" data-size="16:9"><div class="kicker">Chapter 3 · 27 of 32</div>
 <h2 id="result-3-meta-labelling-on-real-data">Result 3: meta-labelling on real data</h2>
-<p><img src="img/ch03-meta.svg" alt="Precision of bets taken against the secondary model's threshold, for six random seeds, with the 5th to 95th percentile band from shuffled labels. The real lines lie mostly inside the band" /></p>
-<p><em>Measured:</em> the primary bets in the direction of each CUSUM breakout. Of 1,598 bets with complete features, <strong>51.8%</strong> made money, 1.4 standard errors above a coin flip. The secondary is a random forest on simple bar features, scored with purged 5-fold cross-validation.</p>
+<p><img src="img/ch03-meta.svg" alt="Precision of bets taken against the secondary model's threshold, for six random seeds, with a band from shuffled labels. The lines sit inside the band at low thresholds and near or above its top at high ones" /></p>
+<p><em>Measured:</em> the primary bets in the direction of each CUSUM breakout. Of 1,657 bets with complete features, <strong>51.8%</strong> made money, 1.5 standard errors above a coin flip. The secondary is a random forest on simple bar features, scored with purged 5-fold cross-validation.</p>
 <table>
 <thead>
 <tr>
 <th>Six random seeds</th>
 <th>Bets taken</th>
 <th>Precision</th>
+<th>Shuffled labels, 5th to 95th percentile</th>
 </tr>
 </thead>
 <tbody>
@@ -3702,16 +3703,19 @@ footer { color: #9c9c9c; font-size: 13px; }
 <td>no filter</td>
 <td>100%</td>
 <td>51.8%</td>
+<td></td>
 </tr>
 <tr>
 <td>threshold 0.50</td>
-<td>55% to 57%</td>
-<td>51.4% to 52.8%</td>
+<td>57% to 59%</td>
+<td>51.3% to 52.9%</td>
+<td>49.8% to 54.3%</td>
 </tr>
 <tr>
 <td>threshold 0.55</td>
-<td>6% to 8%</td>
-<td>53.2% to 59.8%</td>
+<td>8% to 9%</td>
+<td>55.6% to 61.7%</td>
+<td>45.3% to 58.1%</td>
 </tr>
 </tbody>
 </table>
@@ -3821,10 +3825,13 @@ section img { max-height: 410px; display: block; margin: 8px auto; }
 footer { color: #9c9c9c; font-size: 13px; }
 ;" data-marpit-pagination-total="34" data-size="16:9"><div class="kicker">Chapter 3 · 28 of 32</div>
 <h2 id="reading-result-3">Reading Result 3</h2>
-<p><strong>The features show no detectable ability to tell good breakouts from bad.</strong> The AUC (the chance that a random winner is ranked above a random loser) is 0.505 to 0.509. Shuffled labels give 0.501 ± 0.021.</p>
-<p><strong>One seed would have misled us.</strong> At a threshold of 0.55, one seed reports 59.8% and another 53.2%, on the same data. Quote a range, never the best run.</p>
-<p><strong>A win rate above 50% still lost money.</strong> The average win was 61 basis points and the average loss 69, so the mean bet returned −1.7 basis points before costs, with a standard error of 3.3. Barriers fix where you <em>try</em> to exit; overshoot decides what you get.</p>
-<p><strong>What would change this?</strong> Informative features (Chapters 5, 8 and 17–19) or a primary with a real edge. Notebook <code>03x_bars_and_labels</code> repeats the test over 31 symbol-months.</p>
+<p><strong>A hint, not a finding.</strong> The AUC (the chance that a random winner is ranked above a random loser) is 0.516 to 0.521. Shuffled labels give 0.501 ± 0.018, so the real model is about one standard deviation above luck.</p>
+<p><strong>The right-hand side of the chart looks better than it is.</strong> At 0.55, four of six seeds beat the band. But the seeds share the same 1,657 bets, so they are not six pieces of evidence. We also looked at thirteen thresholds, and the best of thirteen is often outside a band drawn for one. The honest next step is to fix <em>one</em> threshold now and test it on new months.</p>
+<p><strong>A win rate is not a profit.</strong> The average win was 61 basis points and the average loss 63, so the mean bet earned 1.3 basis points before costs, with a standard error of 1.6. A taker fee of 5 basis points on each side is far larger.</p>
+<blockquote>
+<p><strong>The missing day again.</strong> With that single bar left in, the same calculation says the mean bet <em>loses</em> 1.7 basis points. One bad row changed the sign of the answer.</p>
+</blockquote>
+<p>Notebook <code>03x_bars_and_labels</code> asks the same question over 31 symbol-months.</p>
 <footer>adv_fin_ml · AFML Learning Wiki · built 2026-12-22 from frozen 31-month sweeps</footer>
 </section>
 </foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="30" data-paginate="true" data-footer="adv_fin_ml · AFML Learning Wiki · built 2026-12-22 from frozen 31-month sweeps" data-class="text" data-style="section { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
