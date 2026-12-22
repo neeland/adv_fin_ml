@@ -415,14 +415,24 @@ class Chart(VGroup):
 
     def hline(self, y: float, color=LIMIT, dashed: bool = True, x0=None, x1=None, width: float = 3):
         ends = (self.c2p(self.x0 if x0 is None else x0, y), self.c2p(self.x1 if x1 is None else x1, y))
-        return (DashedLine if dashed else Line)(*ends, color=color, stroke_width=width)
+        return (SteadyDashes if dashed else Line)(*ends, color=color, stroke_width=width)
 
     def vline(self, x: float, color=LIMIT, dashed: bool = True, y0=None, y1=None, width: float = 3):
         ends = (self.c2p(x, self.y0 if y0 is None else y0), self.c2p(x, self.y1 if y1 is None else y1))
-        return (DashedLine if dashed else Line)(*ends, color=color, stroke_width=width)
+        return (SteadyDashes if dashed else Line)(*ends, color=color, stroke_width=width)
 
     def dot(self, x: float, y: float, color=WHITE, radius: float = 0.08) -> Dot:
         return Dot(self.c2p(x, y), color=color, radius=radius)
+
+
+class SteadyDashes(DashedLine):
+    """A dashed line whose dash count ignores rounding noise in its length.
+
+    Lines redrawn on every frame must keep the same number of dashes, or a fade over them crashes.
+    """
+
+    def _calculate_num_dashes(self) -> int:
+        return max(2, int(np.ceil(round(self.get_length() / self.dash_length * self.dashed_ratio, 6))))
 
 
 def _ticks(span, given, fmt):
