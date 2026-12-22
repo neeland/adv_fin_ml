@@ -874,8 +874,8 @@ class C09Fund(Lecture):
         head = self.title("The ETF trick: follow one dollar", f"{K} · §2.4.1")
         day = ValueTracker(0)
         px, py = [100, 102, 101], [50, 50.5, 49.5]
-        cx = axes(x=(0, 2, 1), y=(99, 103, 1), x_ticks=[0, 1, 2], y_ticks=[100, 102], x_label="day", y_label="price of X, held long", width=3.5, height=1.45).move_to([-4.6, 1.15, 0])
-        cy = axes(x=(0, 2, 1), y=(49, 51, 1), x_ticks=[0, 1, 2], y_ticks=[49, 50, 51], x_label="day", y_label="price of Y, held short", width=3.5, height=1.45).move_to([-4.6, -1.75, 0])
+        cx = axes(x=(0, 2, 1), y=(99, 103, 1), x_ticks=[0, 1, 2], y_ticks=[100, 102], x_label="day", y_label="price of X, held long", width=3.5, height=1.45).move_to([-4.6, 0.95, 0])
+        cy = axes(x=(0, 2, 1), y=(49, 51, 1), x_ticks=[0, 1, 2], y_ticks=[49, 50, 51], x_label="day", y_label="price of Y, held short", width=3.5, height=1.45).move_to([-4.6, -1.9, 0])
 
         def follow(c, ys, color):
             return always_redraw(lambda: VGroup(c.line(np.linspace(0, max(day.get_value(), 0.01), 12), np.interp(np.linspace(0, max(day.get_value(), 0.01), 12), range(3), ys), color, 5),
@@ -888,7 +888,7 @@ class C09Fund(Lecture):
         live = at(readout("fund value", fund, "${:.3f}", YELLOW, 38), 1.9, 2.35)
         self.say("So do not model the spread. Model a tiny fund. {go} Put in one dollar, run the strategy, and write down what the fund is worth each day. That gives a single price series.",
                  FadeIn(head), FadeIn(tag()), go=[FadeIn(ck), FadeIn(kdots), FadeIn(live)])
-        hx, hy = T("0.005 units of X", 28, GAIN).move_to([-0.6, 1.35, 0]), T("−0.010 units of Y", 28, LOSS).move_to([-0.6, -1.5, 0])
+        hx, hy = T("0.005 units of X", 28, GAIN).move_to([-0.6, 1.15, 0]), T("−0.010 units of Y", 28, LOSS).move_to([-0.6, -1.65, 0])
         self.say("{x} Fifty cents buys X at one hundred. That is point oh oh five units. {y} The other fifty cents is short Y at fifty: minus one hundredth of a unit. These two holdings now stay fixed.",
                  x=[FadeIn(cx), FadeIn(lx), FadeIn(hx)], y=[FadeIn(cy), FadeIn(ly), FadeIn(hy)])
 
@@ -896,12 +896,12 @@ class C09Fund(Lecture):
             c = T(text, 32, color, weight="BOLD").move_to(start)
             return c, c.animate(run_time=1.1).move_to(xy).set_opacity(0)
 
-        d1x, m1x = pay("+0.010", GAIN, [-0.6, 0.8, 0], live.get_center())
-        d1y, m1y = pay("−0.005", LOSS, [-0.6, -2.05, 0], live.get_center())
+        d1x, m1x = pay("+0.010", GAIN, [-0.6, 0.6, 0], live.get_center())
+        d1y, m1y = pay("−0.005", LOSS, [-0.6, -2.2, 0], live.get_center())
         self.say("Day one. {go} X gains two dollars, on point oh oh five units: plus one cent. Y rises by half a dollar, and we are short: minus half a cent. {add} The fund is worth one point oh oh five.",
                  go=[day.animate(run_time=1.5).set_value(1), FadeIn(d1x), FadeIn(d1y)], add=[m1x, m1y, fund.animate(run_time=1.1).set_value(1.005), FadeIn(ck.dot(1, 1.005, YELLOW, 0.11)), Create(ck.line([0, 1], [1, 1.005], YELLOW, 5))])
-        d2x, m2x = pay("−0.005", LOSS, [-0.6, 0.8, 0], live.get_center())
-        d2y, m2y = pay("+0.010", GAIN, [-0.6, -2.05, 0], live.get_center())
+        d2x, m2x = pay("−0.005", LOSS, [-0.6, 0.6, 0], live.get_center())
+        d2y, m2y = pay("+0.010", GAIN, [-0.6, -2.2, 0], live.get_center())
         self.say("Day two. {go} X gives back a dollar: minus half a cent. But Y falls by a dollar, and the short earns a full cent. {add} One point oh one.",
                  go=[day.animate(run_time=1.5).set_value(2), FadeIn(d2x), FadeIn(d2y)], add=[m2x, m2y, fund.animate(run_time=1.1).set_value(1.01), FadeIn(ck.dot(2, 1.01, YELLOW, 0.11)), Create(ck.line([1, 2], [1.005, 1.01], YELLOW, 5))], pause=0.8)
         for m in (lx, ly):
@@ -943,7 +943,7 @@ class C09Fund(Lecture):
         ground = Line([1.6, base, 0], [5.2, base, 0], color=WHITE, stroke_width=3)
         gl = T("zero", 26, MUTED).move_to([5.7, base, 0])
         ry = at(readout("price of Y", y, "{:.0f}", LOSS, 40), -5.6, 0.8)
-        rk = at(readout("fund value", k, "${:+.2f}", lambda v: YELLOW if v > 0 else LOSS, 40), -5.6, -0.2)
+        rk = at(readout("fund value, $", k, "{:+.2f}", lambda v: YELLOW if v > 0 else LOSS, 40), -5.6, -0.2)
         self.say("Can it still go wrong? Yes. We are short one hundredth of a unit of Y. {go} If Y runs from fifty to a hundred and sixty before the next rebalance, the short loses a dollar ten, and the fund is below zero. {end} Rebalance before a short leg can do that.",
                  FadeIn(head), FadeIn(vessel), FadeIn(ground), FadeIn(gl), FadeIn(ry), FadeIn(rk), FadeIn(tag("X unchanged")), go=y.animate(run_time=5).set_value(160), end=Indicate(ry), pause=0.7)
         self.clear_all()
@@ -1047,7 +1047,7 @@ class C11Roll(Lecture):
         self.clear_all()
 
         head = self.title("Forty rolls later", f"{K} · §2.4.3")
-        c2 = axes(x=(0, 40, 10), y=(-40, 240, 40), y_ticks=[0, 100, 200], x_label="number of rolls, each with a gap of 3", y_label="adjusted price; the real one stays at 100", width=8.4, height=4.1).move_to([-1.9, -0.5, 0])
+        c2 = axes(x=(0, 40, 10), y=(-40, 240, 40), y_ticks=[0, 100, 200], x_label="number of rolls, each with a gap of 3", y_label="adjusted price; the real one stays at 100", width=8.4, height=4.0).move_to([-1.9, -0.25, 0])
         n = ValueTracker(0.01)
         zero, real = c2.hline(0, GREY, dashed=False, width=2), c2.hline(100, WHITE, width=3)
 
@@ -1062,18 +1062,20 @@ class C11Roll(Lecture):
         t1 = VGroup(T("end matched", 28, ACTIVITY), T("the past was lifted", 26, ACTIVITY), T("to 220", 26, ACTIVITY)).arrange(DOWN, aligned_edge=LEFT, buff=0.1)
         at(t0, 3.0, c2.c2p(0, -5)[1])
         at(t1, 3.0, c2.c2p(0, 175)[1])
+        self.add(s0)
         self.say("Now let the real price stand still at a hundred, and keep rolling, with a gap of three every time. {go} Matched at the start, the series sinks, and after thirty four rolls it is below zero. Log returns of that mean nothing. "
                  "{b} Matched at the end, look at the left hand side. Every new roll lifts the whole past.", FadeIn(head), FadeIn(c2), FadeIn(zero), FadeIn(real), FadeIn(tag()),
-                 go=[FadeIn(s0, run_time=0.1), n.animate(run_time=6, rate_func=linear).set_value(40), FadeIn(t0)], b=[FadeIn(s1), FadeIn(t1), n.animate(run_time=0.4).set_value(0.01)])
+                 go=[n.animate(run_time=6, rate_func=linear).set_value(40), FadeIn(t0)], b=[FadeIn(t1), n.animate(run_time=0.4).set_value(0.01)])
+        self.add(s1)
         self.play(n.animate(run_time=4, rate_func=linear).set_value(40))
         rew = foot("Matched at the end, history is rewritten: the level knows the future", WARN)
         self.say("History is rewritten, so the level contains the future. Use differences as features, never that level.", FadeIn(rew), pause=0.7)
         self.clear_all()
 
         head = self.title("A rolled series that stays positive", f"{K} · §2.4.3")
-        eq = Math(r"r_t=\frac{\cssId{n}{\Delta\tilde p_t}}{\cssId{d}{p^{c}_{t-1}}}\qquad I_t=\prod_{s\le t}(1+r_s)", scale=1.05).move_to([0, 1.8, 0]).paint(n=GAIN, d=LIMIT)
+        eq = Math(r"r_t=\frac{\cssId{n}{\Delta\tilde p_t}}{\cssId{d}{p^{c}_{t-1}}}\qquad I_t=\prod_{s\le t}(1+r_s)", scale=0.95).move_to([0, 1.65, 0]).paint(n=GAIN, d=LIMIT)
         a, b = T("real profit, from rolled prices", 28, GAIN), T("real capital: yesterday's price of the contract held today", 28, LIMIT)
-        VGroup(a, b).arrange(DOWN, buff=0.18).move_to([0, 0.45, 0])
+        VGroup(a, b).arrange(DOWN, buff=0.18).move_to([0, 0.35, 0])
         self.say("There is a cleaner series. {a} Take the profit from the rolled prices, {b} and divide it by the capital you really used: yesterday's price of the contract you hold today. Then compound.",
                  FadeIn(head), Write(eq), a=FadeIn(a), b=FadeIn(b))
         ci = axes(x=(1, 3, 1), y=(0.99, 1.035, 0.01), x_ticks=[1, 2, 3], y_ticks=[1, 1.03], y_fmt="{:.2f}", x_label="day", y_label="value of $1", width=6, height=1.7).move_to([-1.6, -2.05, 0])
@@ -1123,7 +1125,7 @@ class C12Cusum(Lecture):
         head = self.title("Two levels that fill and drain", f"{K} · §2.5.2")
         r = [0.6, 0.5, -0.3, 0.4, -0.9, -0.7, 0.2]
         price = np.r_[0, np.cumsum(r)]
-        pc = axes(x=(0, 7, 1), y=(-1, 1.5, 0.5), y_ticks=[-1, 0, 1], x_ticks=[1, 2, 3, 4, 5, 6, 7], x_label="bar", y_label="price change so far, %", width=6.2, height=3.9).move_to([-3.1, -0.45, 0])
+        pc = axes(x=(0, 7, 1), y=(-1, 1.5, 0.5), y_ticks=[-1, 0, 1], x_ticks=[1, 2, 3, 4, 5, 6, 7], x_label="bar", y_label="price change so far, %", width=6.2, height=3.7).move_to([-3.1, -0.25, 0])
         mid, u, xa, xb = -0.45, 1.25, 3.0, 5.0
         up, dn = ValueTracker(0), ValueTracker(0)
         t_up = always_redraw(lambda: box(xa - 0.55, xa + 0.55, mid, mid + u * up.get_value(), GAIN, 0.65))
@@ -1166,7 +1168,7 @@ class C12Cusum(Lecture):
         head = self.title("What you feed it decides what an event is", f"{K} · §2.5.2")
         ab = np.array([0.4, -0.5, 0.5, -0.4, 0.45, -0.5, 0.4, -0.45, 0.5, -0.4, 0.45, -0.5])
         cs = np.r_[0, np.cumsum(ab)]
-        a1 = axes(x=(0, 12, 2), y=(-1.2, 1.2, 1), x_label="bar", y_label="returns: rises and falls cancel, %", width=5.2, height=3.4).move_to([-3.6, -0.35, 0])
+        a1 = axes(x=(0, 12, 2), y=(-1.2, 1.2, 1), y_ticks=[-1, 0, 1], x_label="bar", y_label="returns: rises and falls cancel, %", width=5.2, height=3.4).move_to([-3.6, -0.35, 0])
         a2 = axes(x=(0, 12, 2), y=(0, 2.4, 1), x_label="bar", y_label="absolute returns: only fills, %", width=5.2, height=3.4).move_to([3.5, -0.35, 0])
         saw, level, xs, ys = [], 0.0, [0], [0.0]
         for i, v in enumerate(np.abs(ab)):
