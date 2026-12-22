@@ -78,7 +78,7 @@ Replace arbitrary clock-time slices with activity/information clocks, handle mul
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 1 of 40</div>
+<div class="kicker">Chapter 2 · 1 of 44</div>
 
 ## What this chapter teaches
 
@@ -98,7 +98,7 @@ A model never sees the market. It sees a table that somebody built from the mark
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 2 of 40</div>
+<div class="kicker">Chapter 2 · 2 of 44</div>
 
 ## Four kinds of data, four ways to be fooled (§2.2)
 
@@ -120,7 +120,7 @@ Data that is cheap, clean and easy to use has usually been used already. The wor
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 3 of 40</div>
+<div class="kicker">Chapter 2 · 3 of 44</div>
 
 ## Joining slow data to fast data without look-ahead
 
@@ -151,7 +151,7 @@ On 15 April the wrong join already holds the weak 0.70 that the market learned o
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 4 of 40</div>
+<div class="kicker">Chapter 2 · 4 of 44</div>
 
 ## Market data: what a trade record holds
 
@@ -177,7 +177,7 @@ A futures exchange like this one publishes the true side. Many markets do not, a
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 5 of 40</div>
+<div class="kicker">Chapter 2 · 5 of 44</div>
 
 ## The tick rule: guessing who was the aggressor
 
@@ -200,7 +200,7 @@ $$b_t = \begin{cases} \text{sign}(p_t - p_{t-1}) & p_t \ne p_{t-1} \\ b_{t-1} & 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 6 of 40</div>
+<div class="kicker">Chapter 2 · 6 of 44</div>
 
 ## From trades to bars (§2.3)
 
@@ -218,7 +218,7 @@ Models need rows of comparable size. A **bar** summarises a block of consecutive
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 7 of 40</div>
+<div class="kicker">Chapter 2 · 7 of 44</div>
 
 ## When does a bar become known?
 
@@ -231,7 +231,7 @@ There is a subtler version. Suppose a bar ends just *before* the trade that woul
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 8 of 40</div>
+<div class="kicker">Chapter 2 · 8 of 44</div>
 
 ## Why the wall clock is a poor ruler
 
@@ -248,7 +248,7 @@ This idea, that prices follow a random walk in *activity* time, goes back to Man
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 9 of 40</div>
+<div class="kicker">Chapter 2 · 9 of 44</div>
 
 ## Tick, volume and dollar bars
 
@@ -272,7 +272,7 @@ The argument is about *years*, in which price drifts. Over one wild month it can
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 10 of 40</div>
+<div class="kicker">Chapter 2 · 10 of 44</div>
 
 ## Building threshold bars: the detail that trips people up
 
@@ -296,7 +296,7 @@ You will write this yourself in notebook `02a_bars`, §5.2.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 11 of 40</div>
+<div class="kicker">Chapter 2 · 11 of 44</div>
 
 ## Information-driven bars: sample when flow turns one-sided (§2.3.2)
 
@@ -319,7 +319,7 @@ $$|\theta_T| \;\ge\; \mathbb{E}_0[T]\,\big|v^+ - v^-\big|$$
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 12 of 40</div>
+<div class="kicker">Chapter 2 · 12 of 44</div>
 
 ## Run bars: count each side separately
 
@@ -342,7 +342,7 @@ The imbalance goes up and down and may take a very long time to reach a threshol
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 13 of 40</div>
+<div class="kicker">Chapter 2 · 13 of 44</div>
 
 ## Why imbalance bars break in practice
 
@@ -355,7 +355,7 @@ The expectations $\mathbb{E}_0[T]$ and $\mathbb{E}_0[b_t w_t]$ are not known. Th
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 14 of 40</div>
+<div class="kicker">Chapter 2 · 14 of 44</div>
 
 ## Run bars collapse too
 
@@ -378,7 +378,7 @@ Result 4 shows each of these on real trades.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 15 of 40</div>
+<div class="kicker">Chapter 2 · 15 of 44</div>
 
 ## What has to be estimated
 
@@ -398,7 +398,7 @@ For the imbalance bars one number is enough, because $v^+ - v^- = \mathbb{E}_0[b
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 16 of 40</div>
+<div class="kicker">Chapter 2 · 16 of 44</div>
 
 ## Several instruments, one series: the ETF trick (§2.4.1)
 
@@ -421,7 +421,7 @@ Dividing by $\sum_j|\omega_j|$ makes gross exposure exactly 1 at every rebalance
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 17 of 40</div>
+<div class="kicker">Chapter 2 · 17 of 44</div>
 
 ## The ETF trick, worked through
 
@@ -448,7 +448,7 @@ Day 1: A gains 2 on 0.005 units (+0.010), B's rise costs 0.5 on 0.01 units (−0
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 18 of 40</div>
+<div class="kicker">Chapter 2 · 18 of 44</div>
 
 ## The ETF trick: what stays outside the fund
 
@@ -463,7 +463,7 @@ Day 1: A gains 2 on 0.005 units (+0.010), B's rise costs 0.5 on 0.01 units (−0
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 19 of 40</div>
+<div class="kicker">Chapter 2 · 19 of 44</div>
 
 ## Choosing the weights: PCA (§2.4.2)
 
@@ -495,7 +495,7 @@ Putting all risk in the smallest component gives a long–short pair, nearly imm
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 20 of 40</div>
+<div class="kicker">Chapter 2 · 20 of 44</div>
 
 ## PCA weights: what to watch
 
@@ -510,7 +510,7 @@ Putting all risk in the smallest component gives a long–short pair, nearly imm
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 21 of 40</div>
+<div class="kicker">Chapter 2 · 21 of 44</div>
 
 ## One future that expires: rolling (§2.4.3)
 
@@ -527,7 +527,7 @@ The splice reports a gain on a day when the holder lost money. A model will lear
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 22 of 40</div>
+<div class="kicker">Chapter 2 · 22 of 44</div>
 
 ## Removing the roll gap
 
@@ -552,7 +552,7 @@ The two differ by a constant, so daily changes in points are identical. Percenta
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 23 of 40</div>
+<div class="kicker">Chapter 2 · 23 of 44</div>
 
 ## A rolled series that stays positive
 
@@ -583,7 +583,7 @@ Here $p^c_{t-1}$ is yesterday's price of the contract held *today*: 104 just aft
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 24 of 40</div>
+<div class="kicker">Chapter 2 · 24 of 44</div>
 
 ## Perpetual futures: funding instead of rolls
 
@@ -592,7 +592,7 @@ Here $p^c_{t-1}$ is yesterday's price of the contract held *today*: 104 just aft
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 25 of 40</div>
+<div class="kicker">Chapter 2 · 25 of 44</div>
 
 ## Which rows deserve a prediction? (§2.5)
 
@@ -610,7 +610,7 @@ Event sampling also changes the population the model learns from. Its accuracy i
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 26 of 40</div>
+<div class="kicker">Chapter 2 · 26 of 44</div>
 
 ## The symmetric CUSUM filter (§2.5.2.1)
 
@@ -629,7 +629,7 @@ An event fires when $S_t^+ > h$ or $S_t^- < -h$, and the totals then return to z
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 27 of 40</div>
+<div class="kicker">Chapter 2 · 27 of 44</div>
 
 ## CUSUM, worked through
 
@@ -649,7 +649,7 @@ Neither event needed a single return above 1%. After each event the totals resta
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 28 of 40</div>
+<div class="kicker">Chapter 2 · 28 of 44</div>
 
 ## How often will CUSUM fire?
 
@@ -671,7 +671,7 @@ This is a random-walk approximation, and it fits closely. **That is also a warni
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 29 of 40</div>
+<div class="kicker">Chapter 2 · 29 of 44</div>
 
 ## Pause here: predict before you look
 
@@ -691,7 +691,7 @@ The next slides show results. Notebooks `02a_bars` and `02b_event_sampling` ask 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 30 of 40</div>
+<div class="kicker">Chapter 2 · 30 of 44</div>
 
 ## Result 1: activity bars move the rows to where the action is
 
@@ -704,7 +704,7 @@ A model trained on time bars gives a dull day and a wild day the same weight. On
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 31 of 40</div>
+<div class="kicker">Chapter 2 · 31 of 44</div>
 
 ## Result 2: returns in activity time are much closer to normal
 
@@ -719,76 +719,134 @@ A model trained on time bars gives a dull day and a wild day the same weight. On
 
 ![Distribution of standardised returns for time bars and dollar bars against the normal curve, log scale. Time bars have far heavier tails](../html/img/ch02-returns.svg)
 
-The prediction from the activity-clock argument holds strongly. The usual *ranking* does not: here **tick bars win**, not dollar bars. Autocorrelation is negligible for all four (about ±0.05 is within noise for this many bars), so this month gives no support to the claim that activity bars reduce it.
+The prediction from the activity-clock argument holds strongly: time bars lose by a factor of hundreds. Autocorrelation is negligible for all four, about ±0.05 being noise for this many bars.
+
+"Closer to normal" is not "normal". A normal sample exceeds 6 only one time in twenty, so even the tick bars fail the test.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 32 of 40</div>
+<div class="kicker">Chapter 2 · 32 of 44</div>
+
+## Do not over-read a ranking
+
+It is tempting to conclude from Result 2 that tick bars are best. Shift where the first bar starts by a fraction of a bar, on the same data:
+
+| First bar shifted by | Tick | Volume | Dollar |
+|---|---|---|---|
+| 0 | **3** | 16 | 59 |
+| ¼ bar | 16 | **7** | 8 |
+| ½ bar | 152 | **0.4** | 31 |
+| ¾ bar | 31 | 30 | **11** |
+
+*Measured:* Jarque–Bera, 1–28 October. Each type wins somewhere, so the order among them is noise. The gap to time bars, in the thousands, is not. (The first tick value differs from the 9 on the last slide because these bars are cut at a slightly different trade.)
+
+**Does the kurtosis formula work?** Trades per 30-minute bar have a CV of 2.0, so $3(1 + \text{CV}^2)$ predicts a kurtosis of **15.0**. The measured value is **18.1**. Uneven activity explains most of the fat tails here, not all.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 2 · 33 of 44</div>
 
 ## Result 3: one missing day can reverse the conclusion
 
-Repeat the comparison on the *whole* month, using a filter that drops any return across a gap longer than an hour:
+Repeat the comparison on the *whole* month, dropping any return that spans a gap longer than an hour. There are two ways to look for the gap:
 
-| Bars, 1–31 October | Jarque–Bera | Variance of variance |
+| Jarque–Bera, 1–31 October | Compare each bar's start with the last bar's end | Find the longest silence *inside* each bar |
 |---|---|---|
-| Time | 8,140 | 3.04 |
-| Dollar | **15,470,510** | 6.46 |
+| Time bars | 8,140 | 8,140 |
+| Dollar bars | **17 million** | **5** |
 
-Now dollar bars look two thousand times *worse*. Why did the filter not help?
+With the obvious check, dollar bars look two thousand times *worse* than time bars. With the right one, they are far better.
 
-- For **time bars**, the gap falls *between* two bars. The filter sees it and drops that return.
-- For **dollar bars**, the bar open at 23:50 on 28 October had not reached its threshold when the data stopped. It closed at 00:00 on 30 October. The gap is *inside the bar*. That bar opens at 0.084, closes at 0.121, and looks like one 44% move.
+- For **time bars**, the gap falls *between* two bars, so both checks find it.
+- For **dollar bars**, the bar open at 23:50 on 28 October had not reached its threshold when the data stopped. It closed at 00:00 on 30 October. The gap is *inside the bar*, which opens at 0.084, closes at 0.121, and looks like one 44% move.
 
-> **Lesson.** Checking for gaps between bars is not enough for activity bars. Look for bars whose duration contains a silence, or cut the data at every gap and build bars separately on each side.
-
-This is also a lesson about reading results. A table that contradicts the theory by a factor of thousands is more often a data fault than a discovery.
+> **Lesson.** A result that contradicts the theory by a factor of thousands is more often a data fault than a discovery. `bars.spans_silence` finds these bars.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 33 of 40</div>
+<div class="kicker">Chapter 2 · 34 of 44</div>
 
 ## Result 4: information bars on a real tape
 
 *Measured,* target 2,000 trades per bar, tick weights, trades per bar:
 
-| Bar | Bars | Median | 99th percentile | Longest |
+| Bar | Expected length | Bars | Median | Longest |
 |---|---|---|---|---|
-| Imbalance, tick rule, clipped | 14,206 | 47 | 2,288 | **2,255,765** |
-| Imbalance, true side, clipped | 10,283 | 67 | 3,245 | **1,637,666** |
-| Run, tick rule, clipped | 43,803 | 190 | 1,530 | 2,246 |
+| Imbalance | free | 7,039,830 | **1** | |
+| Imbalance | clipped, 200 to 20,000 | 14,206 | 47 | **2,255,765** |
+| Imbalance | fixed at 2,000 | 10,017 | 530 | 50,623 |
+| Run | free | 2,757,378 | **3** | 2,246 |
+| Run | clipped, 200 to 20,000 | 43,803 | 190 | 2,246 |
+| Run | fixed at 2,000 | 4,985 | **1,953** | 2,225 |
 
 ![Trades per imbalance bar when expected length is not clipped, log scale. Lengths collapse to one trade early in the month](../html/img/ch02-imbalance-collapse.svg)
-
-**Both failures appear.** *Stalling:* one clipped imbalance bar swallowed 2.3 million trades, nearly a quarter of the month. *Collapse:* without the clip, bars fall to a median of **one trade** by 4 October, and 9.7 million trades become 7.0 million "bars".
-
-Run bars stay bounded, as the argument predicted: their total can only grow. But their median, 190, is far below the 2,000 target. The clip limits the damage; it does not make the target come true. **Always plot bar lengths before you use information bars.**
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 34 of 40</div>
+<div class="kicker">Chapter 2 · 35 of 44</div>
+
+## Reading Result 4
+
+**Stalling.** One clipped imbalance bar swallowed 2.3 million trades, nearly a quarter of the month. No run bar exceeds 2,246.
+
+**Collapse.** Left free, *both* kinds fall apart. Imbalance bars reach a median of one trade by 4 October; run bars end at three.
+
+**The clip hides collapse; it does not cure it.** A median of 190 for clipped run bars looks like a measurement. It is simply the clip's floor of 200.
+
+**What worked here:** run bars with the expected length held fixed. They hit the 2,000 target almost exactly, at the price of not adapting to activity.
+
+**Always plot bar lengths before you use information bars,** and check whether they are piling up at a limit you set yourself.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 2 · 36 of 44</div>
 
 ## Result 5: CUSUM on real dollar bars
 
 ![Price over 400 dollar bars with CUSUM events marked: triangles up after rises, down after falls](../html/img/ch02-cusum.svg)
 
-On 6,000 dollar bars, events land where price has actually travelled, and flat stretches produce none.
-
-**Should the threshold follow volatility?** The usual advice is $h_t = k\hat\sigma_t$, so that quiet periods are not starved of events. We split the 6,000 bars into 20 equal blocks and measured the event rate in each:
-
-| Threshold | Events | Spread of the event rate across blocks (CV) |
-|---|---|---|
-| Fixed, $2 \times$ median volatility | 1,247 | **0.146** |
-| Following volatility, $2\hat\sigma_t$ | 1,192 | 0.169 |
-
-**On this month, scaling did not make the rate steadier.** The likely reason is Result 2: dollar bars had already removed most of the variation in volatility, so there was little left for the scaling to fix, and $\hat\sigma_t$ adds noise of its own. One month of one coin does not settle the matter. On *time* bars, where volatility varies a great deal, expect scaling to matter more. Test it (question 6).
+On 6,000 dollar bars, events arrive at a fairly steady rate, in calm stretches as well as wild ones, because the threshold shrinks and grows with local volatility.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 35 of 40</div>
+<div class="kicker">Chapter 2 · 37 of 44</div>
+
+## Should the threshold follow volatility?
+
+The usual advice is $h_t = k\hat\sigma_t$, so that quiet periods are not starved of events. Split the bars into 20 equal blocks and compare how much the event rate varies between them (CV), with $k = 3$:
+
+| Threshold | Dollar bars, missing day left in | Dollar bars, that return left out | 5-minute bars |
+|---|---|---|---|
+| Fixed, $3 \times$ median volatility | 0.180 | 0.175 | 0.98 |
+| Following volatility, $3\hat\sigma_t$ | **0.191** | **0.102** | **0.11** |
+
+![Share of bars that are events in 20 blocks of dollar bars. With the missing day left in, the volatility-following line dips sharply in one block; with it left out, it is steadier than the fixed one](../html/img/ch02-cusum-rate.svg)
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 2 · 38 of 44</div>
+
+## One bad return, two wrong answers
+
+The first column says scaling *hurts*. It is wrong. The bar spanning the missing day holds a 44% return. The volatility estimate jumps from 40 to 529 basis points, and 100 bars later it is still 203 instead of 54. The threshold becomes so wide that the filter almost stops firing.
+
+Leave out that one return and scaling makes the rate much steadier. On 5-minute bars, where volatility varies most, the gain is ninefold.
+
+> **Lesson.** A data fault can reach your conclusion through a *feature*, long after the bad row has passed. Removing the row from the final table is not enough: remove it from every estimate that remembers it.
+
+An earlier version of these slides published the first column as a finding. A second reviewer caught it.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 2 · 39 of 44</div>
 
 ## Putting it together: a sampling checklist
 
@@ -805,7 +863,7 @@ On 6,000 dollar bars, events land where price has actually travelled, and flat s
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 36 of 40</div>
+<div class="kicker">Chapter 2 · 40 of 44</div>
 
 ## Common mistakes
 
@@ -818,7 +876,7 @@ On 6,000 dollar bars, events land where price has actually travelled, and flat s
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 37 of 40</div>
+<div class="kicker">Chapter 2 · 41 of 44</div>
 
 ## Test yourself
 
@@ -833,7 +891,7 @@ On 6,000 dollar bars, events land where price has actually travelled, and flat s
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 38 of 40</div>
+<div class="kicker">Chapter 2 · 42 of 44</div>
 
 ## Answers
 
@@ -842,13 +900,13 @@ On 6,000 dollar bars, events land where price has actually travelled, and flat s
 3. $500 \times (0.6 - 0.4) = 100$ net buys. With balanced flow it is a random walk: about $100^2 = 10{,}000$ trades, twenty times longer than planned.
 4. A short position earns minus the change in $K_t$. Costs lower $K_t$, so the short *gains* from costs that it would really have to pay.
 5. The holder owned the new contract from 78: $78.78/78 - 1 = +1.0\%$. The splice compares it with the old contract: $78.78/80 - 1 = -1.5\%$. A gain is reported as a loss.
-6. More: time bars keep the volatility swings that dollar bars mostly remove. Count events in equal blocks of bars for both thresholds and compare the spread, as in Result 5. Decide on the measure before you look.
+6. More: time bars keep the volatility swings that dollar bars mostly remove. Count events in equal blocks of bars for both thresholds and compare the spread, as after Result 5. Decide on the measure before you look.
 7. $\tfrac12 (7.17)^2 \approx 25.7$ bars per event, so about **3.9%**.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 39 of 40</div>
+<div class="kicker">Chapter 2 · 43 of 44</div>
 
 ## Exercises to run
 
@@ -864,7 +922,7 @@ Each uses data this repo can load. Commit to a prediction first.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 2 · 40 of 40</div>
+<div class="kicker">Chapter 2 · 44 of 44</div>
 
 ## Further reading
 

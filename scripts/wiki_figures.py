@@ -266,7 +266,8 @@ def ch03(trades: pd.DataFrame) -> None:
     ax.axvline(100 / 3, color=RED, ls="--", label="b/(a+b), no overshoot")
     ax.axvline(100 * 1.583 / 4.166, color=GREEN, ls="--", label="with the overshoot correction")
     ax.set(xlabel="events hitting the +2σ barrier before −1σ, %", ylabel="placebo tapes")
-    ax.legend(frameon=False)
+    ax.set_ylim(0, 1.5 * ax.get_ylim()[1])
+    ax.legend(frameon=False, ncol=2, loc="upper center")
     save(fig, "ch03-placebo")
 
     # one event whose path touches after a few bars, for the video
