@@ -806,7 +806,7 @@ class C08Loop(Lecture):
                  FadeIn(head), FadeIn(c6), FadeIn(chips, lag_ratio=0.2, run_time=2), FadeIn(tag()), go=[Create(l_net, run_time=3, rate_func=linear), FadeIn(t_net)])
         self.say("A run bar splits that one line into two. {go} It counts the buys, and it counts the sells, and it watches the larger. {up} These lines can only climb, so a run bar cannot stall. With tick weights, one side always has at least half "
                  "the trades.", go=[ReplacementTransform(l_net.copy(), l_buy, run_time=1.5), ReplacementTransform(l_net, l_sell, run_time=1.5), ReplacementTransform(t_net, t_sell), FadeIn(t_buy)], up=Indicate(l_buy, color=YELLOW))
-        rule = VGroup(Math(r"\max\{\text{buys},\,\text{sells}\}", LIMIT, 0.8), Math(r"\ge\;\mathbb{E}_0[T]\,\max\{v^+,v^-\}", LIMIT, 0.8)).arrange(DOWN, buff=0.2).move_to([4.4, -1.75, 0])
+        rule = VGroup(Math(r"\max\{\text{buys},\,\text{sells}\}", LIMIT, 0.8), Math(r"\ge\;\mathbb{E}_0[T]\,\max\{v^+,v^-\}", LIMIT, 0.8)).arrange(DOWN, buff=0.2).move_to([4.6, -1.95, 0])
         self.play(Write(rule), run_time=1.2)
         self.say("Despite the name, a run need not be unbroken. A sell in between does not reset the buys.", pause=0.4)
         self.clear_all()
@@ -1452,15 +1452,14 @@ class C16InfoReal(Lecture):
         self.countdown(5)
         self.play(FadeOut(q), run_time=0.4)
         day, n, mid = DATA["free_day"], DATA["free_ticks"], DATA["free_median"]
-        c = axes(x=(1, 6, 1), y=(1, 30000, 1), log_y=True, y_ticks={1: "1", 10: "10", 100: "100", 1000: "1,000", 10000: "10,000"}, x_ticks=[1, 2, 3, 4, 5], x_label="day of October 2022", y_label="trades in the bar, log scale", width=9.4, height=4.0).move_to([-1.0, -0.4, 0])
+        c = axes(x=(1, 6, 1), y=(1, 30000, 1), log_y=True, y_ticks={1: "1", 10: "10", 100: "100", 1000: "1,000", 10000: "10,000"}, x_ticks=[1, 2, 3, 4, 5], x_label="day of October 2022", y_label="trades in the bar, log scale", width=8.4, height=4.0).move_to([-1.5, -0.4, 0])
         sel = [i for i, d in enumerate(day) if d < 5.9]
         dots = VGroup(*[c.dot(day[i], n[i], ACTIVITY, 0.045) for i in sel])
         med = c.line([day[i] for i in sel], [mid[i] for i in sel], YELLOW, 6)
         goal = c.hline(2000, LIMIT)
         gl = T("the aim: 2,000", 26, LIMIT).next_to(c.c2p(6, 2000), RIGHT, buff=0.1)
-        fit(gl, 1.8)
         x = c.vline(DATA["free_collapse_day"], WARN)
-        xl = T("4 October, evening", 26, WARN).move_to([c.c2p(DATA["free_collapse_day"], 1)[0] + 1.35, c.c2p(1, 12000)[1], 0])
+        xl = T("4 October, evening", 26, WARN).move_to([c.c2p(DATA["free_collapse_day"], 1)[0] + 1.6, c.c2p(1, 12000)[1], 0])
         self.say("Watch the first few days. {go} Each dot is a bar, and the yellow line is a running median. It begins in the hundreds and thousands. {fall} And by the evening of the fourth of October, the typical bar is a single trade.", FadeIn(head), FadeIn(c), FadeIn(goal), FadeIn(gl),
                  go=[Create(med, run_time=6, rate_func=linear), FadeIn(dots, lag_ratio=0.02, run_time=6)], fall=[FadeIn(x), FadeIn(xl)], pause=0.8)
         self.say("It never recovers. Nine point seven million trades turn into seven million bars. That is the collapse from before, on a real market.", pause=0.6)
@@ -1478,7 +1477,7 @@ class C16InfoReal(Lecture):
 
         def facts(name, title, color):
             d = L[name]
-            return at(VGroup(T(title[0], 30, color, weight="BOLD"), T(title[1], 28, color), T(f"median  {d['median']:,.0f}", 30, WHITE), T(f"longest  {d['longest']:,}", 28, MUTED)).arrange(DOWN, aligned_edge=LEFT, buff=0.2), 3.15, 1.0)
+            return at(VGroup(T(title[0], 30, color, weight="BOLD"), T(title[1], 26, color), T(f"median  {d['median']:,.0f}", 30, WHITE), T(f"longest  {d['longest']:,}", 28, MUTED)).arrange(DOWN, aligned_edge=LEFT, buff=0.2), 2.95, 1.0)
 
         b = hist("imbalance_free", ACTIVITY)
         f = facts("imbalance_free", ("Imbalance bars", "forecast free"), ACTIVITY)
@@ -1495,7 +1494,7 @@ class C16InfoReal(Lecture):
         self.say("Hold the expected length fixed, and update only the imbalance. {go} Better, though still far from the aim, and very uneven.", go=swap("imbalance_fixed", ("Imbalance bars", "length held at 2,000"), ACTIVITY), pause=0.5)
         self.say("Now run bars. {go} Left free, they do not stall: none is longer than about two thousand two hundred. But they collapse just the same, to three trades.", go=swap("run_free", ("Run bars", "forecast free"), MODEL))
         fl = h.vline(np.log10(200), WARN)
-        flt = T("the clip's floor", 26, WARN).next_to(h.c2p(np.log10(200), 100), UP, buff=0.05).shift(LEFT * 0.5)
+        flt = T("the clip's floor", 26, WARN).next_to(h.c2p(np.log10(200), 90), LEFT, buff=0.12)
         self.say("Clip them, {go} and the median is a hundred and ninety. That looks like a measurement. {f} It is just the floor we set. The clip hides the collapse. It does not cure it.", go=swap("run_clipped", ("Run bars", "clipped, 200 to 20,000"), MODEL), f=[FadeIn(fl), FadeIn(flt)], pause=0.6)
         self.say("{go} And with the expected length held fixed, run bars finally land on the aim. The price is that they no longer adapt to activity.", FadeOut(fl), FadeOut(flt), go=swap("run_fixed", ("Run bars", "length held at 2,000"), GAIN), pause=0.6)
         note = foot("Always plot your bar lengths, and look for a pile at a limit you set yourself", LIMIT, 26)
