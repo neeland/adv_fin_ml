@@ -96,7 +96,9 @@ def test_axes_need_labels_and_text_knows_its_baseline(tmp_path):
 
 
 def test_ch03_numbers_from_the_notebook_match_the_text():
-    wide = ast.literal_eval(re.search(r"^WIDE = (\{.*?\})", (VIDEOS / "ch03.py").read_text(), re.M).group(1))
+    code = (VIDEOS / "ch03.py").read_text()
+    wide = ast.literal_eval(re.search(r"^WIDE = (\{.*?\})", code, re.M).group(1))
     text = (VIDEOS.parent / "wiki" / "afml" / "chapters" / "ch03.md").read_text()
     row = next(line for line in text.splitlines() if "sqrt{20} \\approx 4.5" in line)
-    assert all(piece in row for piece in (f"{wide['auc']}", f"{wide['gain']} points", f"{wide['match']} of {wide['of']}"))
+    for piece in (f"{wide['auc']}", f"{wide['gain']} points", f"{wide['match']} of {wide['of']}"):
+        assert piece in row
