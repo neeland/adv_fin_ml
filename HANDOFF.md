@@ -34,10 +34,15 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 ## Making a chapter's video lecture
 
 - `videos/chNN.py`: Manim scenes (`Lecture` subclasses, rendered in name order) that follow the chapter text.
-  `self.say(text, *animations)` speaks a passage (Kokoro voice, cached) and fits the animations to it.
+  `self.say("First {a} this, {b} then that.", a=..., b=...)` speaks a passage (Kokoro voice, cached) and starts each
+  animation at its word. `axes`, `readout`, `Math(...).part/.paint/.light` and the colour names (red only for down,
+  sell or loss) are in `videos/lecture.py`; `videos/ch03.py` shows them in use.
+- Chapter 3's lecture is rebuilt this way on branch `wip/v3`. It has been previewed only at low quality: the 1080p render
+  and a listen by ear are still to do.
 - Real-data arrays: `scripts/wiki_figures.py` writes `videos/data/chNN.json` alongside the wiki charts.
 - One-off setup and commands are in the `videos/lecture.py` docstring; `uv sync --group video` installs Manim.
-  Preview fast with `-q l`, then check frames before the 1080p render (`-q h`, about 15 min a chapter).
+  Preview fast with `-q l`, then check frames before the 1080p render (`-q h`, about 15 min a chapter). `LAYOUT` lines
+  warn about small, clipped or overlapping text. `AFML_VIDEO_OUT=<folder>` keeps previews away from finished videos.
 - Output goes to `data/cache/video/chNN.mp4` + `.srt` (not committed; a 24-minute lecture is about 75 MB).
   Where to publish the files is still the owner's call.
 
