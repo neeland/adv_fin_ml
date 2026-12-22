@@ -78,9 +78,11 @@ def test_pronunciation_leaves_subtitles_alone(written, spoken):
     assert "|" not in shown(written) and "eh" not in shown(written)
 
 
-def test_axes_need_labels_and_formulas_have_parts():
-    pytest.importorskip("manim")
+def test_axes_need_labels_and_text_knows_its_baseline(tmp_path):
+    manim = pytest.importorskip("manim")
     import lecture
+
+    manim.config.media_dir = str(tmp_path)
 
     with pytest.raises(ValueError, match="y_label"):
         lecture.axes(x=(0, 1, 1), y=(0, 1, 1), x_label="bars", y_label="")
