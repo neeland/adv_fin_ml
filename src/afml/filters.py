@@ -35,3 +35,37 @@ def cusum_filter(close: pd.Series, h: float | pd.Series,
     if return_side:  # which direction broke out: a ready-made primary model for meta-labelling
         return pd.Series(sides, index=close.index[events], name="side", dtype=int)
     return close.index[events]
+
+
+def outside_band(close: pd.Series, window: int = 20, k: float = 2.0) -> pd.Series:
+    """True where the close lies more than ``k`` rolling stds from its rolling mean."""
+    roll = close.rolling(window)
+    return (close - roll.mean()).abs() > k * roll.std()
+
+
+def band_crossings(close: pd.Series, window: int = 20, k: float = 2.0) -> pd.DatetimeIndex:
+    """Bars where the close moves from inside its Bollinger band to outside (AFML 2.5.2.1).
+
+    The first bar with a band has no earlier one to compare with, so it is never a crossing.
+    """
+    out = outside_band(close, window, k)
+    known = close.rolling(window).std().notna()
+    inside_before = (known & ~out).shift(fill_value=False)
+    return close.index[out & inside_before]
+
+
+def share_following(events: pd.DatetimeIndex, index: pd.DatetimeIndex) -> float:
+    """Share of events on the bar right after another event: how much a trigger repeats."""
+    at = np.sort(index.get_indexer(events))
+    return float(np.mean(np.diff(at, prepend=-2) == 1))
+
+
+def block_cv(events: pd.DatetimeIndex, index: pd.DatetimeIndex, n_blocks: int = 20) -> float:
+    """Coefficient of variation of events per bar over ``n_blocks`` equal runs of bars.
+
+    0 means every stretch of the sample gets the same event rate. Blocks hold equal numbers of
+    *bars*, not days, so a day with many bars does not count as unsteadiness.
+    """
+    hit = index.isin(events)
+    rate = np.array([b.mean() for b in np.array_split(hit, n_blocks)])
+    return float(rate.std(ddof=1) / rate.mean())

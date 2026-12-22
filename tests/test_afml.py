@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from afml import bars, cv, data, filters, fracdiff, labeling, weights
+from afml import bars, cv, data, experiments, filters, fracdiff, labeling, multiproduct, weights
 
 
 def test_clean_gives_the_same_ticks_for_every_published_schema():
@@ -55,7 +55,7 @@ def test_silence_finds_a_gap_inside_a_bar():
     t = pd.date_range("2024", periods=1000, freq="1s", name="time")
     t = t[:550].append(t[550:] + pd.Timedelta("1D"))
     price = 100 + np.arange(1000) * 0.01
-    trades = pd.DataFrame({"price": price, "qty": 1.0, "dollar": price, "side": 1}, 
+    trades = pd.DataFrame({"price": price, "qty": 1.0, "dollar": price, "side": 1},
                           index=t)
     b = bars.tick_bars(trades, 100)
     assert np.flatnonzero(bars.spans_silence(b)).tolist() == [5]  # the bar holding trades 500-599
@@ -244,3 +244,89 @@ def test_binance_download_verifies_and_matches_the_published_schema(tmp_path, he
     files[".CHECKSUM"] = b"0" * 64
     with pytest.raises(ValueError, match="checksum"):
         data.binance_download("DOGEUSDT", "2022-10", tmp_path / "n.parquet", fetch)
+
+
+def test_band_crossings_count_each_visit_once():
+    idx = pd.date_range("2024", periods=60, freq="1min")
+    wiggle = np.where(np.arange(60) % 2, 100.1, 99.9)
+    wiggle[40:43] = [105.0, 112.0, 125.0]  # one visit outside the band that lasts three bars
+    close = pd.Series(wiggle, idx)
+    assert filters.outside_band(close, 20, 2).sum() == 3
+    assert filters.band_crossings(close, 20, 2).tolist() == [idx[40]]
+    # a bar outside as soon as its band exists has no earlier band to compare with
+    first = pd.Series(np.r_[np.where(np.arange(19) % 2, 100.1, 99.9), 120.0, 100.0], idx[:21])
+    assert filters.outside_band(first, 20, 2).tolist()[19] and len(
+        filters.band_crossings(first, 20, 2)) == 0
+
+
+def test_event_rate_measures():
+    idx = pd.date_range("2024", periods=100, freq="1min")
+    assert filters.share_following(idx[[0, 1, 5, 6, 7, 20]], idx) == pytest.approx(3 / 6)
+    assert filters.share_following(idx[::5], idx) == 0
+    assert filters.block_cv(idx[::5], idx, 20) == pytest.approx(0, abs=1e-12)
+    lumpy = idx[:50]  # rate 1 in half the blocks, 0 in the others
+    assert filters.block_cv(lumpy, idx, 20) == pytest.approx(np.std([1, 0] * 10, ddof=1) / 0.5)
+
+
+def test_triple_barrier_without_expiry_and_zero_at_expiry():
+    idx = pd.date_range("2024", periods=8, freq="1min")
+    close = pd.Series([100, 100.5, 101, 101.5, 104, 104, 104.5, 104.2], index=idx)
+    ev, tgt = idx[[0, 4]], pd.Series(0.03, index=idx)
+    t1 = labeling.vertical_barrier(ev, close, n_bars=3)
+    assert labeling.triple_barrier(close, ev, tgt, t1)["label"].tolist() == [1, 1]
+    zero = labeling.triple_barrier(close, ev, tgt, t1, zero_at_expiry=True)
+    assert zero["barrier"].tolist() == ["t1", "t1"] and zero["label"].tolist() == [0, 0]
+    wait = labeling.triple_barrier(close, ev, tgt, None)
+    assert wait["barrier"].tolist() == ["pt", "open"]
+    assert wait["t1"].iloc[0] == idx[4] and wait[["t1", "ret", "label"]].iloc[1].isna().all()
+
+
+def test_barrier_settings_covers_all_eight(close):
+    ev = close.index[200:2900:50]
+    tgt = labeling.ewm_vol(close) * np.sqrt(20)
+    t1 = labeling.vertical_barrier(ev, close, n_bars=20)
+    out = labeling.barrier_settings(close, ev, tgt, t1)
+    assert out.index.tolist() == ["[1,1,1]", "[1,1,0]", "[1,0,1]", "[1,0,0]",
+                                  "[0,1,1]", "[0,1,0]", "[0,0,1]", "[0,0,0]"]
+    assert np.allclose(out[["pt", "sl", "t1", "open"]].sum(axis=1), 1)
+    assert out.loc["[0,0,0]", "open"] == 1 and out.loc["[0,0,1]", "t1"] == 1
+    assert out.loc["[0,0,1]", "median bars held"] == 20
+    assert (out.loc[["[1,0,0]", "[1,0,1]"], "sl"] == 0).all()
+    fixed = labeling.triple_barrier(close, ev, tgt, t1, pt_sl=(0, 0))
+    after = close.reindex(t1.to_numpy()).to_numpy() / close.reindex(ev).to_numpy() - 1
+    assert (fixed["label"].to_numpy() == np.sign(after)).all()
+
+
+def test_pca_weights_put_the_risk_where_asked():
+    a = np.random.default_rng(0).normal(size=(4, 4))
+    cov, risk = a @ a.T, [0.4, 0.3, 0.2, 0.1]
+    w = multiproduct.pca_weights(cov, risk, target=0.2)
+    assert w @ cov @ w == pytest.approx(0.04)
+    assert multiproduct.risk_split(w, cov) == pytest.approx(0.04 * np.array(risk))
+    # by default: the least volatile direction, here the second asset alone
+    assert np.abs(multiproduct.pca_weights(np.diag([4.0, 1.0]))) == pytest.approx([0, 1])
+    with pytest.raises(ValueError, match="summing to 1"):
+        multiproduct.pca_weights(cov, [1, 1, 0, 0])
+
+
+def test_roll_adjust_removes_only_the_jump_between_contracts():
+    idx = pd.date_range("2024", periods=4)
+    open_ = pd.Series([10.0, 10.0, 20.0, 22.0], idx)
+    close = pd.Series([10.0, 11.0, 22.0, 11.0], idx)
+    out = multiproduct.roll_adjust(close, open_, pd.Series(["a", "a", "b", "b"], idx))
+    assert out["adjusted"].tolist() == [10.0, 11.0, 13.0, 2.0]  # the 11 → 20 step is not a profit
+    assert out["one_dollar"].tolist() == pytest.approx([1, 1.1, 1.1 * (1 + 2 / 11),
+                                                        1.1 * (1 + 2 / 11) * 0.5])
+
+
+def test_labelling_arms_drop_labels_that_cross_missing_data(trades):
+    cut = len(trades) * 3 // 4  # late enough for the slow features to exist before the gap
+    t = trades.index[:cut].append(trades.index[cut:] + pd.Timedelta("1D"))
+    price = trades["price"] * np.where(np.arange(len(trades)) < cut, 1, 1.5)
+    broken = trades.assign(price=price, dollar=price * trades["qty"]).set_axis(t)
+    whole, holed = (experiments.labelling_arms(x, n_bars=4000) for x in (trades, broken))
+    for name, d in holed.items():
+        assert d["ret"].abs().max() < 0.1, name  # the 50% jump is in no label
+        assert whole[name].attrs["gap_labels"] == 0
+    assert holed["time bars, next bar"].attrs["gap_labels"] == 1
+    assert holed["dollar bars, triple barrier"].attrs["gap_labels"] > 1

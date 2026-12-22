@@ -29,26 +29,36 @@ def labelling_arms(trades: pd.DataFrame, n_bars: int = 3000) -> dict[str, pd.Dat
     """The same month under four sampling/labelling schemes, from textbook to AFML.
 
     Every arm returns the same columns: features plus ``t1``, ``ret`` (entry to exit) and ``label``.
+
+    A return over more than an hour without a trade is missing data, not a market move: it is left
+    out of the volatility and the CUSUM sums, and labels that live through it are dropped.
+    ``.attrs`` keeps the counts of labels dropped for that (``gap_labels``) and for ending exactly
+    at the entry price (``zero_labels``: they have no direction to learn, but would cost the fee).
     """
     span = (trades.index[-1] - trades.index[0]).total_seconds()
     tb = bars.time_bars(trades, f"{max(int(span / n_bars), 1)}s")
     db = bars.dollar_bars(trades, trades["dollar"].sum() / n_bars)
 
     def arm(b, events, horizon):
-        close = b["close"]
+        close, skip = b["close"], bars.spans_silence(b)
         if horizon == 1:  # next-bar prediction
             t1 = labeling.vertical_barrier(events, close, n_bars=1).dropna()
             lab = pd.DataFrame({"t1": t1, "ret": close.reindex(t1.to_numpy()).to_numpy()
                                 / close.reindex(t1.index).to_numpy() - 1}, index=t1.index)
             lab["label"] = np.sign(lab["ret"]).astype(int)
         else:
-            vol = labeling.ewm_vol(close) * np.sqrt(horizon) / 2
+            vol = labeling.ewm_vol(close, skip=skip) * np.sqrt(horizon) / 2
             t1 = labeling.vertical_barrier(events, close, n_bars=horizon)
             lab = labeling.triple_barrier(close, events, vol, t1)[["t1", "ret", "label"]]
         out = features.bar_features(b).join(lab, how="inner").dropna()
-        return out[out["label"] != 0]
+        gap = labeling.crosses(out["t1"], skip)
+        zero = out["label"] == 0
+        kept = out[~gap & ~zero]
+        kept.attrs = {"gap_labels": int(gap.sum()), "zero_labels": int((zero & ~gap).sum())}
+        return kept
 
-    cusum = filters.cusum_filter(db["close"], 2 * labeling.ewm_vol(db["close"]))
+    gap = bars.spans_silence(db)
+    cusum = filters.cusum_filter(db["close"], 2 * labeling.ewm_vol(db["close"], skip=gap), skip=gap)
     return {"time bars, next bar": arm(tb, tb.index, 1),
             "time bars, triple barrier": arm(tb, tb.index, 20),
             "dollar bars, triple barrier": arm(db, db.index, 20),
