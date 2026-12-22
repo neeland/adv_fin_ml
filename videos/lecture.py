@@ -19,7 +19,9 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 from functools import cache
 from pathlib import Path
 
@@ -77,6 +79,9 @@ MODEL = TEAL      # a model or an estimate
 WARN = ORANGE     # look-ahead, missing data, a mistake
 MUTED = "#AAB6C2"  # table headers, axis labels, captions
 config.background_color = BG
+# Manim writes a temporary file next to every SVG it reads; scenes rendered side by side must not share it.
+_PRIVATE = tempfile.TemporaryDirectory(prefix="afml-video-")
+config.text_dir = _PRIVATE.name
 FONT = "Helvetica Neue"
 MIN_SIZE = 24     # smaller text is unreadable in a small player
 MAX_WIDTH = 13.0  # the frame is 14.2 units wide
@@ -219,7 +224,10 @@ def _tex_svg(latex: str) -> Path:
         part = path.with_suffix(f".{os.getpid()}.svg")
         part.write_text(svg.replace("currentColor", "#FFFFFF"))
         part.replace(path)
-    return path
+    mine = Path(_PRIVATE.name) / path.name
+    if not mine.exists():
+        shutil.copyfile(path, mine)
+    return mine
 
 
 class Formula(SVGMobject):
