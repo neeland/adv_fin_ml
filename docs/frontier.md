@@ -33,14 +33,14 @@ Verdicts: ✅ supported here · ❌ not supported here · ⚖️ mixed · 🟡 n
 
 > CUSUM-filtered data with Triple Barrier labeling outperforms traditional time bars and next-bar prediction, achieving consistently positive trading performance even after accounting for transaction costs
 
-Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Across 31 symbol-months (23 calendar months), CUSUM + triple barrier nets -9.08 bps per bet (95% CI [-12.75, -6.35], positive in 5/31) and beats time bars + next-bar by only +0.41 bps ([-3.23, +3.09]). Neither interval is above zero; here we use a 200-tree random forest on basic bar features under purged 5-fold CV and 10 bps round-trip taker fees, rather than deep networks.
+Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Across 31 symbol-months (23 calendar months), CUSUM + triple barrier nets -9.00 bps per bet (95% CI [-12.97, -5.96], positive in 4/31) and beats time bars + next-bar by only +0.51 bps ([-3.33, +3.43]). Neither interval is above zero; here we use a 200-tree random forest on basic bar features under purged 5-fold CV and 10 bps round-trip taker fees, rather than deep networks.
 
 **✅ Whatever the bar type, the classifier barely beats the majority class and is not tradable.**  
 [Bar construction, triple-barrier labelling and robust machine-learning prediction in cryptocurrency futures](https://doi.org/10.1080/23322039.2026.2749158) · Pindza & Mashele 2026 · *interpretation*
 
 > These findings provide no basis for deployment.
 
-Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Every arm's 95% CI for net return per bet sits strictly below zero: time+next -9.49 bps ([-9.74, -9.20]), time+TB -6.59 bps ([-9.62, -3.06]), dollar+TB -8.52 bps ([-11.57, -5.96]), and CUSUM+TB -9.08 bps ([-12.75, -6.35]). Mean accuracy edge over the training majority class is at most 1.1 percentage points across all four arms.
+Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Every arm's 95% CI for net return per bet sits strictly below zero: time+next -9.52 bps ([-9.82, -9.21]), time+TB -6.38 bps ([-9.31, -3.08]), dollar+TB -8.59 bps ([-11.53, -6.08]), and CUSUM+TB -9.00 bps ([-12.97, -5.96]). Mean accuracy edge over the training majority class is at most 0.9 percentage points across all four arms.
 
 | Reading queue | Venue | Cited |
 |---|---|---|

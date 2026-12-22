@@ -113,8 +113,8 @@
 #
 # > **A note on what changed.** Until December 2026 this step was missing. On the default month, adding it moved the gross
 # > return of some arms by many basis points, although it touches only a few labels and the features just after the gap.
-# > That is a warning about how little one month's average can bear. **The one-month results in Section 5 use the corrected
-# > code. The frozen panel in Section 6 was computed before the correction** and has not been rerun yet.
+# > That is a warning about how little one month's average can bear. **The results in
+# > Sections 5 and 6 both use the corrected code.**
 #
 # The table counts the labels lost to the gap, and those that ended exactly at the entry price. The latter have no
 # direction to learn, so they are left out. You only learn that afterwards, though, and a real bet of that kind would
@@ -194,11 +194,11 @@ check(my_edge, reference_edge, y[half:], np.sign(np.sin(np.arange(len(y) - half)
 # and 23 calendar months. All 95% confidence intervals resample whole calendar months (`afml.stats.cluster_ci`) so
 # cross-coin correlation within the same calendar month does not narrow the intervals artificially.
 #
-# > **Known defect in these numbers.** The sweep was frozen *before* the gap fix of Section 4.2. Five of its 31
-# > symbol-months, all from 2026-10 (1000BONK, 1000SHIB, DOGE, SOL and WIF), contain a full day without trades. Two of them,
-# > SOL and WIF, are among the months where the CUSUM arm looks profitable. Every number quoted in Sections 6.2 to 6.4
-# > describes that frozen file, not the corrected code. The decision rules stay as they were. The panel has to be rerun
-# > before the verdicts can be called final.
+# > **This panel was rerun after two corrections.** The first version had two faults. (1) Five of the 31 symbol-months,
+# > all from 2026-10 (1000BONK, 1000SHIB, DOGE, SOL and WIF), contain a full day without trades, which was treated as a
+# > market move. (2) The embargo of the purged cross-validation sat inside the purged zone, so it removed too little; that
+# > one touched every month. The decision rules were written before the first run and did not change. Individual months
+# > moved by several basis points; the averages and both verdicts hardly moved.
 
 # %%
 panel = experiments.panel("03x")
@@ -221,14 +221,14 @@ panel[panel["cusum_tb_net_bps"] > 0][["symbol", "month", "time_next_net_bps", "c
 # > *RQ 3.1 Does the CUSUM + triple-barrier arm achieve positive net return per bet after taker fees, and does it
 # > outperform time bars + next-bar?*
 #
-# Neither condition of **H1** holds on the frozen panel. The **CUSUM + triple-barrier** arm averages **−9.08 bps** net per
-# bet (95% CI `[−12.75, −6.35]` bps), strictly below zero; its gross return before fees is only **+0.92 bps**
-# (`[−2.75, +3.65]` bps), an order of magnitude too small to cover 10 bps round-trip taker fees. Comparing it head to
-# head against **time bars + next-bar** yields a difference of **+0.41 bps** (`[−3.23, +3.09]` bps, positive in 48% of
+# Neither condition of **H1** holds on the frozen panel. The **CUSUM + triple-barrier** arm averages **−9.00 bps** net per
+# bet (95% CI `[−12.97, −5.96]` bps), strictly below zero; its gross return before fees is only **+1.00 bps**
+# (`[−2.97, +4.04]` bps), an order of magnitude too small to cover 10 bps round-trip taker fees. Comparing it head to
+# head against **time bars + next-bar** yields a difference of **+0.51 bps** (`[−3.33, +3.43]` bps, positive in 55% of
 # symbol-months) — statistically indistinguishable from zero.
 #
-# **Nuance and disagreeing cases.** The CUSUM arm does post positive net returns in **5/31 (16%)** symbol-months
-# (peaking at `+11.04 bps` on `1000BONKUSDT 2026-06` and `+5.19 bps` on `1000SHIBUSDT 2024-01`), showing why single-asset
+# **Nuance and disagreeing cases.** The CUSUM arm does post positive net returns in **4/31 (13%)** symbol-months
+# (peaking at `+11.70 bps` on `1000BONKUSDT 2026-06` and `+8.07 bps` on `WIFUSDT 2024-01`), showing why single-asset
 # or single-month studies can look promising by luck. Also note how our setup differs from Grądzki et al. (2025): we
 # hold features and model fixed (a 200-tree random forest on basic bar features under purged 5-fold CV and 10 bps
 # taker fees) rather than deep networks or maker-fee execution.
@@ -238,24 +238,24 @@ panel[panel["cusum_tb_net_bps"] > 0][["symbol", "month", "time_next_net_bps", "c
 # > arms fail to clear transaction costs?*
 #
 # Every arm's 95% confidence interval for net return per bet lies **strictly below zero**:
-# `time_next` **−9.49 bps** (`[−9.74, −9.20]`, 0/31 positive), `time_tb` **−6.59 bps** (`[−9.62, −3.06]`, 5/31
-# positive), `dollar_tb` **−8.52 bps** (`[−11.57, −5.96]`, 5/31 positive), and `cusum_tb` **−9.08 bps**
-# (`[−12.75, −6.35]`, 5/31 positive). Mean accuracy edge over the training majority class never exceeds 1.14
-# percentage points (`0.0017` to `0.0114`).
+# `time_next` **−9.52 bps** (`[−9.82, −9.21]`, 0/31 positive), `time_tb` **−6.38 bps** (`[−9.31, −3.08]`, 5/31
+# positive), `dollar_tb` **−8.59 bps** (`[−11.53, −6.08]`, 4/31 positive), and `cusum_tb` **−9.00 bps**
+# (`[−12.97, −5.96]`, 4/31 positive). Mean accuracy edge over the training majority class never exceeds 0.92
+# percentage points (`0.0005` to `0.0092`).
 #
-# Interestingly, before costs, **time bars + triple barrier** achieves the highest mean gross return at **+3.41 bps**
-# (`[+0.38, +6.94]` bps) and **time bars + next bar** shows a tiny but consistent gross edge (**+0.51 bps**,
-# `[+0.26, +0.80]` bps; accuracy edge `0.0089`, `[0.0034, 0.0154]`). Neither survives taker fees, supporting **H2**
+# Interestingly, before costs, **time bars + triple barrier** achieves the highest mean gross return at **+3.62 bps**
+# (`[+0.69, +6.92]` bps) and **time bars + next bar** shows a tiny but consistent gross edge (**+0.48 bps**,
+# `[+0.18, +0.79]` bps; accuracy edge `0.0092`, `[0.0040, 0.0152]`). Neither survives taker fees, supporting **H2**
 # (*Pindza & Mashele, 2026*): changing bars and labels alone does not manufacture tradable alpha.
 #
-# ### 6.4 Summary of findings (frozen sweep, before the gap fix)
+# ### 6.4 Summary of findings (corrected sweep)
 #
 # | Research question | Claim (`research/claims.yml`) | Panel evidence (31 symbol-months, 95% CI) | Verdict |
 # |---|---|---|---|
-# | **RQ 3.1** CUSUM+TB net > 0 and > time+next | `ch03-cusum-triple-barrier-wins` | Net `−9.08 [−12.75, −6.35]`; diff `+0.41 [−3.23, +3.09]` | **Not supported** |
-# | **RQ 3.2** No arm has net return CI > 0 | `ch03-no-basis-for-deployment` | Best arm `time_tb` is `−6.59 [−9.62, −3.06]` bps | **Supported** |
+# | **RQ 3.1** CUSUM+TB net > 0 and > time+next | `ch03-cusum-triple-barrier-wins` | Net `−9.00 [−12.97, −5.96]`; diff `+0.51 [−3.33, +3.43]` | **Not supported** |
+# | **RQ 3.2** No arm has net return CI > 0 | `ch03-no-basis-for-deployment` | Best arm `time_tb` is `−6.38 [−9.31, −3.08]` bps | **Supported** |
 #
-# * **6.2** Under a fixed random forest and 10 bps taker fees, CUSUM + triple barrier loses 9.08 bps per bet and does
+# * **6.2** Under a fixed random forest and 10 bps taker fees, CUSUM + triple barrier loses 9.00 bps per bet and does
 #   not beat time bars + next bar (**RQ 3.1**).
 # * **6.3** All four bar/labelling arms have net-return confidence intervals entirely below zero, leaving no basis for
 #   deployment on basic bar features alone (**RQ 3.2**).

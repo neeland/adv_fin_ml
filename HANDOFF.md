@@ -43,10 +43,9 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Open questions for the owner
 
-- `03x`: `experiments.labelling_arms` now handles missing days, but `research/results/03x.csv` was swept before that.
-  Five symbol-months (all 2026-10) are affected. Rerun, then update Sections 6.1-6.4 of the notebook and the findings in
-  `research/claims.yml` (the decision rules stay frozen):
-  `uv run python scripts/sweep.py run --only 03x --fresh && uv run python scripts/sweep.py collect --only 03x`
+- `03x` was rerun on all 31 symbol-months with the missing-day fix and the corrected embargo (`ac44987`, which had never
+  reached the panel). Both verdicts stand. The copy on Hugging Face (`neelan/adv-fin-ml-benchmarks`) may still hold the old
+  table: check it, and republish with `scripts/hf_publish.py` only if the owner agrees.
 - `04_sample_weights` and `afml.hf_hub` still use one-bar barriers and no gap handling.
 
 ## Next
