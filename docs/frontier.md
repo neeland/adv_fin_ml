@@ -33,14 +33,14 @@ Verdicts: ✅ supported here · ❌ not supported here · ⚖️ mixed · 🟡 n
 
 > CUSUM-filtered data with Triple Barrier labeling outperforms traditional time bars and next-bar prediction, achieving consistently positive trading performance even after accounting for transaction costs
 
-Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Across 31 symbol-months (23 calendar months), CUSUM + triple barrier nets -9.00 bps per bet (95% CI [-12.97, -5.96], positive in 4/31) and beats time bars + next-bar by only +0.51 bps ([-3.33, +3.43]). Neither interval is above zero; here we use a 200-tree random forest on basic bar features under purged 5-fold CV and 10 bps round-trip taker fees, rather than deep networks.
+Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Across 31 symbol-months (23 calendar months), CUSUM + triple barrier nets -9.03 bps per bet (95% CI [-12.86, -6.12], positive in 3/31) and beats time bars + next-bar by only +0.47 bps ([-3.19, +3.26]). Neither interval is above zero; here we use a 200-tree random forest on basic bar features under purged 5-fold CV and 10 bps round-trip taker fees, rather than deep networks.
 
 **✅ Whatever the bar type, the classifier barely beats the majority class and is not tradable.**  
 [Bar construction, triple-barrier labelling and robust machine-learning prediction in cryptocurrency futures](https://doi.org/10.1080/23322039.2026.2749158) · Pindza & Mashele 2026 · *interpretation*
 
 > These findings provide no basis for deployment.
 
-Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Every arm's 95% CI for net return per bet sits strictly below zero: time+next -9.52 bps ([-9.82, -9.21]), time+TB -6.38 bps ([-9.31, -3.08]), dollar+TB -8.59 bps ([-11.53, -6.08]), and CUSUM+TB -9.00 bps ([-12.97, -5.96]). Mean accuracy edge over the training majority class is at most 0.9 percentage points across all four arms.
+Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Every arm's 95% CI for net return per bet sits strictly below zero: time+next -9.49 bps ([-9.84, -9.14]), time+TB -6.74 bps ([-9.62, -3.49]), dollar+TB -8.65 bps ([-11.63, -6.11]), and CUSUM+TB -9.03 bps ([-12.86, -6.12]). Mean accuracy edge over the training majority class is at most 1.0 percentage points across all four arms.
 
 | Reading queue | Venue | Cited |
 |---|---|---|
@@ -60,7 +60,7 @@ Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Eve
 
 > the monotonic look-back profile becomes weaker and less systematic when non-overlapping returns are used
 
-Experiment: [`04x_overlapping_returns`](../notebooks/04x_overlapping_returns.ipynb). At look-back 48 across 31 symbol-months, the overlapping test's false-alarm rate on shuffled returns is 73.9% (95% CI [72.2%, 75.5%], well above 10%) versus 4.5% ([3.9%, 5.2%]) when disjoint. On real returns, mean |t| falls from 3.65 to 0.77 (drop +2.88, [1.99, 3.77]), and |t| > 1.96 detections fall from 19/31 (61%) to 2/31 (6%).
+Experiment: [`04x_overlapping_returns`](../notebooks/04x_overlapping_returns.ipynb). At look-back 48 across 31 symbol-months, the overlapping test's false-alarm rate on shuffled returns is 73.9% (95% CI [72.2%, 75.5%], well above 10%) versus 4.5% ([3.9%, 5.2%]) when disjoint. On real returns, mean |t| falls from 3.70 to 0.79 (drop +2.90, [1.99, 3.79]), and |t| > 1.96 detections fall from 19/31 (61%) to 2/31 (6%).
 
 | Reading queue | Venue | Cited |
 |---|---|---|
@@ -211,7 +211,7 @@ Experiment: [`11x_leaky_oracle`](../notebooks/11x_leaky_oracle.ipynb). Across 31
 
 > biased inference caused by wrongly assuming independent and identically distributed Normal returns
 
-Experiment: [`14x_sharpe_inference`](../notebooks/14x_sharpe_inference.ipynb). On 200 zero-skill AR(1) (rho = 0.5) resamples of real crypto bar returns across 31 symbol-months, the naive i.i.d. Normal 5% test over-rejects at 18.3% (95% CI [17.1%, 19.2%]) and i.i.d. PSR at 18.2%, whereas AR(1)+non-Normal PSR restores nominal 5.2% ([4.5%, 5.8%]). On real 48-rule gross winners, however, per-bar Sharpe (0.0345) and lag-1 autocorrelation (0.0155) are small, so |psr_naive - psr_ar1| averages only 0.0033 ([0.0021, 0.0049], below 0.02); instead, multiple testing (DSR 0.406 raw / 0.820 at N_eff = 3.63) and Bayesian oFDR (43.5%, exceeding 50% in 16/31 months despite PSR > 0.95 in 18/31) dominate the correction.
+Experiment: [`14x_sharpe_inference`](../notebooks/14x_sharpe_inference.ipynb). On 200 zero-skill AR(1) (rho = 0.5) resamples of real crypto bar returns across 31 symbol-months, the naive i.i.d. Normal 5% test over-rejects at 18.3% (95% CI [17.1%, 19.2%]) and i.i.d. PSR at 18.2%, whereas AR(1)+non-Normal PSR restores nominal 5.2% ([4.5%, 5.8%]). On real 48-rule gross winners, however, per-bar Sharpe (0.0347) and lag-1 autocorrelation (0.0154) are small, so |psr_naive - psr_ar1| averages only 0.0032 ([0.0021, 0.0049], below 0.02); instead, multiple testing (DSR 0.405 raw / 0.821 at N_eff = 3.63) and Bayesian oFDR (43.1%, exceeding 50% in 14/31 months despite PSR > 0.95 in 18/31) dominate the correction.
 
 | Reading queue | Venue | Cited |
 |---|---|---|

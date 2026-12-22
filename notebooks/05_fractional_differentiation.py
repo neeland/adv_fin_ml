@@ -118,7 +118,12 @@
 #
 # ## 5 · Experimental method
 # ### 5.1 Dollar-bar log-prices
-# We construct 6,000 scale-free dollar bars and work on `logp = np.log(db["close"])`.
+# We construct 6,000 scale-free dollar bars and work on the log of their closing prices. The default month has no trades
+# on 29 October 2022, and one bar's return covers that whole day. FFD would carry this one artificial jump through every
+# window that contains it, so `bars.spliced_close` takes it out and leaves all other returns as they are.
+#
+# > **Try it both ways.** Replace `bars.spliced_close(db)` with `db["close"]` on the full month and compare $d^*$ in
+# > Section 6. If a single return can move it, how precisely has one month measured it?
 
 # %%
 # %matplotlib inline
@@ -132,7 +137,7 @@ from afml.lab import check, compare_prediction, setup
 setup()
 trades = data.load_trades()
 db = bars.dollar_bars(trades, trades["dollar"].sum() / 6000)
-logp = np.log(db["close"])
+logp = np.log(bars.spliced_close(db))  # without the step across missing data
 print(f"{len(logp):,} dollar-bar log-prices")
 
 # %% [markdown]
@@ -185,7 +190,7 @@ ax.legend()
 # $d = 0.25$ or $0.5$, negative weights decay algebraically across dozens of lags so the transformed feature still
 # responds to where prices traded far back in the window.
 #
-# ### 6.3 An interior $d^* < 1$ clears the 5% ADF hurdle while preserving strong correlation with log-price
+# ### 6.3 Much less than a full difference clears the 5% ADF hurdle and keeps far more of the price level
 # > *RQ 3.2 What is the smallest $d^* \in [0, 1]$ passing the 5% ADF critical value on DOGE/USDT dollar-bar
 # > log-prices, and how much correlation with $\log p_t$ survives at $d^*$ compared with $d = 1$?*
 
@@ -207,12 +212,15 @@ display(table.loc[[0.0, d_star, 1.0]])
 
 fd = fracdiff.frac_diff_ffd(logp, d_star)
 fig, ax = plt.subplots(3, 1, sharex=True, figsize=(10, 6))
-logp.plot(ax=ax[0], title="log price (d = 0): memory, not stationary")
-fd.plot(ax=ax[1], title=f"FFD (d = {d_star}): stationary by ADF, still remembers levels")
+logp.plot(ax=ax[0], title="log price (d = 0): full memory")
+fd.plot(ax=ax[1], title=f"FFD (d = {d_star}): passes ADF, still remembers levels")
 logp.diff().plot(ax=ax[2], title="log returns (d = 1): stationary, no memory", lw=0.5)
 plt.tight_layout()
 
 # %% [markdown]
+# Look at the first row as well. If the price itself ($d = 0$) already passes, that says little about prices in general: a
+# month in which the price happened to return to where it started can look stationary.
+#
 # **Nuance and structural-break caveat (H2).** Compare the `corr` column at `d = d_star` versus `d = 1.0`: FFD retains
 # substantial level memory that log-returns erase completely. However, ADF assumes a **single regime** with constant
 # mean/variance; on the full default month (`DOGEUSDT 2022-10`), the late-October pump introduces a violent structural

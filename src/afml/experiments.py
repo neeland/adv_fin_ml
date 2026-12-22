@@ -32,8 +32,8 @@ def labelling_arms(trades: pd.DataFrame, n_bars: int = 3000) -> dict[str, pd.Dat
 
     A return over more than an hour without a trade is missing data, not a market move: it is left
     out of the features, volatility and CUSUM sums, and labels that live through it are dropped.
-    ``.attrs`` keeps the counts of labels dropped for that (``gap_labels``) and for ending exactly
-    at the entry price (``zero_labels``: they have no direction to learn, but would cost the fee).
+    Rows that end exactly at the entry price keep the label 0: see :func:`score_arm`. ``.attrs``
+    counts the labels dropped for a gap (``gap_labels``) and those zeros (``zero_labels``).
     """
     span = (trades.index[-1] - trades.index[0]).total_seconds()
     tb = bars.time_bars(trades, f"{max(int(span / n_bars), 1)}s")
@@ -52,9 +52,8 @@ def labelling_arms(trades: pd.DataFrame, n_bars: int = 3000) -> dict[str, pd.Dat
             lab = labeling.triple_barrier(close, events, vol, t1)[["t1", "ret", "label"]]
         out = features.bar_features(b, skip=skip).join(lab, how="inner").dropna()
         gap = labeling.crosses(out["t1"], skip)
-        zero = out["label"] == 0
-        kept = out[~gap & ~zero]
-        kept.attrs = {"gap_labels": int(gap.sum()), "zero_labels": int((zero & ~gap).sum())}
+        kept = out[~gap]
+        kept.attrs = {"gap_labels": int(gap.sum()), "zero_labels": int((kept["label"] == 0).sum())}
         return kept
 
     gap = bars.spans_silence(db)
@@ -66,7 +65,12 @@ def labelling_arms(trades: pd.DataFrame, n_bars: int = 3000) -> dict[str, pd.Dat
 
 
 def score_arm(d: pd.DataFrame, n_trees: int = 200, seed: int = 0) -> dict:
-    """Purged 5-fold CV of a random forest: skill over the majority class, and money after fees."""
+    """Purged 5-fold CV of a random forest: skill over the majority class, and money after fees.
+
+    A return of exactly 0 has no direction, so such rows are not trained on and not counted in
+    ``accuracy`` and ``edge``. But nobody knows beforehand which bets will end flat. They are
+    placed and pay the fee like any other, so they do count in ``n`` and in the returns per bet.
+    """
     from sklearn.ensemble import RandomForestClassifier
 
     X, y = d.drop(columns=["t1", "ret", "label"]), d["label"]
@@ -74,9 +78,12 @@ def score_arm(d: pd.DataFrame, n_trees: int = 200, seed: int = 0) -> dict:
     for train, test in cv.PurgedKFold(5, d["t1"], embargo_pct=0.01).split(X):
         rf = RandomForestClassifier(n_trees, min_samples_leaf=20, max_features=3,
                                     random_state=seed, n_jobs=-1)
+        train = train[y.iloc[train].to_numpy() != 0]
         pred = rf.fit(X.iloc[train], y.iloc[train]).predict(X.iloc[test])
-        hit.append(pred == y.iloc[test].to_numpy())
-        base.append(y.iloc[test].to_numpy() == y.iloc[train].mode()[0])
+        truth = y.iloc[test].to_numpy()
+        moved = truth != 0
+        hit.append(pred[moved] == truth[moved])
+        base.append(truth[moved] == y.iloc[train].mode()[0])
         gross.append(pred * d["ret"].iloc[test].to_numpy())
     hit, base, gross = map(np.concatenate, (hit, base, gross))
     return {"n": len(d), "accuracy": hit.mean(), "edge": hit.mean() - base.mean(),
@@ -131,9 +138,13 @@ def overlap_table(r: np.ndarray, n_shuffles: int = 200, seed: int = 0) -> pd.Dat
     return pd.DataFrame(rows).T.rename_axis("look-back")
 
 
+def bar_close(trades: pd.DataFrame, n_bars: int = 3000) -> pd.Series:
+    """Dollar-bar closes without the step across missing data (:func:`afml.bars.spliced_close`)."""
+    return bars.spliced_close(bars.dollar_bars(trades, trades["dollar"].sum() / n_bars))
+
+
 def bar_returns(trades: pd.DataFrame, n_bars: int = 3000) -> np.ndarray:
-    db = bars.dollar_bars(trades, trades["dollar"].sum() / n_bars)
-    return np.log(db["close"]).diff().dropna().to_numpy()
+    return np.log(bar_close(trades, n_bars)).diff().dropna().to_numpy()
 
 
 def run_04x(trades: pd.DataFrame) -> dict:
@@ -216,7 +227,7 @@ def judge(trials: pd.DataFrame) -> dict:
 
 
 def run_11x(trades: pd.DataFrame) -> dict:
-    close = bars.dollar_bars(trades, trades["dollar"].sum() / 3000)["close"]
+    close = bar_close(trades)
     honest = rule_search(close)
     leaky = honest.assign(oracle=rule_returns(close, 1, 1, 1, delay=0))
     a, b = judge(honest), judge(leaky)
@@ -265,7 +276,7 @@ def sharpe_inference_placebo(r: np.ndarray, rhos=SHARPE_RHOS, n_sims: int = 200,
 
 
 def run_14x(trades: pd.DataFrame) -> dict:
-    close = bars.dollar_bars(trades, trades["dollar"].sum() / 3000)["close"]
+    close = bar_close(trades)
     r = np.log(close).diff().dropna().to_numpy()
     tab = sharpe_inference_placebo(r, rhos=(0.0, 0.5), n_sims=200)
     trials = rule_search(close, fee=0.0)

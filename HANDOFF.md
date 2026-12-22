@@ -53,11 +53,12 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Open questions for the owner
 
-- `03x` was rerun on all 31 symbol-months with the missing-day fix and the corrected embargo (`ac44987`, which had never
-  reached the panel). Both verdicts stand. The copy on Hugging Face (`neelan/adv-fin-ml-benchmarks`) may still hold the old
-  table: check it, and republish with `scripts/hf_publish.py` only if the owner agrees.
-- `05`, `04x`, `11x` and `14x` still use returns across the missing day. The last three feed frozen sweeps
-  (`experiments.bar_returns`, `run_11x`, `run_14x`), so a fix there means a rerun.
+- `03x`, `04x`, `11x` and `14x` were rerun on all 31 symbol-months after the last missing-day fix (`bars.spliced_close`)
+  and with flat bets kept in the 03x returns. Every verdict stands; notebooks, `claims.yml` and `docs/frontier.md` hold the
+  new numbers. **Still to do:** the wiki pages and charts that quote these panels (Parts 1 and 3, `ch04`, `ch11`, `ch14`,
+  `img/03x.svg`, `img/04x.svg`) hold the old decimals.
+- The results table on Hugging Face (`neelan/adv-fin-ml-benchmarks`) and the Space still hold the older sweep. The owner
+  approved republishing the models only.
 
 ## Next
 

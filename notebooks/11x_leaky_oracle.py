@@ -112,18 +112,19 @@
 # ### 4.1 Honest 48-rule search
 # On 3,000 dollar bars per month, we build 48 honest rules (`delay=1`: position formed at bar $t$ earns bar $t+1$):
 # trend or reversal, 6 look-backs $k \in \{1, 2, 5, 10, 20, 50\}$, and 4 holding windows $h \in \{1, 5, 20, 50\}$,
-# scored both before and after Binance's 5 bps per-side taker fee.
+# scored both before and after Binance's 5 bps per-side taker fee. A month with a day of missing trades has one return that
+# covers the whole day. Nobody could have seen it as one bar, so it counts as zero.
 
 # %%
 # %matplotlib inline
 import pandas as pd
 
-from afml import bars, data, experiments, stats
+from afml import data, experiments, stats
 from afml.lab import check, compare_prediction, setup
 
 setup()
 trades = data.load_trades()
-close = bars.dollar_bars(trades, trades["dollar"].sum() / 3000)["close"]
+close = experiments.bar_close(trades)  # 3,000 dollar bars, without the step across missing data
 trials = {"after fees": experiments.rule_search(close), "before fees": experiments.rule_search(close, fee=0)}
 pd.DataFrame({name: experiments.judge(t) for name, t in trials.items()}).T
 
@@ -223,7 +224,7 @@ panel[panel["honest_pbo"] < 0.05][["symbol", "month", "honest_sharpe", "honest_d
 #
 # By contrast, DSR and PBO do their intended job on the 48 honest rules: **0/31 (0%)** honest net-of-fee winners and
 # **0/31 (0%)** gross winners pass `DSR > 0.95` (mean `honest_dsr = 0.020`, CI `[0.009, 0.034]`; mean
-# `gross_dsr = 0.406`, CI `[0.367, 0.447]`).
+# `gross_dsr = 0.405`, CI `[0.366, 0.446]`).
 #
 # **Nuance and disagreeing cases.** PBO alone shows a single false pass on an honest search (**1/31 = 3%**,
 # `SOLUSDT 2026-04`, `honest_pbo = 0.0119`), yet DSR catches it immediately (`honest_dsr = 0.0000`,

@@ -352,3 +352,28 @@ def test_labelling_arms_drop_labels_that_cross_missing_data(trades):
         assert whole[name].attrs["gap_labels"] == 0
     assert holed["time bars, next bar"].attrs["gap_labels"] == 1
     assert holed["dollar bars, triple barrier"].attrs["gap_labels"] > 1
+
+
+def test_spliced_close_changes_only_the_return_across_the_gap():
+    idx = pd.date_range("2024", periods=5, freq="1min")
+    b = pd.DataFrame({"close": [100.0, 110.0, 220.0, 198.0, 198.0],
+                      "silence": pd.to_timedelta(["0s", "5s", "1D", "3s", "2s"])}, index=idx)
+    out = bars.spliced_close(b)
+    assert out.tolist() == pytest.approx([100, 110, 110, 99, 99])  # no doubling, -10% stays
+    whole = b.assign(silence=pd.Timedelta(0))
+    assert bars.spliced_close(whole).tolist() == pytest.approx(b["close"].tolist())
+
+
+def test_score_arm_charges_flat_bets_but_does_not_grade_them():
+    idx = pd.date_range("2024", periods=600, freq="1h")
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=600)
+    d = pd.DataFrame({"x": x, "y": rng.normal(size=600), "z": rng.normal(size=600),
+                      "t1": idx, "ret": 0.01 * np.sign(x), "label": np.sign(x).astype(int)}, idx)
+    flat = d.copy()
+    flat.loc[idx[::3], ["ret", "label"]] = 0
+    full, some = experiments.score_arm(d, n_trees=20), experiments.score_arm(flat, n_trees=20)
+    assert full["n"] == some["n"] == 600
+    assert full["accuracy"] > 0.95 and some["accuracy"] > 0.95  # flat rows are not mistakes
+    assert some["gross_bps"] == pytest.approx(100 * 2 / 3, rel=0.05)  # but they dilute the return
+    assert some["net_bps"] == pytest.approx(some["gross_bps"] - 10)

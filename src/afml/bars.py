@@ -150,6 +150,17 @@ def spans_silence(bars: pd.DataFrame, max_gap: str = "1h") -> pd.Series:
     return bars["silence"] > pd.Timedelta(max_gap)
 
 
+def spliced_close(bars: pd.DataFrame, max_gap: str = "1h") -> pd.Series:
+    """Close prices with the step across missing data taken out.
+
+    Returns that cover a silence longer than ``max_gap`` count as 0, and the rest are compounded
+    from the first close. Every other return is unchanged. Later *levels* shift by a constant
+    factor, so use this for returns, signals and memory tests, not as a price to trade at.
+    """
+    r = np.log(bars["close"]).diff().mask(spans_silence(bars, max_gap), 0.0).fillna(0.0)
+    return (bars["close"].iloc[0] * np.exp(r.cumsum())).rename("close")
+
+
 def bar_stats(bars: pd.DataFrame, by: str = "1D", max_gap: str | None = None) -> pd.Series:
     """The properties AFML uses to compare bar types.
 

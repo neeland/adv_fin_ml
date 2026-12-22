@@ -212,20 +212,20 @@ experiments.summarise(
 # `[72.2%, 75.5%]`), far above both the nominal 5% level and the pre-committed 10% decision boundary. Switching to
 # disjoint rows restores calibration immediately: the disjoint false-alarm rate is **4.5%** (`[3.9%, 5.2%]`).
 # Scaling the overlapping $t$-statistic by $\sqrt{1/L}$ suppresses false alarms even further to **1.8%**
-# (`[1.3%, 2.2%]`), confirming that the $1/\sqrt{L}$ rule is safe against Type I error at the cost of conservatism.
+# (`[1.3%, 2.3%]`), confirming that the $1/\sqrt{L}$ rule is safe against Type I error at the cost of conservatism.
 #
 # ### 6.3 Real-return momentum $|t|$ collapses once overlap is removed
 # > *RQ 3.2 On real cryptocurrency dollar-bar returns at $L = 48$, does measured $|t|$ fall when overlapping rows
 # > are replaced by disjoint rows?*
 #
-# Across all 31 symbol-months, mean $|t|$ at $L = 48$ drops from **3.653** (`[2.719, 4.523]`) under overlap to
-# **0.775** (`[0.567, 0.945]`) when disjoint — a mean drop of **+2.879** (`[1.985, 3.769]`, positive in 87.1% of
+# Across all 31 symbol-months, mean $|t|$ at $L = 48$ drops from **3.696** (`[2.725, 4.582]`) under overlap to
+# **0.792** (`[0.568, 0.980]`) when disjoint — a mean drop of **+2.904** (`[1.988, 3.787]`, positive in 83.9% of
 # symbol-months). The apparent significance rate ($|t| > 1.96$) plunges from **19/31 (61.3%)** under overlap to
 # **2/31 (6.5%)** when disjoint (virtually indistinguishable from the 5% null rate) and **0/31 (0.0%)** under the
 # uniqueness correction.
 #
-# **Nuance and disagreeing cases.** In **4/31** symbol-months (`abs_t_drop_48 < 0`), the disjoint $|t|$ slightly
-# exceeds the overlapping $|t|$. Inspection shows why this does not contradict **H1**: every one of those four cases
+# **Nuance and disagreeing cases.** In **5/31** symbol-months (`abs_t_drop_48 < 0`), the disjoint $|t|$ slightly
+# exceeds the overlapping $|t|$. Inspection shows why this does not contradict **H1**: every one of those five cases
 # has a small noise-level statistic (maximum disjoint $|t| = 1.53 < 1.96$), where sampling phase noise in the
 # 60-window disjoint cut happened to exceed a near-zero overlapping correlation.
 #
@@ -235,11 +235,11 @@ experiments.summarise(
 # | Research question | Panel evidence (31 symbol-months, 95% cluster CI) | Verdict |
 # |---|---|---|
 # | **RQ 3.1** False alarms on shuffled returns ($L=48$) | Overlapping `73.9% [72.2%, 75.5%]` (>10%); disjoint `4.5% [3.9%, 5.2%]` (<10%) | **Supported** |
-# | **RQ 3.2** Real $|t|$ drop when disjoint ($L=48$) | `3.653 → 0.775`, drop `+2.879 [1.985, 3.769]`; `|t|>1.96` falls `61.3% → 6.5%` | **Supported** |
+# | **RQ 3.2** Real $|t|$ drop when disjoint ($L=48$) | `3.696 → 0.792`, drop `+2.904 [1.988, 3.787]`; `|t|>1.96` falls `61.3% → 6.5%` | **Supported** |
 #
 # * **6.2** Overlapping windows inflate the 5% test's false-alarm rate to 73.9% on shuffled returns, whereas disjoint
 #   sampling restores nominal 4.5% calibration (**RQ 3.1**).
-# * **6.3** Removing overlap collapses mean real $|t|$ at $L = 48$ from 3.65 to 0.77 and reduces apparent detections
+# * **6.3** Removing overlap collapses mean real $|t|$ at $L = 48$ from 3.70 to 0.79 and reduces apparent detections
 #   from 19/31 to 2/31 (**RQ 3.2**).
 # * **Overall claim verdict (`research/claims.yml`):** **Supported** on this 31-symbol-month crypto perpetual panel.
 #
