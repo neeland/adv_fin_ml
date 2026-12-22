@@ -52,6 +52,7 @@ from manim import (
     linear,
 )
 from manim.animation.animation import prepare_animation
+from manim.mobject.mobject import _AnimationBuilder
 from speech_text import CAPTION_MAX, captions, say_as, sentences, split_cues
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -441,6 +442,19 @@ def axes(*, x, y, x_label: str, y_label: str, width: float = 9, height: float = 
 
 # ---------------------------------------------------------------- the scene
 
+def _rebuild(anim):
+    """Start an `.animate` from where its object is now, not where it was when say() was called.
+
+    Manim keeps one target per object, so several cues that animate the same object would all end at the last target.
+    """
+    if not isinstance(anim, _AnimationBuilder) or anim.overridden_animation or not anim.methods:
+        return anim
+    fresh = anim.mobject.animate(**anim.anim_args)
+    for m in anim.methods:
+        fresh = getattr(fresh, m.method.__name__)(*m.args, **m.kwargs)
+    return fresh
+
+
 class Lecture(Scene):
     """A scene whose animations follow its narration.
 
@@ -478,7 +492,7 @@ class Lecture(Scene):
         beats += [(t, cues[name]) for name, t in stamps]
         for i, (t, anims) in enumerate(beats):
             self._until(start + t)
-            anims = [prepare_animation(a) for a in (anims if isinstance(anims, (list, tuple)) else [anims])]
+            anims = [prepare_animation(_rebuild(a)) for a in (anims if isinstance(anims, (list, tuple)) else [anims])]
             for a in anims:  # a readout keeps counting while it fades in
                 if isinstance(a, FadeIn) and isinstance(a.mobject, Readout):
                     a.mobject.ramp = 0.0

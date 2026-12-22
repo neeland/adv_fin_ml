@@ -93,3 +93,30 @@ def test_axes_need_labels_and_text_knows_its_baseline(tmp_path):
     assert abs(lecture.T("trades").baseline - lecture.T("trades").get_bottom()[1]) < 0.02
     assert lecture.T("gap").baseline > lecture.T("gap").get_bottom()[1] + 0.02
     assert lecture.T("small", 12).font_size >= lecture.MIN_SIZE - 0.1
+
+
+def test_a_live_number_leaves_no_ghost_and_its_copies_stand_still():
+    pytest.importorskip("manim")
+    import lecture
+
+    box = [1.0]
+    live = lecture.readout("value", lambda: box[0], "{:.0f}")
+    old, twin = live.submobjects[1], live.copy()
+    box[0] = 1234.0
+    live.update(0.1)
+    twin.update(0.1)
+    assert live.shown == "1234" and twin.shown == "1"
+    assert not old.family_members_with_points()
+
+
+def test_two_cues_can_move_the_same_object():
+    manim = pytest.importorskip("manim")
+    import lecture
+
+    level = manim.ValueTracker(0)
+    first, second = level.animate.set_value(1), level.animate.set_value(5)
+    for builder, end in ((first, 1), (second, 5)):
+        anim = lecture.prepare_animation(lecture._rebuild(builder))
+        anim.begin()
+        anim.finish()
+        assert level.get_value() == end
