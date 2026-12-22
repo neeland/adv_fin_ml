@@ -4,7 +4,8 @@
     uv run --group video python videos/render.py ch02 -q l       # 480p preview
     uv run --group video python videos/render.py ch02 -s C04     # only scenes whose name starts C04
 
-Writes data/cache/video/<chapter>.mp4 and .srt (git ignores data/cache).
+Writes data/cache/video/<chapter>.mp4 and .srt (git ignores data/cache), or into AFML_VIDEO_OUT if set.
+Prints any LAYOUT line a scene logs: text that is too small, off the frame, or on top of other text.
 """
 
 from __future__ import annotations
@@ -21,7 +22,8 @@ from pathlib import Path
 import srt
 
 HERE = Path(__file__).resolve().parent
-OUT = Path(os.environ.get("AFML_DATA", HERE.parent / "data")) / "cache" / "video"
+OUT = Path(os.environ.get("AFML_VIDEO_OUT")
+           or Path(os.environ.get("AFML_DATA", HERE.parent / "data")) / "cache" / "video").resolve()
 QUALITY = {"l": ("-ql", "480p15"), "m": ("-qm", "720p30"), "h": ("-qh", "1080p60")}
 
 
@@ -42,6 +44,9 @@ def render(chapter: str, scene: str, flag: str) -> Path:
                               env={**os.environ, "PYTHONPATH": str(HERE)})
     if done.returncode:
         raise RuntimeError(f"{scene} failed; see {log}")
+    for line in log.read_text().splitlines():
+        if line.startswith("LAYOUT"):
+            print(line)
     return media / "videos" / chapter / QUALITY_DIR / f"{scene}.mp4"
 
 
