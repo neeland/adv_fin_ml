@@ -89,8 +89,8 @@
 #
 # ## 3 · Hypotheses and research questions
 # ### 3.1 Hypotheses
-# * **H1.** Event-sampled CUSUM triple-barrier labels retain much higher average uniqueness than densely sampled
-#   fixed-horizon labels, whose effective sample size collapses to a tiny fraction of their row count.
+# * **H1.** Event-sampled CUSUM triple-barrier labels have higher average uniqueness than densely sampled fixed-horizon
+#   labels, whose effective sample size collapses to a tiny fraction of their row count.
 # * **H2.** Drawing bootstrap samples sequentially in proportion to marginal uniqueness yields systematically higher
 #   in-bag uniqueness than the standard i.i.d. bootstrap.
 #
@@ -98,7 +98,7 @@
 # * **RQ 3.1** How high is bar concurrency $c_t$ and average uniqueness $\bar u_i$ on CUSUM triple-barrier labels
 #   compared with densely sampled 50-bar labels?
 # * **RQ 3.2** By how much does AFML's **sequential bootstrap** raise average sample uniqueness across 100 Monte Carlo
-#   draws relative to standard uniform bootstrap sampling?
+#   draws relative to standard uniform bootstrap sampling, and does the gain depend on how long the labels last?
 # * **RQ 3.3** How differently do uniqueness weights, return-attribution weights, and cumulative-uniqueness time decay
 #   concentrate weight across the month?
 #
@@ -121,8 +121,10 @@
 #
 # ## 5 · Experimental method
 # ### 5.1 Real labels and hand-verifiable toy example
-# Build 6,000 scale-free dollar bars, sample $1.5\sigma$ CUSUM triple-barrier labels (`t1` = first-touch exit), and
-# first verify concurrency and uniqueness on a 3-label, 6-bar toy matrix you can compute by hand.
+# Build about 6,000 dollar bars and the triple-barrier labels of notebook `03_labelling`: $1.5\hat\sigma$ CUSUM events, a
+# 20-bar expiry, and barriers one $\hat\sigma\sqrt{20}$ wide (`t1` = first-touch exit). As there, labels that span the
+# missing day of the full month are dropped, and the first 100 bars only warm up the volatility estimate. Then
+# verify concurrency and uniqueness on a 3-label, 6-bar toy matrix you can compute by hand.
 
 # %%
 # %matplotlib inline
@@ -137,9 +139,12 @@ setup()
 trades = data.load_trades()
 db = bars.dollar_bars(trades, trades["dollar"].sum() / 6000)
 close = db["close"]
-vol = labeling.ewm_vol(close, span=100)
-ev = filters.cusum_filter(close, 1.5 * vol)
-lab = labeling.triple_barrier(close, ev, vol, labeling.vertical_barrier(ev, close, n_bars=20), pt_sl=(1, 1))
+gap = bars.spans_silence(db)  # bars whose return covers more than 1h without a trade
+vol = labeling.ewm_vol(close, span=100, skip=gap)
+ev = filters.cusum_filter(close, 1.5 * vol, skip=gap)
+expiry = labeling.vertical_barrier(ev[ev >= close.index[100]], close, n_bars=20).dropna()
+expiry = expiry[~labeling.crosses(expiry, gap)]
+lab = labeling.triple_barrier(close, expiry.index, vol * np.sqrt(20), expiry, pt_sl=(1, 1))
 t1 = lab["t1"]  # first-touch times: each label's true span
 print(f"{len(t1)} CUSUM triple-barrier labels on {len(close):,} dollar bars")
 
@@ -194,38 +199,55 @@ u.plot.hist(bins=40, ax=ax[1], title=f"average uniqueness (mean {u.mean():.2f})"
 plt.tight_layout()
 
 dense = labeling.vertical_barrier(close.index[::2], close, n_bars=50).dropna()
+dense = dense[~labeling.crosses(dense, gap)]
 u_dense = weights.average_uniqueness(close.index, dense)
 compare_prediction(my_prediction, u_dense.mean())
 print(f"CUSUM labels: mean uniqueness {u.mean():.3f} → {len(u):,} rows ≈ {u.sum():.0f} independent labels")
 print(f"dense labels: mean uniqueness {u_dense.mean():.3f} → {len(dense):,} rows ≈ {u_dense.sum():.0f} independent labels")
 
 # %% [markdown]
-# Event sampling (notebook `02b_event_sampling`) already keeps label overlap modest, whereas dense 50-bar labelling drives $\bar u$
-# down near $2 / 51 \approx 0.04$: thousands of rows carry only a tiny fraction of independent observations.
+# Dense 50-bar labelling drives $\bar u$ down near $2 / 51 \approx 0.04$: thousands of rows carry only a tiny fraction of
+# that many independent observations. The CUSUM labels do several times better, but do not call them independent. An event
+# comes every few bars, and with barriers as wide as the 20-bar horizon many trades run for most of those 20 bars, so
+# several are open at once. Sampling by events spaces out the *starts* of labels. It does not shorten their *lives*.
 #
-# ### 6.3 Sequential bootstrap lifts in-bag uniqueness cleanly above standard bootstrap
+# > **What changed.** An earlier version set the barriers one *bar's* volatility wide. Those trades ended after a bar or two,
+# > so the labels hardly overlapped and looked almost independent. The next section keeps them as a comparison.
+#
+# ### 6.3 The sequential bootstrap helps, but by how much depends on the labels
 # > *RQ 3.2 By how much does AFML's sequential bootstrap raise average sample uniqueness across 100 Monte Carlo draws
 # > relative to standard uniform bootstrap sampling?*
 
 # %%
-sub = t1.iloc[:150]
-ind = weights.indicator_matrix(close.index, sub)
+short = labeling.triple_barrier(close, expiry.index, vol, expiry, pt_sl=(1, 1))["t1"]  # one-bar-wide barriers
 rng = np.random.default_rng(42)
-mc = pd.DataFrame({
-    "standard": [weights.mean_uniqueness_of_sample(ind, rng.integers(0, ind.shape[1], ind.shape[1])) for _ in range(100)],
-    "sequential": [weights.mean_uniqueness_of_sample(ind, weights.sequential_bootstrap(ind, rng=rng)) for _ in range(100)],
-})
-mc.plot.hist(bins=30, alpha=0.6, title="average uniqueness of bootstrap samples (100 draws each)")
-mc.describe().T
+ind, mc = {}, {}
+for name, life in {"barriers matched to 20 bars": t1, "one-bar barriers": short}.items():
+    ind[name] = m = weights.indicator_matrix(close.index, life.iloc[:150])
+    n = m.shape[1]
+    mc[name] = pd.DataFrame({
+        "standard": [weights.mean_uniqueness_of_sample(m, rng.integers(0, n, n)) for _ in range(100)],
+        "sequential": [weights.mean_uniqueness_of_sample(m, weights.sequential_bootstrap(m, rng=rng)) for _ in range(100)],
+    })
+fig, ax = plt.subplots(1, 2, figsize=(11, 3.2))
+for a, (name, d) in zip(ax, mc.items()):
+    d.plot.hist(bins=30, alpha=0.6, ax=a, title=name)
+    a.set_xlabel("average uniqueness of one bootstrap sample")
+plt.tight_layout()
+pd.concat({name: d.agg(["mean", "std"]).T for name, d in mc.items()}).round(4)
 
 # %% [markdown]
-# Because the sequential bootstrap penalises every candidate label that shares bars with already-drawn labels, the
-# entire Monte Carlo distribution shifts upward. **Nuance:** exact sequential bootstrap costs $O(n^2 T)$, which is
+# The sequential bootstrap makes a label less likely to be drawn when it shares bars with labels already drawn. In both
+# panels its mean is higher. The size of the gain is another matter. With short labels there are unshared bars left to
+# choose, and the two histograms separate. With the longer, matched labels almost every candidate overlaps something,
+# there is little to choose between, and the histograms overlap heavily. A better way of drawing cannot
+# create information that the labels do not have. **Nuance:** exact sequential bootstrap costs $O(n^2 T)$, which is
 # why notebook `06_ensembles` also tests AFML's fast approximation (`max_samples = u_bar`).
 #
 # ### ✏️ Your turn: sequential bootstrap
 # Implement `my_sequential_bootstrap(ind, n_samples, rng)` following Algorithm 1. Because draws are stochastic, the
-# check verifies that your mean sample uniqueness over 50 draws matches the reference distribution within `0.02`.
+# check compares your mean sample uniqueness over 50 draws with the reference, on the short labels, where the two
+# bootstraps differ clearly. An ordinary bootstrap fails it.
 
 # %%
 def my_sequential_bootstrap(ind: np.ndarray, n_samples=None, rng=None) -> np.ndarray:
@@ -233,9 +255,9 @@ def my_sequential_bootstrap(ind: np.ndarray, n_samples=None, rng=None) -> np.nda
 
 
 try:
-    mine = [weights.mean_uniqueness_of_sample(ind, my_sequential_bootstrap(ind, rng=rng)) for _ in range(50)]
-    gap = abs(np.mean(mine) - mc["sequential"].mean())
-    print(("✅" if gap < 0.02 else "❌") + f" mean uniqueness {np.mean(mine):.3f} vs reference {mc['sequential'].mean():.3f}")
+    m, ref = ind["one-bar barriers"], mc["one-bar barriers"]["sequential"].mean()
+    mine = np.mean([weights.mean_uniqueness_of_sample(m, my_sequential_bootstrap(m, rng=rng)) for _ in range(50)])
+    print(("✅" if abs(mine - ref) < 0.02 else "❌") + f" mean uniqueness {mine:.3f} vs reference {ref:.3f}")
 except NotImplementedError:
     print("⏭️  my_sequential_bootstrap: not implemented yet")
 
@@ -258,20 +280,22 @@ ax[1].set_xlabel("label (oldest → newest)")
 plt.tight_layout()
 
 # %% [markdown]
-# **Candid trade-off.** Return-attribution weights spike sharply during big price swings (especially the late-October
-# pump on the full month). Whether that is desirable is a modelling choice: it instructs the classifier to prioritise
-# high-return bars, at the risk of overfitting one dominant regime event.
+# **Candid trade-off.** Return-attribution weights are far more uneven than uniqueness weights, and a few labels stand
+# out sharply. The spikes need not sit in the most famous part of the month: a label scores high when the price moves a
+# lot *and* few other labels share that move. Whether you want that is a modelling choice. It tells the classifier to
+# care most about a handful of large moves, at the risk of fitting those few events.
 #
 # ### 6.5 Summary of findings
 #
 # | Research question | Evidence in Section 6 outputs | Verdict |
 # |---|---|---|
-# | **RQ 3.1** CUSUM vs dense label uniqueness | CUSUM keeps $\bar u$ high while dense 50-bar labels collapse to $\bar u \approx 0.04$ | **Supported (H1)** |
-# | **RQ 3.2** Sequential vs standard bootstrap | Sequential bootstrap distribution sits cleanly above standard across 100 draws | **Supported (H2)** |
+# | **RQ 3.1** CUSUM vs dense label uniqueness | CUSUM labels are several times more unique than dense ones ($\bar u \approx 0.04$), yet far from independent | **Supported (H1)** |
+# | **RQ 3.2** Sequential vs standard bootstrap | Higher mean in both panels: a clear gain for short labels, a very small one for matched barriers | **Supported (H2)**, but the gain can be too small to matter |
 # | **RQ 3.3** Return attribution & time decay | Return attribution concentrates weight on large moves; negative decay drops old data | **Characterised** |
 #
 # * **6.2** Counting raw rows severely overstates sample size whenever labels overlap (**RQ 3.1**).
-# * **6.3** Sequential bootstrap raises in-bag uniqueness directly at the cost of $O(n^2 T)$ runtime (**RQ 3.2**).
+# * **6.3** The sequential bootstrap raises in-bag uniqueness at the cost of $O(n^2 T)$ runtime. Measure the gain on your
+#   own labels before you pay for it (**RQ 3.2**).
 # * **6.4** Return attribution and time decay encode explicit economic priorities over *which* unique bars matter most
 #   (**RQ 3.3**).
 #
