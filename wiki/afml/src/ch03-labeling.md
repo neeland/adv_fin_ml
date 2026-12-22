@@ -103,7 +103,7 @@ Supervised learning needs a target. Chapter 2 turned trades into rows; this chap
 
 ## The fixed-time horizon method (§3.2)
 
-Most published work labels each bar by its return over a fixed horizon $h$, with a dead zone of width $\tau$:
+Most published work labels each bar by its return over a fixed horizon $h$, with a dead zone from $-\tau$ to $+\tau$:
 
 $$y_i = \begin{cases} -1 & r_{i,h} < -\tau \\ \phantom{-}0 & |r_{i,h}| \le \tau \\ \phantom{-}1 & r_{i,h} > \tau \end{cases}$$
 
