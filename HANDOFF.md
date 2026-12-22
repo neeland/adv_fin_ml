@@ -43,10 +43,11 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Open questions for the owner
 
-- `02b_event_sampling` calls the volatility-scaled CUSUM "Supported (H1)", but on 6,000 dollar bars the event
-  rate is slightly *less* steady with it (CV 0.169 against 0.146 fixed). Chapter 2 reports the measurement.
-- `02a_bars` drops returns across gaps, but the missing 29 October falls *inside* one dollar bar, so the
-  filter misses it and distorts the full-month normality figures.
+- `03x`: `experiments.labelling_arms` now handles missing days, but `research/results/03x.csv` was swept before that.
+  Five symbol-months (all 2026-10) are affected. Rerun, then update Sections 6.1-6.4 of the notebook and the findings in
+  `research/claims.yml` (the decision rules stay frozen):
+  `uv run python scripts/sweep.py run --only 03x --fresh && uv run python scripts/sweep.py collect --only 03x`
+- `04_sample_weights` and `afml.hf_hub` still use one-bar barriers and no gap handling.
 
 ## Next
 
