@@ -133,13 +133,19 @@ def train_and_log_baselines(out_dir: Path, trades: pd.DataFrame | None = None) -
         trades = data.load_trades()
     db = bars.dollar_bars(trades, trades["dollar"].sum() / 6000)
     close = db["close"]
-    vol = labeling.ewm_vol(close, span=100)
+    gap = bars.spans_silence(db)
+    vol = labeling.ewm_vol(close, span=100, skip=gap)
+    feats = features.bar_features(db, skip=gap)
 
     # 1. Chapter 3: CUSUM + triple-barrier meta-labeller (purged 5-fold CV)
-    side = filters.cusum_filter(close, 1.5 * vol, return_side=True)
-    t1_cusum = labeling.vertical_barrier(side.index, close, n_bars=20)
-    meta = labeling.triple_barrier(close, side.index, vol, t1_cusum, pt_sl=(1, 1), side=side)
-    X_m = features.bar_features(db).reindex(meta.index).assign(side=meta["side"])
+    side = filters.cusum_filter(close, 1.5 * vol, return_side=True, skip=gap)
+    side = side[side.index >= close.index[100]]  # the volatility estimate needs a warm-up
+    t1_cusum = labeling.vertical_barrier(side.index, close, n_bars=20).dropna()
+    t1_cusum = t1_cusum[~labeling.crosses(t1_cusum, gap)]
+    side = side[t1_cusum.index]
+    meta = labeling.triple_barrier(close, side.index, vol * np.sqrt(20), t1_cusum, pt_sl=(1, 1),
+                                   side=side)
+    X_m = feats.reindex(meta.index).assign(side=meta["side"])
     ok_m = X_m.notna().all(axis=1)
     X_m, y_m, t1_m = X_m[ok_m], meta.loc[ok_m, "label"], meta.loc[ok_m, "t1"]
 
@@ -155,9 +161,10 @@ def train_and_log_baselines(out_dir: Path, trades: pd.DataFrame | None = None) -
 
     # 2. Chapters 6 & 7: Overlapping 50-bar labels — Default RF vs. uniqueness-capped Bagging
     t1_ov = labeling.vertical_barrier(close.index[::2], close, n_bars=50).dropna()
+    t1_ov = t1_ov[~labeling.crosses(t1_ov, gap)]
     ret_ov = close.reindex(t1_ov.to_numpy()).to_numpy() / close.reindex(t1_ov.index).to_numpy() - 1
     y_ov = pd.Series(np.sign(ret_ov), index=t1_ov.index)
-    X_ov = features.bar_features(db).reindex(t1_ov.index)
+    X_ov = feats.reindex(t1_ov.index)
     ok_ov = X_ov.notna().all(axis=1) & (y_ov != 0)
     X_ov, y_ov, t1_ov = X_ov[ok_ov], y_ov[ok_ov], t1_ov[ok_ov]
     u_bar = float(weights.average_uniqueness(close.index, t1_ov).mean())

@@ -56,7 +56,8 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 - `03x` was rerun on all 31 symbol-months with the missing-day fix and the corrected embargo (`ac44987`, which had never
   reached the panel). Both verdicts stand. The copy on Hugging Face (`neelan/adv-fin-ml-benchmarks`) may still hold the old
   table: check it, and republish with `scripts/hf_publish.py` only if the owner agrees.
-- `04_sample_weights` and `afml.hf_hub` still use one-bar barriers and no gap handling.
+- `05`, `04x`, `11x` and `14x` still use returns across the missing day. The last three feed frozen sweeps
+  (`experiments.bar_returns`, `run_11x`, `run_14x`), so a fix there means a rerun.
 
 ## Next
 
