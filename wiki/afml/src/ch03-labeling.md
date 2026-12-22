@@ -78,7 +78,7 @@ Replace path-blind fixed-horizon labels with volatility-scaled triple barriers, 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 1 of 36</div>
+<div class="kicker">Chapter 3 · 1 of 37</div>
 
 ## What this chapter teaches
 
@@ -99,7 +99,7 @@ Supervised learning needs a target. Chapter 2 turned trades into rows; this chap
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 2 of 36</div>
+<div class="kicker">Chapter 3 · 2 of 37</div>
 
 ## The fixed-time horizon method (§3.2)
 
@@ -122,7 +122,7 @@ The third flaw is the deepest. A strategy is judged on what happens *during* the
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 3 of 36</div>
+<div class="kicker">Chapter 3 · 3 of 37</div>
 
 ## Dynamic thresholds (§3.3)
 
@@ -135,7 +135,7 @@ Then a threshold of $k\,\sigma_t$ means "$k$ typical moves", in a quiet week and
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 4 of 36</div>
+<div class="kicker">Chapter 3 · 4 of 37</div>
 
 ## Dynamic thresholds in code
 
@@ -165,7 +165,7 @@ The last assert is the property that matters: $\sigma_t$ uses returns up to $t$ 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 5 of 36</div>
+<div class="kicker">Chapter 3 · 5 of 37</div>
 
 ## Which volatility? Bars, days and overlap
 
@@ -183,7 +183,7 @@ The second row hides a trap. With 200 bars a day, two neighbouring one-day retur
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 6 of 36</div>
+<div class="kicker">Chapter 3 · 6 of 37</div>
 
 ## The triple-barrier method (§3.4)
 
@@ -202,7 +202,7 @@ Each event now also has an **end time** $t_{i,1}$: the moment of first touch. Th
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 7 of 36</div>
+<div class="kicker">Chapter 3 · 7 of 37</div>
 
 ## Switching barriers on and off
 
@@ -219,12 +219,12 @@ Each barrier can be used or not, so there are $2^3 = 8$ set-ups. Ask one questio
 | – | ✓ | – | Can only end in a loss | Makes no sense as a trade |
 | – | – | – | Never ends | No label at all |
 
-In this repo, a multiplier of 0 switches a horizontal barrier off. The expiry is always required: `triple_barrier` skips an event with no expiry time, so use a distant one to imitate the third row.
+In this repo, a multiplier of 0 switches a horizontal barrier off. Pass `t1=None` to switch the expiry off. An event that never touches a barrier then stays open and gets no label.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 8 of 36</div>
+<div class="kicker">Chapter 3 · 8 of 37</div>
 
 ## Triple barriers, worked through
 
@@ -242,7 +242,7 @@ With barriers at $\pm 2\%$, bar 3 touches the upper barrier first: label $+1$, e
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 9 of 36</div>
+<div class="kicker">Chapter 3 · 9 of 37</div>
 
 ## The same path, other barriers
 
@@ -257,7 +257,7 @@ Change the barriers and the same path gets a different label:
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 10 of 36</div>
+<div class="kicker">Chapter 3 · 10 of 37</div>
 
 ## Triple barriers in code
 
@@ -290,7 +290,7 @@ Notebook `03_labelling` asks you to write this function yourself (§5.2) and che
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 11 of 36</div>
+<div class="kicker">Chapter 3 · 11 of 37</div>
 
 ## The geometry behind the labels
 
@@ -312,7 +312,7 @@ These hold for a walk with mean zero that always stops at a barrier *exactly*, w
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 12 of 36</div>
+<div class="kicker">Chapter 3 · 12 of 37</div>
 
 ## Checking the geometry by simulation
 
@@ -337,7 +337,7 @@ The simulation gives about 34% upper touches against the 33.3% of (3.1b), and a 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 13 of 36</div>
+<div class="kicker">Chapter 3 · 13 of 37</div>
 
 ## Overshoot: the correction for real bars
 
@@ -357,7 +357,7 @@ $$\mathbb{P}[\text{up first}] \approx \frac{b + 0.583}{a + b + 1.166}, \qquad \m
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 14 of 36</div>
+<div class="kicker">Chapter 3 · 14 of 37</div>
 
 ## Choosing the barriers
 
@@ -381,7 +381,7 @@ The geometry gives practical rules.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 15 of 36</div>
+<div class="kicker">Chapter 3 · 15 of 37</div>
 
 ## Learning side and size (§3.5)
 
@@ -404,7 +404,7 @@ And the label becomes binary: $y_i = 1$ if the bet made money (its return at the
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 16 of 36</div>
+<div class="kicker">Chapter 3 · 16 of 37</div>
 
 ## Meta-labelling (§3.6)
 
@@ -418,7 +418,7 @@ Split the work between two models:
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 17 of 36</div>
+<div class="kicker">Chapter 3 · 17 of 37</div>
 
 ## Precision and recall
 
@@ -440,7 +440,7 @@ The secondary model's probability $\mathbb{P}[y = 1 \mid \mathbf{x}]$ is also a 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 18 of 36</div>
+<div class="kicker">Chapter 3 · 18 of 37</div>
 
 ## Precision, recall and F1, worked through
 
@@ -464,7 +464,7 @@ Precision rose from 52% to 60%, but $F_1$ **fell**: the filter threw away more t
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 19 of 36</div>
+<div class="kicker">Chapter 3 · 19 of 37</div>
 
 ## When does filtering raise F1?
 
@@ -482,7 +482,7 @@ Recall here counts only opportunities the primary signalled. Those it never saw 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 20 of 36</div>
+<div class="kicker">Chapter 3 · 20 of 37</div>
 
 ## Which score should you trust?
 
@@ -499,7 +499,7 @@ So judge a meta-model by the money it makes after costs (Chapters 14–15), not 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 21 of 36</div>
+<div class="kicker">Chapter 3 · 21 of 37</div>
 
 ## How to use meta-labelling (§3.7)
 
@@ -519,7 +519,7 @@ The last caution is the important one. A meta-model can only remove bad bets tha
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 22 of 36</div>
+<div class="kicker">Chapter 3 · 22 of 37</div>
 
 ## The quantamental way (§3.8)
 
@@ -540,7 +540,7 @@ Two cautions. The record of calls must be **point in time** (Chapter 2): an anal
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 23 of 36</div>
+<div class="kicker">Chapter 3 · 23 of 37</div>
 
 ## Dropping unnecessary labels (§3.9)
 
@@ -567,7 +567,7 @@ Dropping is not the only option. You can also **merge** a rare class into a neig
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 24 of 36</div>
+<div class="kicker">Chapter 3 · 24 of 37</div>
 
 ## Pause: predict before you look
 
@@ -583,7 +583,7 @@ Dropping is not the only option. You can also **merge** a rare class into a neig
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 25 of 36</div>
+<div class="kicker">Chapter 3 · 25 of 37</div>
 
 ## Result 1: a fixed threshold labels the regime
 
@@ -601,7 +601,7 @@ Dropping is not the only option. You can also **merge** a rare class into a neig
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 26 of 36</div>
+<div class="kicker">Chapter 3 · 26 of 37</div>
 
 ## Reading Result 1
 
@@ -616,7 +616,7 @@ One more caution: a month-wide median $\tau$ is itself look-ahead. It is fine fo
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 27 of 36</div>
+<div class="kicker">Chapter 3 · 27 of 37</div>
 
 ## Result 2: noise decides the label mix
 
@@ -634,7 +634,7 @@ One more caution: a month-wide median $\tau$ is itself look-ahead. It is fine fo
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 28 of 36</div>
+<div class="kicker">Chapter 3 · 28 of 37</div>
 
 ## Real tape against 200 placebo tapes
 
@@ -645,7 +645,7 @@ Barriers at $+2\sigma$ and $-1\sigma$. Each grey count is one sign-flipped tape.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 29 of 36</div>
+<div class="kicker">Chapter 3 · 29 of 37</div>
 
 ## Reading Result 2
 
@@ -660,7 +660,7 @@ Barriers at $+2\sigma$ and $-1\sigma$. Each grey count is one sign-flipped tape.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 30 of 36</div>
+<div class="kicker">Chapter 3 · 30 of 37</div>
 
 ## Result 3: meta-labelling on real data
 
@@ -678,7 +678,7 @@ Barriers at $+2\sigma$ and $-1\sigma$. Each grey count is one sign-flipped tape.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 31 of 36</div>
+<div class="kicker">Chapter 3 · 31 of 37</div>
 
 ## Reading Result 3
 
@@ -691,12 +691,30 @@ Barriers at $+2\sigma$ and $-1\sigma$. Each grey count is one sign-flipped tape.
 
 Over all bets, the ranking is little better than luck: about 1.3 standard deviations. Among the few most confident bets, the gain is larger than luck usually gives, and the second test already allows for having looked at thirteen thresholds.
 
-**A lead, not a finding.** The gain rests on 54 to 132 bets in one month of one coin. The six seeds share those bets, so they are not six pieces of evidence. And we re-ran this analysis several times while fixing it, which no test here accounts for. The next step is to fix one threshold *now* and try it on months not yet seen.
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 32 of 37</div>
+
+## Does the lead survive?
+
+The gain rests on 54 to 132 bets, in one month of one coin. The six seeds share those bets, so they are not six pieces of evidence. And we re-ran this analysis several times while fixing it, which no test above accounts for.
+
+So change one thing that should not matter to a real effect: **the barrier width.** Notebook `03_labelling` sets barriers at $\sigma\sqrt{20}$, matched to the 20-bar expiry, and repeats the exercise.
+
+| Barriers | AUC | Best precision gain | Shuffled or shifted labels that match the gain |
+|---|---|---|---|
+| $1\sigma$ (Result 3) | 0.519 to 0.526 | about 9 points | 1 of 100 |
+| $\sigma\sqrt{20} \approx 4.5\sigma$ | 0.512 | 3.7 points | **15 of 40** |
+
+**It does not survive.** A promising number on one set-up, gone on the next, is what luck looks like. A small edge could still hide here: this many bets cannot rule one out.
+
+> Had we stopped at the first table, we would have reported a discovery.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 32 of 36</div>
+<div class="kicker">Chapter 3 · 33 of 37</div>
 
 ## Result 3 in money
 
@@ -709,7 +727,7 @@ Notebook `03x_bars_and_labels` asks the same question over 31 symbol-months.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 33 of 36</div>
+<div class="kicker">Chapter 3 · 34 of 37</div>
 
 ## Common mistakes
 
@@ -728,7 +746,7 @@ Notebook `03x_bars_and_labels` asks the same question over 31 symbol-months.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 34 of 36</div>
+<div class="kicker">Chapter 3 · 35 of 37</div>
 
 ## Test yourself
 
@@ -743,7 +761,7 @@ Notebook `03x_bars_and_labels` asks the same question over 31 symbol-months.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 35 of 36</div>
+<div class="kicker">Chapter 3 · 36 of 37</div>
 
 ## Answers
 
@@ -758,7 +776,7 @@ Notebook `03x_bars_and_labels` asks the same question over 31 symbol-months.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 36 of 36</div>
+<div class="kicker">Chapter 3 · 37 of 37</div>
 
 ## Further reading
 

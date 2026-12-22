@@ -12,9 +12,9 @@ Status: ✅ built and tested · 🟡 planned (ask an agent to build it with [`AG
 | # | Notebook | Ch. | Audible PDF | Concepts | You implement | Status |
 |---|---|---|---|---|---|---|
 | 01 | `01_data` | 1, 2.1–2.2 | pp. 11–14 | production chain, Sisyphus vs meta-strategy, four data types, data audit, tick rule vs true side | `tick_rule` | ✅ |
-| 02a | `02a_bars` | 2.3–2.4 | pp. 14–22 | time/tick/volume/dollar bars, imbalance & run bars, multi-product series (ETF trick, PCA weights, futures roll) | `dollar_bars` | ✅ |
-| 02b | `02b_event_sampling` | 2.5 | pp. 23–25 | downsampling vs event sampling, symmetric CUSUM filter (Snippet 2.4), volatility-scaled thresholds | `cusum_filter` | ✅ |
-| 03 | `03_labelling` | 3 | pp. 26–34 | fixed horizon, triple barrier (Snippets 3.1–3.8), meta-labelling, precision/recall of a primary model | `triple_barrier` | ✅ |
+| 02a | `02a_bars` | 2.3–2.4 | pp. 14–22 | time/tick/volume/dollar bars, imbalance & run bars, multi-product series (ETF trick, PCA weights, futures roll) | `dollar_bars`, `pca_weights`, `roll_adjust` | ✅ |
+| 02b | `02b_event_sampling` | 2.5 | pp. 23–25 | downsampling vs event sampling, symmetric CUSUM filter (Snippet 2.4), volatility-scaled thresholds | `cusum_filter`, `band_crossings` | ✅ |
+| 03 | `03_labelling` | 3 | pp. 26–34 | fixed horizon, triple barrier (Snippets 3.1–3.8), meta-labelling, precision/recall of a primary model | `triple_barrier`, `barrier_settings`, zero at expiry | ✅ |
 | 04 | `04_sample_weights` | 4 | pp. 35–45 | concurrency, average uniqueness, sequential bootstrap (Snippets 4.1–4.11), return attribution, time decay | `num_concurrent`, `average_uniqueness`, `sequential_bootstrap` | ✅ |
 | 05 | `05_fractional_differentiation` | 5 | pp. 46–56 | (1−B)^d, FFD (Snippets 5.1–5.4), minimum d passing ADF | `ffd_weights`, `frac_diff_ffd` | ✅ |
 

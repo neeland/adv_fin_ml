@@ -64,7 +64,7 @@
 # | **Fundamental (§2.2.1)** | Accounting statements, macro releases | **Release lag** (indexed to period-end ~1.5 months before publication!), **backfilling**, and **revisions** |
 # | **Market (§2.2.2)** | FIX messages, L1–L3 order books, trade tapes | Huge volume (>10 TB/day), duplicate/tied timestamps, execution footprints (TWAP, round lots) |
 # | **Analytics (§2.2.3)** | Analyst estimates, credit ratings, vendor sentiment | Pre-digested and widely shared; expensive and biased by vendor methodology |
-# | **Alternative (§2.2.4)** | Satellite, sensors, web/social/business-process exhaust | Primary & early, but costly, sparse, privacy-sensitive, and hard to normalise ("useful data annoys IT") |
+# | **Alternative (§2.2.4)** | Satellite, sensors, web/social/business-process exhaust | Primary & early, but costly, sparse, privacy-sensitive, and hard to store and normalise |
 #
 # Our dataset is pure **market data** (§2.2.2). An **aggregated trade** (`aggTrade`) records a single taker order filled
 # at one price level, potentially matching multiple resting limit orders (`first_trade_id` through `last_trade_id`).
@@ -91,7 +91,7 @@
 # |---|---|---|
 # | **Duplicate / missing `agg_trade_id`** | Repeated ids or $\Delta \text{id} > 1$ | Double-counted volume or silent exchange outage holes |
 # | **Out-of-order / shared milliseconds** | $\Delta t < 0$ or $\Delta t = 0$ | Broken `.reindex()` / `.join()` on non-unique time indices |
-# | **Silences $> 1\text{ min}$** | $\Delta t > 60\,000\text{ ms}$ | Multi-hour or multi-day gaps masked inside a single bar return |
+# | **Silences $> 1\text{ min}$** | $\Delta t > 60\,000\text{ ms}$ | A gap of hours or days hidden inside a single bar and its return |
 # | **Tick jumps & whale prints** | $|r_t| > 8\hat\sigma_{\text{MAD}}$ or $q_t > 100\,Q_{0.99}$ | Fat-finger prints, cascades, or missing-day jumps dominating statistics |
 #
 # ## 3 · Hypotheses and research questions
@@ -121,7 +121,7 @@
 # 2. audit(raw)             -> count duplicate/missing ids, time collisions, silences, jumps, whales
 # 3. clean(raw)             -> deduplicate agg_trade_id, sort by (transact_time, agg_trade_id),
 #                              drop qty <= 0, map is_buyer_maker -> side in {-1, +1}, dollar = price * qty
-# 4. tick_rule(price)       -> sign(diff(price)), forward-fill zeros from initial +1
+# 4. tick_rule(price)       -> equation (2.2)
 # ```
 #
 # > **A note on minimal cleaning.** Outliers and jumps are intentionally **left in** `data.clean`: deciding whether a
@@ -152,6 +152,10 @@ raw.head()
 # ### 5.2 ✏️ Your turn: implement the tick rule
 # Write `my_tick_rule(price)` implementing equation (2.2) and returning an array of `±1` (`+1` for the first trade).
 # Run `check` against the reference `bars.tick_rule` on the first 100,000 trades.
+#
+# * **Hint 1.** Work out the first ten signs by hand on `trades["price"].iloc[:10]`. Which rows cannot be decided from
+#   that row and the one before it alone?
+# * **Hint 2.** A run of equal prices can be thousands of trades long. Where does the sign of its last trade come from?
 
 # %%
 def my_tick_rule(price: pd.Series) -> np.ndarray:
@@ -171,11 +175,12 @@ my_prediction = None  # ✏️ e.g. 75
 # %% [markdown]
 # ## 6 · Findings and discussion
 # ### 6.1 Interpreting results
-# Examine the audit counts alongside their share of total rows: a single outage (`count = 1`) can distort returns far
-# more severely than millions of shared-millisecond timestamps. Note that the full default month (`DOGEUSDT 2022-10`)
-# spans the October 2022 pump and a full missing day (`2022-10-29`), whereas smoke mode inspects a shorter quiet slice.
+# Read each audit count next to its share of all rows, but do not rank defects by count. One outage is a count of 1, and
+# it can distort returns more than millions of shared timestamps. The full default month (`DOGEUSDT 2022-10`) covers the
+# October 2022 pump and has one whole day missing (`2022-10-29`). Smoke mode reads a few quiet days of another month,
+# with no gap, so its audit shows zeros where the full month does not.
 #
-# ### 6.2 Raw trade tapes exhibit high millisecond collisions, silences, and structural gaps
+# ### 6.2 Shared milliseconds are common; the worst defect is one missing day in the full month
 # > *RQ 3.1 Which concrete data defects appear in the raw trade tape, and how severe are timestamp collisions and
 # > silences?*
 
@@ -184,6 +189,20 @@ report = data.audit(raw)
 display(report)
 when, how_long = report.attrs["largest_silence"]
 print(f"Largest silence: {how_long} starting {when}")
+
+# %% [markdown]
+# Two checks can find a hole: the clock (a long silence) and the exchange's own numbering (skipped ids). They use
+# different columns, so agreement between them is strong evidence. List every place where the ids skip, with the time
+# on each side:
+
+# %%
+tape = raw.drop_duplicates("agg_trade_id").sort_values("agg_trade_id")
+ids, at = tape["agg_trade_id"].to_numpy(), pd.to_datetime(tape["transact_time"].to_numpy(), unit="ms", utc=True)
+skip = np.flatnonzero(np.diff(ids) > 1)
+holes = pd.DataFrame({"last trade before": at[skip], "first trade after": at[skip + 1],
+                      "ids missing": ids[skip + 1] - ids[skip] - 1})
+print(f"{len(holes)} place(s) where trade ids skip" + ("" if len(holes) else ": the numbering has no hole here"))
+holes
 
 # %%
 per_hour = trades["price"].resample("1h").size()
@@ -196,14 +215,16 @@ for a in ax:
 plt.tight_layout()
 
 # %% [markdown]
-# Inspect three headline defects in the audit table and hourly chart:
-# * **Shared milliseconds:** a large fraction of trades share an identical millisecond timestamp with the previous
-#   trade, so `trades.index` is **not unique**. Never `.reindex()` or `.join()` raw ticks on timestamp alone.
-# * **Missing ids and largest silence:** on the full default month (`DOGEUSDT 2022-10`), `agg_trade_id` skips millions
-#   of records and the clock jumps over an entire missing day (**29 October 2022**, right in the middle of the pump,
-#   shaded in crimson above). Any bar, label, or backtest spanning an unaudited hole is silently wrong.
-# * **Tick jumps and whale sizes:** robust-sigma outliers mix genuine liquidation sweeps with data gaps — which is why
-#   auditing precedes bar construction in notebook `02a_bars`.
+# Three defects to look for in the audit table and the hourly chart:
+# * **Shared milliseconds:** thousands of trades carry the same millisecond timestamp as the trade before them
+#   (the share is far larger in the busy month), so `trades.index` is **not unique**. Never `.reindex()` or `.join()` raw ticks on timestamp alone.
+# * **Missing ids and the largest silence:** on the full month every missing id belongs to a single hole, and it is the
+#   same hole the clock shows: **29 October 2022**, in the middle of the pump, shaded in crimson above. The day happened
+#   on the exchange. It is missing from the file. Any bar, label or backtest that spans it is silently wrong, and
+#   notebooks `02a_bars`, `02b_event_sampling` and `03_labelling` each show what that does. The smoke sample has no hole.
+# * **Tick jumps:** these mix real sweeps through the order book with the step across a data gap. A size-only rule cannot
+#   tell them apart. The whale check compares each trade with 100 times the 99th percentile, a very high bar: a count of
+#   zero there does not mean that sizes are even (see Section 6.4).
 #
 # ### 6.3 The tick rule is accurate on price changes but degrades when prices stay flat
 # > *RQ 3.2 How accurately does the tick rule recover Binance's true aggressor side overall, on price-changing trades,
@@ -223,53 +244,57 @@ acc.round(4)
 
 # %% [markdown]
 # Compare the first two rows of `acc`: whenever the price actually ticks up or down, the tick rule recovers the true
-# aggressor with very high accuracy; when the price does not change and the previous sign is carried forward (which
-# accounts for the majority of trades!), accuracy drops visibly because an opposing market order can hit the same best
-# bid/ask without moving the price. Later notebooks expose `side="tick_rule"` versus `side="true"` so you can measure
-# what that approximation error costs downstream.
+# aggressor with very high accuracy. When the price does not change and the last sign is carried forward, accuracy drops,
+# because the quotes can move between the two trades: the price that a buyer paid a moment ago as the ask can be the
+# price a seller now receives as the bid.
+# Then read the `share of trades` column. How much of the tape falls in the weaker row depends on the month: it is far
+# larger in the quiet smoke sample than in the full month with its pump. A single overall accuracy hides that, so
+# never carry one month's figure over to another. Later notebooks offer `side="tick_rule"` and `side="true"`, so you can
+# measure what the error costs downstream.
 #
-# ### 6.4 Trade sizes and fill bursts span many orders of magnitude
+# ### 6.4 Trade sizes span about six orders of magnitude
 # > *RQ 3.3 Across how many orders of magnitude do trade fill counts and USDT notional sizes vary?*
 
 # %%
 fig, ax = plt.subplots(1, 2, figsize=(10, 3.2))
-trades["n_fills"].clip(upper=50).plot.hist(bins=50, ax=ax[0], log=True, title="exchange fills per aggregated trade")
-trades["dollar"].clip(lower=1).pipe(np.log10).plot.hist(bins=80, ax=ax[1], log=True, title="log10 USDT per trade")
+trades["n_fills"].clip(upper=50).plot.hist(bins=50, ax=ax[0], log=True, title="exchange fills per aggregated trade (last bar: 50 or more)")
+trades["dollar"].clip(lower=1).pipe(np.log10).plot.hist(bins=80, ax=ax[1], log=True, title="log10 USDT per trade (first bar: 1 or less)")
 plt.tight_layout()
 trades.describe().T
 
 # %% [markdown]
-# Both `n_fills` and `dollar` exhibit extreme right tails spanning many orders of magnitude: treating a tiny retail
-# fill and a multi-hundred-thousand-USDT liquidation as identical "one tick" events destroys economic equivalence.
-# That motivates volume and dollar bars in notebook `02a_bars`.
+# Both columns have long right tails (the vertical axes are logarithmic). Fills per trade run from one to a few hundred.
+# USDT per trade runs from about a dollar to over a million. Counting each of those as "one tick" says that a pocket-money
+# order and a million-dollar sweep carry the same information. That is the case for the volume and dollar bars of
+# notebook `02a_bars`.
 #
 # ### 6.5 Summary of findings
 #
 # | Research question | Evidence in Section 6 outputs | Verdict |
 # |---|---|---|
-# | **RQ 3.1** Raw data defects & timestamp uniqueness | Non-zero same-millisecond share, jumps, whales (plus missing 2022-10-29 on full month) | **Supported (H1)** |
+# | **RQ 3.1** Raw data defects & timestamp uniqueness | Many trades share a millisecond; on the full month a day-long silence and an id hole agree on a missing 2022-10-29 | **Supported (H1)** |
 # | **RQ 3.2** Tick-rule accuracy: moving vs unchanged prices | High accuracy on `price changed`, lower on `price unchanged (sign carried)` | **Supported (H2)** |
-# | **RQ 3.3** Dispersion of fills and USDT sizes | Heavy right tails across many orders of magnitude in `trades.describe()` | **Supported (H1)** |
+# | **RQ 3.3** Dispersion of fills and USDT sizes | Long right tails in both histograms; compare `min`, `50%` and `max` in the table | **Supported (H1)** |
 #
-# * **6.2** The raw exchange tape violates unique-timestamp and continuous-clock assumptions, making pre-modelling
-#   audits mandatory (**RQ 3.1**).
-# * **6.3** The tick rule is a strong proxy on price-moving trades but loses accuracy on unchanged-price ticks, which
-#   form most of the tape (**RQ 3.2**).
+# * **6.2** Timestamps in the raw tape are not unique, and on the full month the clock is not continuous either. Audit
+#   before you build anything (**RQ 3.1**).
+# * **6.3** The tick rule is a strong proxy on price-moving trades and weaker on unchanged prices. How much that matters
+#   depends on the month's share of unchanged prices (**RQ 3.2**).
 # * **6.4** Extreme size dispersion explains why counting raw trades mixes incomparable economic events (**RQ 3.3**).
 #
 # ## 7 · Future research and exercises
 # 1. **Repair the hole.** Binance publishes daily files at
 #    `https://data.binance.vision/data/futures/um/daily/aggTrades/DOGEUSDT/DOGEUSDT-aggTrades-2022-10-29.zip`.
-#    Download it, verify that its `agg_trade_id` bounds stitch seamlessly onto the two sides of the gap, write
-#    `data.patch_gap(...)`, and check how notebook `02a_bars`'s statistics change.
+#    Download it and use the `holes` table above to prove that it fits: which first and last `agg_trade_id` must it
+#    have? Write `patch_gap(...)`, then rerun notebook `02a_bars` and see which of its lessons still need a gap filter.
 # 2. **Millisecond crowding.** What is the largest number of aggregated trades printed inside a single millisecond?
 #    What would a 1 ms time bar look like during that burst?
 # 3. **Cross-market audit.** Load `data.load_trades("BTCUSDT", "2022-11")` (the FTX collapse, ~0.7 GB) and rerun
 #    `data.audit`. Which defects are universal to Binance perpetuals, and which were specific to DOGE?
-# 4. **Governance & false discoveries (AFML Ex 1.2, Ex 1.7).** Suppose a published journal strategy with annualised
-#    Sharpe $> 2$ at 95% confidence is independently replicated on the same history — why does AFML §1.3.1.4 argue it
-#    is still likely a false discovery, and how does the production chain's separation between *backtesters* and
-#    *feature analysts* prevent researchers from implicitly leaking backtest outcomes?
-# 5. **Econometrics vs. ML & the "black-box" critique (AFML Ex 1.5, Ex 1.6).** Explain AFML §1.1's distinction between
-#    using ML to *discover* nonlinear candidate features vs. demanding a white-box economic theory from strategists
-#    (§1.3.1.3) before capital is deployed.
+# 4. **Many researchers, one history (adapted from AFML Ch. 1).** Ten teams each test one hundred strategies on the same
+#    ten years of prices, and one team publishes a winner that passes a 95% test. A second team repeats the winner on the
+#    same ten years and gets the same result. How much new evidence is that? Which station of the production chain should
+#    know how many strategies were tried, and which stations should not see the backtest results?
+# 5. **When is a black box acceptable? (adapted from AFML Ch. 1).** Take one feature from this notebook, such as the tick
+#    rule's error rate. Write down one way to use machine learning to *discover* that it matters, and one economic story
+#    that would explain *why*. Which of the two would you want before risking money, and why?

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from itertools import product
+
 import numpy as np
 import pandas as pd
 
@@ -47,8 +49,9 @@ def vertical_barrier(t_events: pd.DatetimeIndex, close: pd.Series,
 
 
 def triple_barrier(close: pd.Series, t_events: pd.DatetimeIndex, target: pd.Series,
-                   t1: pd.Series, pt_sl: tuple[float, float] = (1.0, 1.0),
-                   side: pd.Series | None = None, min_ret: float = 0.0) -> pd.DataFrame:
+                   t1: pd.Series | None, pt_sl: tuple[float, float] = (1.0, 1.0),
+                   side: pd.Series | None = None, min_ret: float = 0.0,
+                   zero_at_expiry: bool = False) -> pd.DataFrame:
     """Label each event by which barrier its path touches first (AFML 3.4).
 
     * upper (profit-take): return ≥ ``pt_sl[0] * target``  → label +1
@@ -59,15 +62,24 @@ def triple_barrier(close: pd.Series, t_events: pd.DatetimeIndex, target: pd.Seri
     primary model) returns are measured in the direction of the bet, and the label
     becomes the *meta-label*: 1 if the bet made money, 0 if not.
 
-    Returns columns ``t1`` (touch time), ``ret``, ``barrier`` ('pt'|'sl'|'t1'), ``label``.
+    ``target`` must be measured over the same horizon as the expiry. Over H bars a random walk
+    spreads by about σ_bar·√H, so pair an H-bar expiry with ``ewm_vol(close) * np.sqrt(H)``.
+
+    ``t1=None`` switches the vertical barrier off. An event that then touches nothing before the
+    data ends has no label yet: ``barrier`` is 'open' and ``t1``, ``ret`` and ``label`` are missing.
+    ``zero_at_expiry`` labels every vertical touch 0 instead of by the sign of its return.
+
+    Returns columns ``t1`` (touch time), ``ret``, ``barrier`` ('pt'|'sl'|'t1'|'open'), ``label``.
     """
     tgt = target.reindex(t_events)
-    keep = tgt.notna() & (tgt > min_ret) & t1.reindex(t_events).notna()
+    keep = tgt.notna() & (tgt > min_ret)
+    if t1 is not None:
+        keep &= t1.reindex(t_events).notna()
     ev = t_events[keep.to_numpy()]
     px, idx = close.to_numpy(), close.index
     rows = []
     for t0 in ev:
-        i0, i1 = idx.get_loc(t0), idx.get_loc(t1[t0])
+        i0, i1 = idx.get_loc(t0), len(idx) - 1 if t1 is None else idx.get_loc(t1[t0])
         s = 1.0 if side is None else float(side[t0])
         path = (px[i0:i1 + 1] / px[i0] - 1) * s
         up = np.argmax(path >= pt_sl[0] * tgt[t0]) if pt_sl[0] > 0 else 0
@@ -83,7 +95,35 @@ def triple_barrier(close: pd.Series, t_events: pd.DatetimeIndex, target: pd.Seri
     else:
         out["side"] = side.reindex(out.index)
         out["label"] = (out["ret"] > 0).astype(int)
+    if zero_at_expiry:
+        out.loc[out["barrier"] == "t1", "label"] = 0
+    if t1 is None:  # what ran to the end of the data was not closed by any barrier
+        still_open = out["barrier"] == "t1"
+        out.loc[still_open, "barrier"] = "open"
+        out["t1"] = out["t1"].mask(still_open)
+        out[["ret", "label"]] = out[["ret", "label"]].mask(still_open)
     return out
+
+
+def barrier_settings(close: pd.Series, t_events: pd.DatetimeIndex, target: pd.Series,
+                     t1: pd.Series) -> pd.DataFrame:
+    """Run all eight on/off combinations of [profit-take, stop-loss, expiry] (AFML 3.4).
+
+    One row per setting, on the events that have a known ``t1``: the share of events ended by each
+    barrier, the share still ``open`` when the data stops, and the median holding time in bars of
+    those that ended. ``[0, 0, 0]`` never ends a trade, so all its events stay open.
+    """
+    ev = t_events[t1.reindex(t_events).notna().to_numpy()]
+    rows = {}
+    for pt, sl, expiry in product((1, 0), repeat=3):
+        lab = triple_barrier(close, ev, target, t1 if expiry else None, pt_sl=(pt, sl))
+        done = lab[lab["barrier"] != "open"]
+        held = close.index.get_indexer(done["t1"]) - close.index.get_indexer(done.index)
+        share = lab["barrier"].value_counts(normalize=True)
+        rows[f"[{pt},{sl},{expiry}]"] = (
+            {b: share.get(b, 0.0) for b in ("pt", "sl", "t1", "open")}
+            | {"median bars held": np.median(held) if len(held) else np.nan})
+    return pd.DataFrame(rows).T.rename_axis("[pt,sl,t1]")
 
 
 def drop_rare_labels(labels: pd.DataFrame, min_share: float = 0.05) -> pd.DataFrame:
