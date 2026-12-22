@@ -134,6 +134,8 @@ def tape_window(trades: pd.DataFrame, pieces: int = 8, seconds: int = 24) -> dic
     out = {"seconds": seconds, "price": cell["price"].last().tolist(), "cell": list(cell.groups),
            "dollar": cell["dollar"].sum().round(0).tolist(), "n": cell["price"].size().tolist(),
            "side": np.sign(cell["signed"].sum()).astype(int).tolist(), "trades": len(w)}
+    fourth = w["price"].to_numpy()[(second >= 2700) & (second < 3600)]  # the busiest quarter hour, as one bar
+    out["bar"] = [float(v) for v in (fourth[0], fourth.max(), fourth.min(), fourth[-1])]
     dollar = w["dollar"].to_numpy()
     for name, x in (("time", None), ("tick", np.ones(len(w))), ("volume", w["qty"].to_numpy()),
                     ("dollar", dollar)):
