@@ -435,9 +435,11 @@ class C04Volatility(Lecture):
                  "move. That is far too tight for a trade that lasts twenty bars. We will come back to it.", FadeIn(head), FadeIn(c),
                  FadeIn(c.line(range(21), EVENT / SIGMA, ACTIVITY, 5)), u=[FadeIn(unit), FadeIn(ut)])
         self.clear_all(keep=[head])
+        ticks = VGroup(*[Line([-5 + 0.04 * i, 1.35, 0], [-5 + 0.04 * i, 1.75, 0], color=NOISE, stroke_width=1.5) for i in range(1, 202)])
+        tl = T("one tick per bar, about a day of trading", 26, MUTED).next_to(ticks, UP, buff=0.2).align_to(day, LEFT)
         self.say("The book uses daily returns, measured again at every bar. {day} With two hundred bars a day, today's return and "
                  "{nxt} the next one are built from almost the same trades. {both} They share 199 bars out of 200.",
-                 day=[Create(day), FadeIn(l1)], nxt=FadeIn(nxt), both=[FadeIn(both), FadeIn(l2)])
+                 FadeIn(ticks, lag_ratio=0.02, run_time=2), FadeIn(tl), day=[Create(day), FadeIn(l1)], nxt=FadeIn(nxt), both=[FadeIn(both), FadeIn(l2)])
         fix = T("a normal one-day move passes 1σ about one time in three", 28, MODEL).move_to([0, -2.9, 0])
         self.say("So a span of one hundred rows is not one hundred days. It is half a day, and the estimate comes out far too "
                  "small. {fix} A quick check: a daily move should pass one sigma about a third of the time. If it happens much more "
@@ -575,8 +577,10 @@ class C06Switches(Lecture):
                  f=flip(0, 1, 0) + say_verdict("can only end in a loss", WARN))
         self.say("And with everything off, {f} the trade never ends, so there is no label at all.",
                  f=flip(0, 0, 0) + say_verdict("no end, no label", WARN))
-        self.say("In this repo's code, a multiplier of zero switches off a price barrier. The expiry is always required, so to "
-                 "leave it out, set one that is far away.", *flip(1, 1, 1), *say_verdict("multiplier 0 = off", WHITE), pause=0.6)
+        self.say("In this repo's code, you choose the set-up with the inputs.", *flip(1, 1, 1), FadeOut(verdict.pop("now")))
+        self.say("A multiplier of zero {f} switches off a price barrier.", f=flip(0, 1, 1) + say_verdict("multiplier 0: barrier off", GAIN))
+        self.say("And [[t1 = None|t one equals none]] {f} switches off the expiry. A trade that never touches a barrier then stays open, and "
+                 "gets no label.", f=flip(1, 1, 0) + say_verdict("t1 = None: expiry off", LIMIT), pause=0.6)
         self.clear_all()
 
 
@@ -587,10 +591,15 @@ class C07Noise(Lecture):
         a, b = 2.0, 1.0
         lines = VGroup(chart.hline(a, GAIN), chart.hline(-b, LOSS))
         names = VGroup(T("a = 2", 28, GAIN).next_to(lines[0], RIGHT, buff=0.15), T("b = 1", 28, LOSS).next_to(lines[1], RIGHT, buff=0.15))
-        self.say("Before we trust any labels, we need to know what pure noise would score. {l} Keep the barriers, but replace the "
-                 "price with a random walk. The target is [[a|eh]] sigmas up. The stop is b sigmas down. Here a is two, and b is one.",
-                 FadeIn(head), FadeIn(chart), l=[Create(lines), FadeIn(names)])
         fine = walks(1000, a, b, 0.1, 40, 5)
+        trade = Barriers(chart, (EVENT / SIGMA)[:13], a, b, 12, on=(1, 1, 0))
+        real = VGroup(trade.live.copy().clear_updaters(), T("our real trade", 26, ACTIVITY).move_to([5.0, 1.0, 0]))
+        t, x, _ = next(w for w in fine if w[2] == 1 and 5 < w[0][-1] < 9)
+        toy = VGroup(chart.line(t, x, NOISE, 4), chart.dot(t[-1], x[-1], GAIN, 0.13), T("a random walk", 26, NOISE).move_to([5.0, 1.0, 0]))
+        self.say("Before we trust any labels, we need to know what pure noise would score. {l} Keep the barriers, but replace the "
+                 "price with a random walk. {n} The target is [[a|eh]] sigmas up. The stop is b sigmas down. Here a is two, and b is one.",
+                 FadeIn(head), FadeIn(chart), FadeIn(real), Create(lines), l=[FadeOut(real), Create(toy[0], run_time=2.5), FadeIn(toy[2])],
+                 n=[FadeIn(names), FadeIn(toy[1])])
         drawn = VGroup()
         for t, x, s in fine[:110]:
             keep = t <= 12
@@ -606,7 +615,7 @@ class C07Noise(Lecture):
         won = readout("target first", share, lambda v: f"{100 * v:.0f}%", GAIN, 28)
         VGroup(count, won).arrange(DOWN, buff=0.35, aligned_edge=LEFT).move_to([5.0, 2.0, 0])
         self.say("Release a thousand walks, and stop each one at the first barrier it meets. {go} Green for the target, red for "
-                 "the stop.", go=[LaggedStart(*[Create(m, run_time=1.2) for m in drawn], lag_ratio=0.03, run_time=5),
+                 "the stop.", FadeOut(toy), go=[LaggedStart(*[Create(m, run_time=1.2) for m in drawn], lag_ratio=0.03, run_time=5),
                                   FadeIn(count, run_time=0.3), FadeIn(won, run_time=0.3), to(tally, len(fine), 5)])
         self.say("The target is twice as far away, and it wins only about one time in three. There is no skill here, and no lack of "
                  "skill. It is geometry.", drawn.animate(run_time=1).set_stroke(opacity=0.2))
@@ -656,7 +665,7 @@ class C07Noise(Lecture):
         tim = Math(r"\begin{aligned}\mathbb{E}[\tau]\approx\ &(a+\cssId{o1}{0.583})\\ \times&(b+\cssId{o2}{0.583})\end{aligned}", scale=0.8).paint(o=YELLOW)
         at(fix, 4.8, 1.3)
         at(tim, 4.8, -0.3)
-        self.say("On average, the jump goes about 0.58 of a sigma too far. {s} So the walk behaves as if both barriers stood that much "
+        self.say("On average, the jump goes about 0.583 of a sigma too far. {s} So the walk behaves as if both barriers stood that much "
                  "farther out. It is the constant that fixed the CUSUM rate in chapter two.",
                  s=[TransformFromCopy(lines, shift, run_time=1.4), FadeIn(push), FadeOut(gt), FadeOut(gap)])
         self.say("Put it into both formulas. {f} That is all the correction is.", f=[Write(fix), Write(tim)])
@@ -701,7 +710,7 @@ class C08Choosing(Lecture):
             return g
         h = hist((1, 1))
         exp = ValueTracker(100 * MIX[(1, 1)][2])
-        gauge = readout("end at expiry", exp, "{:.1f}%", LIMIT, 28)
+        gauge = readout("end at expiry", exp, lambda v: "<0.1%" if v < 0.1 else f"{v:.1f}%", LIMIT, 28)
         at(gauge, 4.9, 2.4)
         self.say("Now, how far away should the barriers be? On the left, random walks. {h} On the right, our real events, counted by how "
                  "many bars they last.", FadeIn(head), FadeIn(fan_c), FadeIn(walks_), FadeIn(lims), h=[FadeIn(right), FadeIn(h)])
@@ -716,13 +725,13 @@ class C08Choosing(Lecture):
 
         def widen(c, s=2.0):
             return [to(m, c[0], s), Transform(h, hist(c), run_time=s), to(exp, 100 * MIX[c][2], s)]
-        self.say(f"Widen them. {{two}} Two sigma: {pct(MIX[(2, 2)][2])} percent reach the expiry. {{three}} Three sigma: "
-                 f"{pct(MIX[(3, 3)][2])} percent.", two=widen((2, 2)), three=widen((3, 3)))
+        self.say(f"Widen them. {{two}} Two sigma: {pct(MIX[(2, 2)][2], 1)} percent reach the expiry. {{three}} Three sigma: "
+                 f"{pct(MIX[(3, 3)][2], 1)} percent.", two=widen((2, 2)), three=widen((3, 3)))
         env = VGroup(*[fan_c.line(np.linspace(0, 20, 60), s * np.sqrt(np.linspace(0, 20, 60)), YELLOW, 4) for s in (1, -1)])
         root = Math(r"\sigma\sqrt{h}", YELLOW, 1.0).move_to([0.05, 1.45, 0])
         self.say("How far is right? {env} In h bars, a random walk typically travels sigma times the square root of h. After twenty bars, that "
                  "is about four and a half sigma.", env=[Create(env, run_time=1.8), FadeIn(root)])
-        self.say(f"Put the barriers there, {{go}} and all three do some work. {pct(MIX[(4.5, 4.5)][2])} percent of the real events run out "
+        self.say(f"Put the barriers there, {{go}} and all three do some work. {pct(MIX[(4.5, 4.5)][2], 1)} percent of the real events run out "
                  "of time.", go=widen((4.5, 4.5)), pause=0.8)
         self.say("Tight barriers give many short labels that are nearly independent. Wide ones give longer labels that overlap. Neither "
                  "is right. Choose the trade you would really make, and fix it before you see any results.", pause=0.6)
@@ -851,9 +860,16 @@ class C10Side(Lecture):
         lab = VGroup(T("profit-take", 28, GAIN).next_to(t, RIGHT, buff=0.15), T("stop-loss", 28, LOSS).next_to(sl, RIGHT, buff=0.15))
         self.say("In the direction of the bet, up is always good. {b} Target and stop have a meaning again, and they may sit at different "
                  "distances, on purpose.", b=[Create(t), Create(sl), FadeIn(lab)])
+        hit = int(np.argmax(-x <= -3))
+        early, late = chart.line(range(hit + 1), -x[:hit + 1], ACTIVITY, 5), chart.line(range(hit, 11), -x[hit:], NOISE, 3, stroke_opacity=0.45)
+        out = VGroup(chart.dot(hit, -x[hit], LOSS, 0.13))
+        out.add(T(f"stopped out at bar {hit}", 26, LOSS).next_to(out[0], DOWN, buff=0.35).shift(LEFT * 1.6))
+        words = {7: "seven"}
+        self.say(f"This bet touches its stop first, {{x}} at bar {words[hit]}. What the price does later no longer counts.",
+                 x=[FadeOut(path), FadeIn(early), FadeIn(late), FadeIn(out)])
         eq = Math(r"\cssId{y}{y}=\mathbf{1}\{\cssId{r}{r}\cdot\cssId{s}{s}>0\}", scale=1.1).move_to([4.6, 0.2, 0])
         means = T("did this bet make money?", 28, MODEL).next_to(eq, DOWN, buff=0.4).set_x(4.6)
-        self.say("And the label becomes a yes or no question. {eq} Did this bet make money? One if yes, zero if no. {m} This is a meta-label.",
+        self.say("And the label becomes a yes or no question. {eq} Did this bet make money? One if yes, zero if no. This one lost, so zero. {m} That is a meta-label.",
                  eq=Write(eq), m=[FadeIn(means), eq.light("y", MODEL)])
         split = VGroup(T("side: long or short?", 32, ACTIVITY), T("size: how much, or nothing?", 32, MODEL)).arrange(DOWN, buff=0.5, aligned_edge=LEFT)
         self.say("The model no longer picks the direction. It learns when the direction it was given is worth acting on.", pause=0.5)
@@ -1009,7 +1025,7 @@ class C12RealGate(Lecture):
         at55 = p > 0.55
         self.say(f"Half way: {{h}} above 0.5, {(p > 0.5).sum():,} bets, and {100 * y[p > 0.5].mean():.1f} percent. {{f}} Above 0.55, only {at55.sum()} bets are "
                  f"left, and {100 * y[at55].mean():.1f} percent of them win.", FadeOut(ask), FadeIn(line), h=to(cut, 0.5, 2.5), f=to(cut, 0.55, 2.5))
-        self.say(f"It looks like a lift. But watch the error. {{e}} With {at55.sum()} bets, a fair coin wanders by {100 * np.sqrt(0.25 / at55.sum()):.0f} points either "
+        self.say(f"It looks like a lift. But watch the error. {{e}} With {at55.sum()} bets, a fair coin wanders by {100 * np.sqrt(0.25 / at55.sum()):.1f} points either "
                  "way. We need a fairer test.", e=Indicate(err, color=YELLOW, scale_factor=1.04), pause=0.6)
         dots.clear_updaters()
         self.clear_all(keep=[head])
@@ -1051,8 +1067,8 @@ class C12RealGate(Lecture):
         reals = VGroup(*[nl.dot(a, 1, ACTIVITY, 0.1) for a in auc])
         r_t = T(f"real: {min(auc):.3f} to {max(auc):.3f}", 28, ACTIVITY).next_to(reals, UP, buff=0.95).align_to(reals, LEFT)
         self.say("First, does the forest rank bets well overall? {f} Take a random winner and a random loser. The AUC is the chance that the winner gets the "
-                 "higher score. Shuffled answers give a half, give or take. {r} "
-                 f"The real ones give {np.mean(auc):.2f}. That is about {lift:.1f} standard deviations away. Little better than luck.",
+                 "higher score. Shuffled answers give about a half. {r} "
+                 f"The real ones give {min(auc):.3f} to {max(auc):.3f}. That is about {lift:.1f} standard deviations away. Little better than luck.",
                  FadeIn(nl), f=[FadeIn(spread), FadeIn(f_t)], r=[FadeIn(reals), FadeIn(r_t)], pause=0.6)
         self.clear_all(keep=[head])
 
@@ -1077,9 +1093,18 @@ class C12RealGate(Lecture):
 
         self.play(self.retitle(head, "Does the lead survive?", f"{K} · Result 3 · measured"))
         few = [n_ for row in DATA["meta_taken"] for n_ in row[-2:]]  # thresholds 0.55 and 0.56
-        self.say(f"But we have only {min(few)} to {max(few)} bets, from one month of one coin. The six seeds share them. And we ran this analysis several "
-                 "times while fixing it, which no test here accounts for. So before we celebrate, change one thing that should not matter to a real effect.",
-                 FadeIn(T(f"{min(few)} to {max(few)} bets · one month · one coin", 32, WHITE).move_to([0, 0.6, 0])), pause=0.5)
+        most, least = max(few), min(few)
+        spots = grid(n, 84, -5.4, 1.85, 0.13)
+        field = VGroup(*[Dot(q_, radius=0.045, color=NOISE) for q_ in spots])
+        kept_ = VGroup(*[Dot(q_, radius=0.06, color=YELLOW if k < least else ACTIVITY) for k, q_ in enumerate(spots[:most])])
+        whole = T(f"all {n:,} bets", 28, NOISE).move_to([-5.4, -1.15, 0], aligned_edge=LEFT)
+        left_ = T(f"only {least} to {most} pass a high threshold", 30, YELLOW).move_to([-5.4, -1.15, 0], aligned_edge=LEFT)
+        same = T("one month · one coin · six seeds that share these bets", 28, WHITE).move_to([-5.4, -1.85, 0], aligned_edge=LEFT)
+        change = T("change one thing: the width of the barriers", 30, MODEL).move_to([-5.4, -2.6, 0], aligned_edge=LEFT)
+        self.say(f"But look at how little it rests on. Here are all {n:,} bets, {{few}} and only {least} to {most} of them pass a high threshold. {{same}} They come from "
+                 "one month of one coin, and the six seeds share them. We also ran this analysis several times while fixing it, which no test here accounts for.",
+                 FadeIn(field), FadeIn(whole), few=[field.animate.set_opacity(0.3), FadeIn(kept_), FadeOut(whole), FadeIn(left_)], same=FadeIn(same))
+        self.say("So before we celebrate, {c} change one thing that should not matter to a real effect: the width of the barriers.", c=FadeIn(change), pause=0.5)
         self.clear_all(keep=[head])
 
         chart = left(axes(x=(0, 20, 5), y=(-6, 6, 2), x_label="bars after the event", y_label="return, in σ of one bar", width=5.6, height=4.1), -0.75)
@@ -1093,11 +1118,11 @@ class C12RealGate(Lecture):
                     T(f"{beat} shuffle in 100 matches it", 26, YELLOW).move_to([x0, 0.35, 0], aligned_edge=LEFT))
         a2 = VGroup(T(f"barriers at 4.5σ: +{WIDE['gain']} points", 28, ACTIVITY).move_to([x0, -0.7, 0], aligned_edge=LEFT), crowd(WIDE["match"], WIDE["of"], x0 + 0.1, -1.2, 20),
                     T(f"{WIDE['match']} fakes in {WIDE['of']} match it", 26, YELLOW).move_to([x0, -1.95, 0], aligned_edge=LEFT))
-        self.say("The width of the barriers. {one} At one sigma, we had nine points, matched by one shuffle in a hundred.", FadeIn(chart), FadeIn(b), one=FadeIn(a1))
+        self.say("Here is what we had. {one} With barriers at one sigma, nine points, matched by one shuffle in a hundred.", FadeIn(chart), FadeIn(b), one=FadeIn(a1))
         self.say("Now move them out {go} to sigma times the square root of twenty, the width that fits a twenty bar expiry. Label again, train again.",
                  go=[to(b.up, 4.47, 2.5), to(b.dn, 4.47, 2.5)], pause=0.5)
         self.say(f"The gain drops to {WIDE['gain']} points. {{n}} And of {WIDE['of']} sets of fake answers, made by shifting the real ones in time, {WIDE['match']} do as well. "
-                 f"The AUC falls too, to {WIDE['auc']:.2f}.", FadeIn(a2[0]), n=[FadeIn(a2[1], lag_ratio=0.1), FadeIn(a2[2])], pause=0.8)
+                 f"The AUC falls too, to {WIDE['auc']:.3f}.", FadeIn(a2[0]), n=[FadeIn(a2[1], lag_ratio=0.1), FadeIn(a2[2])], pause=0.8)
         end = T("no evidence that this filter works", 27, WARN).move_to([x0, -2.8, 0], aligned_edge=LEFT)
         self.say("It is gone. {v} A promising number on one set-up, and nothing on the next, is what luck looks like. A small edge could still be hiding: this many bets "
                  "cannot rule one out. But we have no evidence that the filter works.", v=FadeIn(end), pause=0.8)
@@ -1110,9 +1135,13 @@ class C12RealGate(Lecture):
         VGroup(nl.y_label, nl.yaxis).set_opacity(0)
         zero = nl.vline(0, NOISE, dashed=False, width=2)
         wl = VGroup(T(f"average win +{ret['win']:.0f} bp", 32, GAIN), T(f"average loss −{abs(ret['loss']):.0f} bp", 32, LOSS)).arrange(RIGHT, buff=1.2)
-        at(wl, 0, 1.75)
-        self.say(f"And even a good win rate is not a profit. {{w}} Take the primary alone. The average win was {ret['win']:.0f} basis points. The average loss was {abs(ret['loss']):.0f}.",
-                 FadeIn(head), w=FadeIn(wl))
+        wide_ = 10.5
+        won_ = Rectangle(width=wide_ * base, height=0.6, stroke_width=0, fill_color=GAIN, fill_opacity=0.6).move_to([wide_ * (base - 1) / 2, 2.0, 0])
+        lost_ = Rectangle(width=wide_ * (1 - base), height=0.6, stroke_width=0, fill_color=LOSS, fill_opacity=0.6).move_to([wide_ * base / 2, 2.0, 0])
+        rate = VGroup(won_, lost_, T(f"{100 * base:.1f}% win", 28).move_to(won_), T(f"{100 * (1 - base):.1f}% lose", 28).move_to(lost_))
+        at(wl, 0, 1.2)
+        self.say(f"And even a good win rate is not a profit. Take the primary alone. {{w}} The average win was {ret['win']:.0f} basis points. The average loss was {abs(ret['loss']):.0f}.",
+                 FadeIn(head), FadeIn(rate), w=FadeIn(wl))
         m = nl.dot(ret["mean"], 1.9, ACTIVITY, 0.13)
         e = Line(nl.c2p(ret["mean"] - ret["se"], 1.9), nl.c2p(ret["mean"] + ret["se"], 1.9), color=ACTIVITY, stroke_width=6)
         ml = T(f"mean bet +{ret['mean']:.1f} ± {ret['se']:.1f} bp", 28, ACTIVITY).next_to(e, RIGHT, buff=0.25)
@@ -1160,18 +1189,20 @@ class C13Using(Lecture):
                  "the features say nothing, precision stays where it was.", c=FadeIn(rows[2]), pause=0.6)
         self.clear_all(keep=[head])
 
-        cells = VGroup()
+        frame, features, cells = VGroup(), VGroup(), VGroup()
         for i, s in enumerate(("coin says long", "coin says short")):
+            frame.add(T(s, 26, ACTIVITY).move_to([-4.0, 0.6 - 1.4 * i, 0]))
             for j, f in enumerate(("forecast up", "forecast down")):
                 ok = i == j
-                sq = Rectangle(width=3.4, height=1.3, stroke_width=2, color=GAIN if ok else NOISE, fill_opacity=0.35 if ok else 0.08).move_to([-0.6 + 3.5 * j, 0.6 - 1.4 * i, 0])
-                cells.add(VGroup(sq, T("agree: keep" if ok else "disagree: drop", 28, GAIN if ok else NOISE).move_to(sq)))
+                sq = Rectangle(width=3.4, height=1.3, stroke_width=2, color=NOISE).move_to([-0.6 + 3.5 * j, 0.6 - 1.4 * i, 0])
+                frame.add(sq)
+                cells.add(VGroup(sq.copy().set_stroke(GAIN if ok else NOISE).set_fill(GAIN if ok else NOISE, 0.35 if ok else 0.08),
+                                 T("agree: keep" if ok else "disagree: drop", 28, GAIN if ok else NOISE).move_to(sq)))
                 if i == 0:
                     t = T(f, 26, MODEL).set_x(sq.get_x())
-                    cells.add(t.shift([0, sq.get_top()[1] + 0.25 - t.baseline, 0]))
-            cells.add(T(s, 26, ACTIVITY).move_to([-4.0, 0.6 - 1.4 * i, 0]))
-        self.say("A strange case. Suppose the side is a coin toss, but the features really do forecast direction. {g} Then the filter keeps the bets where the "
-                 "coin agrees with the forecast, and precision goes up.", g=FadeIn(cells))
+                    features.add(t.shift([0, sq.get_top()[1] + 0.25 - t.baseline, 0]))
+        self.say("A strange case. Suppose the side is a coin toss, {f} but the features really do forecast direction. {g} Then the filter keeps the bets where the "
+                 "coin agrees with the forecast, and precision goes up.", FadeIn(frame), f=FadeIn(features), g=FadeIn(cells, lag_ratio=0.2, run_time=1.5))
         warn = T("the filter has become the real direction model", 30, WARN).move_to([0, -2.6, 0])
         self.say("It worked, {w} but only because the filter has quietly become the real direction model. So a primary without an edge is a warning. It is "
                  "not proof that filtering is hopeless.", w=FadeIn(warn), pause=0.6)
@@ -1208,7 +1239,7 @@ class C13Using(Lecture):
         s = strip(share)
         tags = VGroup(T("+1: 60%", 28).move_to([-2, 1.75, 0]), T("−1: 37%", 28).move_to([2.6, 1.75, 0]), T("0: 3%", 28, LIMIT).move_to([5.0, 1.75, 0]))
         self.say("One last problem. Suppose three labels in every hundred are zeros. {s} A model can ignore them completely, and lose almost nothing on accuracy.",
-                 FadeIn(head), s=[FadeIn(s), FadeIn(tags)])
+                 FadeIn(head), FadeIn(s), FadeIn(tags), s=Indicate(VGroup(s[2], tags[2]), color=YELLOW, scale_factor=1.3))
         kept = share[:2] / share[:2].sum()
         self.say(f"The book's cure is blunt. {{d}} Drop the rarest class, and compute the shares again. Now they are {pct(kept[0])} and {pct(kept[1])}. Repeat until every class is "
                  "common enough, or only two are left.",
@@ -1220,7 +1251,7 @@ class C13Using(Lecture):
         s2 = strip(tight, y=-1.9)
         lb = T("our real events, barriers at 1σ", 26, MUTED).move_to([0, -1.1, 0])
         self.say("In our data, with barriers at one sigma, almost no event reaches the expiry. {t} A label for that would be hopeless to learn. {w} Move the barriers to four "
-                 f"and a half sigma, and it is {pct(wide[2])} percent of the events.", t=[FadeIn(s2), FadeIn(lb)],
+                 f"and a half sigma, and it is {pct(wide[2], 1)} percent of the events.", t=[FadeIn(s2), FadeIn(lb)],
                  w=[Transform(s2, strip(wide, y=-1.9), run_time=1.8), Transform(lb, T("our real events, barriers at 4.5σ", 26, MUTED).move_to([0, -1.1, 0]))])
         self.say("A class that almost never happens can be a sign that you did not set up the trade you meant.", pause=0.6)
         self.clear_all()
