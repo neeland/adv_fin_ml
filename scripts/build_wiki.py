@@ -504,7 +504,7 @@ $$v(\rho) = \frac{1+\rho}{1-\rho} - \frac{1+\rho+\rho^2}{1-\rho^2}\,\gamma_3\,\w
 
 @@SVG_14X@@
 
-**Panel verdict (`14x`):** `ch14-sharpe-inference-pitfalls` @@BADGE_14@@ — AR(1) PSR fixes $\rho=0.5$ false alarms (`18.3% → 5.2%`), while on liquid crypto rules $\hat\rho \approx 0.016$ keeps single-test shift tiny (`0.0033`); **multiple testing ($N_{\text{eff}} = @@NEFF_14@@$ of 48) and Bayesian oFDR (`@@OFDR_14@@`, >50% in `@@OFDR_GT50@@`/31 months!)** dominate.
+**Panel verdict (`14x`):** `ch14-sharpe-inference-pitfalls` @@BADGE_14@@ — AR(1) PSR fixes $\rho=0.5$ false alarms (`18.3% → 5.2%`), while on liquid crypto rules $\hat\rho \approx 0.015$ keeps single-test shift tiny (`0.0032`); **multiple testing ($N_{\text{eff}} = @@NEFF_14@@$ of 48) and Bayesian oFDR (`@@OFDR_14@@`, >50% in `@@OFDR_GT50@@`/31 months!)** dominate.
 
 ---
 

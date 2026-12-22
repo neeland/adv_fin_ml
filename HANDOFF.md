@@ -55,8 +55,8 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 - `03x`, `04x`, `11x` and `14x` were rerun on all 31 symbol-months after the last missing-day fix (`bars.spliced_close`)
   and with flat bets kept in the 03x returns. Every verdict stands; notebooks, `claims.yml` and `docs/frontier.md` hold the
-  new numbers. **Still to do:** the wiki pages and charts that quote these panels (Parts 1 and 3, `ch04`, `ch11`, `ch14`,
-  `img/03x.svg`, `img/04x.svg`) hold the old decimals.
+  new numbers. The wiki pages and
+  charts on this branch were rebuilt from the same panels; the public wiki is still the older version.
 - The results table on Hugging Face (`neelan/adv-fin-ml-benchmarks`) and the Space still hold the older sweep. The owner
   approved republishing the models only.
 

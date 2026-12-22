@@ -98,7 +98,7 @@ Overlapping financial labels violate IID assumptions; weight by uniqueness and r
 
 ![04x · 5% test false-alarm rate on shuffled noise at look-back L = 48](../html/img/04x.svg)
 
-**Panel verdict (`04x`):** `ch04-overlap-inflates-momentum` <span class="pill pill-ok">supported</span> — at $L=48$, real mean $|t|$ collapses from `3.65 [2.72, 4.52]` to `0.77 [0.57, 0.95]` (`|t| > 1.96` drops `61% → 6%`).
+**Panel verdict (`04x`):** `ch04-overlap-inflates-momentum` <span class="pill pill-ok">supported</span> — at $L=48$, real mean $|t|$ collapses from `3.70 [2.72, 4.58]` to `0.79 [0.57, 0.98]` (`|t| > 1.96` drops `61% → 6%`).
 
 
 ---

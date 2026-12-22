@@ -107,7 +107,7 @@ $$v(\rho) = \frac{1+\rho}{1-\rho} - \frac{1+\rho+\rho^2}{1-\rho^2}\,\gamma_3\,\w
 
 ![14x · 5% false-alarm rate on zero-skill AR(1) crypto returns (31 symbol-months)](../html/img/14x.svg)
 
-**Panel verdict (`14x`):** `ch14-sharpe-inference-pitfalls` <span class="pill pill-mix">mixed</span> — AR(1) PSR fixes $\rho=0.5$ false alarms (`18.3% → 5.2%`), while on liquid crypto rules $\hat\rho \approx 0.016$ keeps single-test shift tiny (`0.0033`); **multiple testing ($N_{\text{eff}} = 3.63$ of 48) and Bayesian oFDR (`43.5%`, >50% in `16`/31 months!)** dominate.
+**Panel verdict (`14x`):** `ch14-sharpe-inference-pitfalls` <span class="pill pill-mix">mixed</span> — AR(1) PSR fixes $\rho=0.5$ false alarms (`18.3% → 5.2%`), while on liquid crypto rules $\hat\rho \approx 0.015$ keeps single-test shift tiny (`0.0032`); **multiple testing ($N_{\text{eff}} = 3.63$ of 48) and Bayesian oFDR (`43.1%`, >50% in `14`/31 months!)** dominate.
 
 ---
 

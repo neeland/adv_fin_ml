@@ -104,7 +104,7 @@ $$S^+_t = \max(0, S^+_{t-1} + r_t), \quad S^-_t = \min(0, S^-_{t-1} + r_t)$$
 
 ![03x · Net return per bet after 10 bps taker fees (31 symbol-months, 95% CI)](../html/img/03x.svg)
 
-**Panel verdicts (`03x`):** `ch03-cusum-triple-barrier-wins` <span class="pill pill-bad">not supported</span> · `ch03-no-basis-for-deployment` <span class="pill pill-ok">supported</span>. Better bars and labels structure the task cleanly, yet basic bar features never clear 10 bps taker fees (`cusum_tb − time_next = +0.51 bps [-3.33, +3.43]`).
+**Panel verdicts (`03x`):** `ch03-cusum-triple-barrier-wins` <span class="pill pill-bad">not supported</span> · `ch03-no-basis-for-deployment` <span class="pill pill-ok">supported</span>. Better bars and labels structure the task cleanly, yet basic bar features never clear 10 bps taker fees (`cusum_tb − time_next = +0.47 bps [-3.19, +3.26]`).
 
 ---
 
@@ -117,7 +117,7 @@ $$S^+_t = \max(0, S^+_{t-1} + r_t), \quad S^-_t = \min(0, S^-_{t-1} + r_t)$$
 
 ![04x · 5% test false-alarm rate on shuffled noise at look-back L = 48](../html/img/04x.svg)
 
-**Panel verdict (`04x`):** `ch04-overlap-inflates-momentum` <span class="pill pill-ok">supported</span> — at $L=48$, real mean $|t|$ drops from `3.65 [2.72, 4.52]` to `0.77 [0.57, 0.95]` (`|t| > 1.96` plunges from `61%` to `6%`).
+**Panel verdict (`04x`):** `ch04-overlap-inflates-momentum` <span class="pill pill-ok">supported</span> — at $L=48$, real mean $|t|$ drops from `3.70 [2.72, 4.58]` to `0.79 [0.57, 0.98]` (`|t| > 1.96` plunges from `61%` to `6%`).
 
 ---
 <!-- _class: dense -->

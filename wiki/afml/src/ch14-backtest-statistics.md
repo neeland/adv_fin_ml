@@ -97,7 +97,7 @@ Report every backtest across seven statistical families — bets, TWRR, HHI conc
 
 ![14x · 5% false-alarm rate on zero-skill AR(1) crypto returns (31 symbol-months)](../html/img/14x.svg)
 
-**Panel verdict (`14x`):** `ch14-sharpe-inference-pitfalls` <span class="pill pill-mix">mixed</span> — AR(1) PSR fixes $\rho=0.5$ false alarms (`18.3% → 5.2%`); on liquid crypto ($\hat\rho \approx 0.016$), **$N_{\text{eff}} = 3.63$ of 48** and **oFDR `43.5%`** (`>50%` in `16`/31 months) dominate.
+**Panel verdict (`14x`):** `ch14-sharpe-inference-pitfalls` <span class="pill pill-mix">mixed</span> — AR(1) PSR fixes $\rho=0.5$ false alarms (`18.3% → 5.2%`); on liquid crypto ($\hat\rho \approx 0.015$), **$N_{\text{eff}} = 3.63$ of 48** and **oFDR `43.1%`** (`>50%` in `14`/31 months) dominate.
 
 
 ---
