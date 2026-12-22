@@ -36,6 +36,89 @@ def save(fig, name: str) -> None:
     print(f"{name}.svg")
 
 
+def diagrams(_: pd.DataFrame | None = None) -> None:
+    """Concept pictures for both chapters. They use the slides' worked examples, not market data."""
+    # one figure, three dates
+    fig, ax = plt.subplots(figsize=(9.4, 2.2))
+    day = {"previous\nfigure released": (45, GREEN), "quarter ends\n31 Mar": (90, GREY),
+           "trade on\n15 Apr": (105, BLUE), "this figure\nreleased 10 May": (130, GREEN),
+           "revised\nin August": (225, RED)}
+    ax.plot([20, 245], [0, 0], color="#333", lw=1.5)
+    for k, (label, (x, color)) in enumerate(day.items()):
+        up = k % 2 == 0
+        ax.plot(x, 0, "o", ms=9, color=color, zorder=3)
+        ax.text(x, 0.35 if up else -0.35, label, ha="center", va="bottom" if up else "top", color=color)
+    ax.axvspan(90, 130, ymin=0.46, ymax=0.54, color=RED, alpha=0.2, lw=0)
+    ax.text(150, 0.3, "shaded: describes the past,\nbut nobody knows it yet", fontsize=9, color=RED)
+    ax.set(xlim=(15, 250), ylim=(-1.4, 1.4))
+    ax.axis("off")
+    save(fig, "ch02-dates")
+
+    # CUSUM on the worked example
+    r = np.array([0.6, 0.5, -0.3, 0.4, -0.9, -0.7, 0.2])
+    price, up, down, s_up, s_dn = np.r_[0, r.cumsum()], [0.0], [0.0], 0.0, 0.0
+    events = []
+    for i, x in enumerate(r, 1):
+        s_up, s_dn = max(0.0, s_up + x), min(0.0, s_dn + x)
+        up.append(s_up)
+        down.append(s_dn)
+        if s_up > 1 or s_dn < -1:
+            events.append((i, s_up > 1))
+            s_up = s_dn = 0.0
+    fig, axes = plt.subplots(1, 2)
+    axes[0].plot(price, "o-", color="#333")
+    for i, is_up in events:
+        axes[0].plot(i, price[i], "^" if is_up else "v", ms=13, color=GREEN if is_up else RED)
+    axes[0].set(xlabel="step", ylabel="price change so far, %", title="price, with the two events")
+    step = np.arange(8)
+    axes[1].bar(step, up, color=GREEN, width=0.6, label="S⁺, rise from the low")
+    axes[1].bar(step, down, color=RED, width=0.6, label="S⁻, fall from the high")
+    for h in (1, -1):
+        axes[1].axhline(h, color="#333", ls="--", lw=1)
+    axes[1].set(xlabel="step", ylim=(-2, 2.6), title="the two totals, and the threshold ±1")
+    axes[1].legend(frameon=False, fontsize=9, loc="upper right")
+    save(fig, "ch02-cusum-steps")
+
+    # the triple barrier on the worked example
+    path = np.array([0, 1, -0.5, 2.5, 1, -2.5])
+    fig, ax = plt.subplots()
+    ax.fill_between([0, 5], -2, 2, color=BLUE, alpha=0.06, lw=0)
+    ax.plot([0, 5], [2, 2], "--", color=GREEN)
+    ax.plot([0, 5], [-2, -2], "--", color=RED)
+    ax.plot([5, 5], [-2, 2], "--", color="#333")
+    ax.plot(range(3, 6), path[3:], "o-", color="#bbb")
+    ax.plot(range(4), path[:4], "o-", color=BLUE, lw=2.5)
+    ax.plot(3, 2.5, "o", ms=15, mfc="none", mec=GREEN, mew=2.5)
+    ax.text(3.15, 2.75, "first touch: label +1", color=GREEN)
+    ax.text(0.05, 2.15, "profit-take +2%", color=GREEN)
+    ax.text(0.05, -2.6, "stop-loss −2%", color=RED)
+    ax.text(5.08, 0, "expiry", va="center")
+    ax.text(4.0, 0.35, "never counted", color="#888", ha="right")
+    ax.set(xlim=(-0.1, 5.6), ylim=(-3.1, 3.4), xlabel="bars after the event", ylabel="return, %")
+    save(fig, "ch03-triple-barrier")
+
+    # two models, two jobs
+    fig, ax = plt.subplots(figsize=(9.4, 2.8))
+    boxes = [("event", "when to ask", GREY), ("primary model", "side: +1 or −1", BLUE),
+             ("secondary model", "chance of paying", BLUE), ("position", "side × size", GREY)]
+    ax.add_patch(plt.Rectangle((3.35, -1.5), 3.35, 1, fill=False, ec=GREEN, lw=2, ls="--"))
+    ax.text(5.025, -0.8, "triple barrier", ha="center", weight="bold", color=GREEN)
+    ax.text(5.025, -1.2, "past sides: did each one pay? 1 or 0", ha="center", fontsize=9.5)
+    ax.annotate("", (5.025, -0.03), (5.025, -0.47),
+                arrowprops={"arrowstyle": "->", "color": GREEN, "lw": 1.5, "ls": "--"})
+    ax.text(5.15, -0.33, "training only", color=GREEN, fontsize=9.5)
+    for k, (head, body, color) in enumerate(boxes):
+        ax.add_patch(plt.Rectangle((k * 2.1, 0), 1.65, 1, fill=False, ec=color, lw=2))
+        ax.text(k * 2.1 + 0.825, 0.7, head, ha="center", weight="bold", color=color)
+        ax.text(k * 2.1 + 0.825, 0.32, body, ha="center", va="center", fontsize=9.5)
+        if k:
+            ax.annotate("", (k * 2.1 - 0.04, 0.5), (k * 2.1 - 0.41, 0.5),
+                        arrowprops={"arrowstyle": "->", "color": "#333", "lw": 1.5})
+    ax.set(xlim=(-0.05, 8.05), ylim=(-1.55, 1.05))
+    ax.axis("off")
+    save(fig, "ch03-meta-flow")
+
+
 def event_rates(close: pd.Series, k: float, scaled: bool, skip: pd.Series | None):
     """Number of CUSUM events and their rate in 20 equal blocks of bars."""
     vol = labeling.ewm_vol(close, skip=skip)
@@ -161,7 +244,11 @@ def ch02(trades: pd.DataFrame) -> None:
 
     close = db["close"]
     skip = bars.spans_silence(db)
-    side = filters.cusum_filter(close, 2 * labeling.ewm_vol(close, skip=skip), return_side=True,
+    vol = labeling.ewm_vol(close, skip=skip)
+    for k in (1, 3, 4, 5):
+        print(f"k={k}: {100 * len(filters.cusum_filter(close, k * vol, skip=skip)) / len(close):.1f}% events")
+    print("free imbalance bars, longest:", free.max())
+    side = filters.cusum_filter(close, 3 * labeling.ewm_vol(close, skip=skip), return_side=True,
                                 skip=skip)
     lo = 1200
     pos = pd.Series(np.arange(len(close)), close.index)
@@ -297,7 +384,7 @@ def ch03(trades: pd.DataFrame) -> None:
 
     # Result 3: meta-labelling, over seeds and against shuffled labels
     meta = labeling.triple_barrier(close, side.index, vol, t1, pt_sl=(1, 1), side=side)
-    X = features.bar_features(db).reindex(meta.index).assign(side=meta["side"])
+    X = features.bar_features(db, skip=gap).reindex(meta.index).assign(side=meta["side"])
     ok = X.notna().all(axis=1)
     X, y, ret, end = X[ok], meta.loc[ok, "label"], meta.loc[ok, "ret"], meta.loc[ok, "t1"]
     print(f"primary: {len(y)} bets, win rate {y.mean():.3f}, mean return {1e4 * ret.mean():.1f} bp "
@@ -314,15 +401,22 @@ def ch03(trades: pd.DataFrame) -> None:
               f"{(p > .5).mean():.2f}, F1 {2 * (y[p > .5].sum()) / ((p > .5).sum() + y.sum()):.3f}; at 0.55 "
               f"{y[p > .55].mean():.3f} on {(p > .55).sum()}; mean return taken {1e4 * ret[p > .5].mean():.1f} bp")
     fake, fake_auc = [], []
-    for k in range(30):
+    for k in range(100):
         shuffled = pd.Series(rng.permutation(y.to_numpy()), y.index)
-        p = oof_probability(X, shuffled, end, seed=k, trees=100)
+        p = oof_probability(X, shuffled, end, seed=k)
         fake.append(curve(p, shuffled))
         fake_auc.append(roc_auc_score(shuffled, p))
     print(f"  shuffled labels: AUC {np.mean(fake_auc):.3f} ± {np.std(fake_auc):.3f}")
     lines = np.array([curve(p, y) for p in seeds])
     lo, hi = np.nanpercentile(np.array(fake), [5, 95], axis=0)
     fig, ax = plt.subplots()
+    above = (lines > hi).sum(axis=0)
+    best = np.nanmax(np.array(fake) - y.mean(), axis=1)  # each shuffle's best of all thresholds
+    print("  seeds above the band, by threshold:", dict(zip(q.tolist(), above.tolist(), strict=True)))
+    print(f"  best lift over all thresholds: real {np.nanmax(lines - y.mean(), axis=1).round(3)}, "
+          f"shuffled 95th percentile {np.quantile(best, .95):.3f}, share of shuffles at or above the "
+          f"median seed {(best >= np.median(np.nanmax(lines - y.mean(), axis=1))).mean():.2f}")
+    print("  at 0.56:", lines[:, -1].round(3), "bets", [int((p > .56).sum()) for p in seeds])
     ax.fill_between(q, 100 * lo, 100 * hi, color=GREY, alpha=0.3, lw=0, label="shuffled labels, 5th-95th percentile")
     for k, line in enumerate(lines):
         ax.plot(q, 100 * line, color=BLUE, lw=1.2, alpha=0.7, label="real labels, six seeds" if k == 0 else None)
@@ -341,6 +435,7 @@ def ch03(trades: pd.DataFrame) -> None:
         meta_p=seeds[0].round(4).tolist(), meta_y=y.astype(int).tolist(),
         meta_taken=[[int((p > t).sum()) for t in q] for p in seeds],
         meta_auc=[round(float(roc_auc_score(y, p)), 4) for p in seeds],
+        meta_best=np.nanmax(lines - y.mean(), axis=1).round(4).tolist(), meta_fake_best=best.round(4).tolist(),
         meta_fake_auc=[round(float(np.mean(fake_auc)), 4), round(float(np.std(fake_auc)), 4)],
         meta_ret_bp={k: round(float(1e4 * v), 2) for k, v in (
             ("mean", ret.mean()), ("se", ret.sem()), ("win", ret[y == 1].mean()), ("loss", ret[y == 0].mean()))},
@@ -358,6 +453,7 @@ def ch03(trades: pd.DataFrame) -> None:
 if __name__ == "__main__":
     import sys
 
-    trades = data.load_trades()
-    for name in sys.argv[1:] or ["ch02", "ch03"]:
+    names = sys.argv[1:] or ["diagrams", "ch02", "ch03"]
+    trades = data.load_trades() if set(names) - {"diagrams"} else None
+    for name in names:
         globals()[name](trades)
