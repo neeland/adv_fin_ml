@@ -46,13 +46,17 @@
 # ## 2 · Background
 # Comparing bar types and labelling schemes with raw accuracy is misleading: changing the labelling horizon or bar
 # clock alters both **class balance** and **return magnitude**. We therefore track two scale-comparable quantities
-# evaluated strictly out of sample via **purged 5-fold cross-validation** (`PurgedKFold`, 1% embargo):
+# evaluated out of sample via **purged 5-fold cross-validation** (`PurgedKFold`, 1% embargo):
 #
 # 1. **Training-majority baseline:** let $m_{\text{train}} = \operatorname{mode}(y_{\text{train}})$ be the most common
 #    label in each training fold.
 # 2. **Classifier edge over majority:**
 #
 # $$\text{edge} = \frac{1}{n}\sum_{i=1}^{n}\mathbf{1}[\hat y_i = y_i] - \frac{1}{n}\sum_{i=1}^{n}\mathbf{1}[y_i = m_{\text{train}}]. \tag{2.1}$$
+#
+#    A positive edge is not yet skill. If the training majority happens to be the wrong guess in the test folds, the
+#    baseline falls below one half, and a model that is right less than half the time can still "beat" it. So always
+#    read edge next to accuracy and the baseline.
 #
 # 3. **Gross and net return per bet** (for realised entry-to-exit return $r_i$ and one-way taker fee $c = 5\text{ bps}$):
 #
@@ -96,16 +100,32 @@
 #
 # ## 4 · Method
 # ### 4.1 Data, features, and purged CV protocol
-# Every arm computes the same leak-free bar features (`afml.features.bar_features`), fits a 200-tree random forest
+# Every arm computes the same bar features (`afml.features.bar_features`), fits a 200-tree random forest
 # (`min_samples_leaf=20`, `max_features=3`), and evaluates predictions via purged 5-fold CV with a 1% embargo so
-# overlapping label spans (`t1`) never leak across train/test boundaries.
+# overlapping label spans (`t1`) never leak across train/test boundaries. The features at a bar use only that bar and
+# earlier ones. The bar *size* does not: it is the month's total volume (or length) divided by 3,000, which a live
+# system could not know.
+#
+# ### 4.2 Missing data
+# The default month has no trades on 29 October 2022, and one bar's return covers that whole day. `labelling_arms` leaves
+# such a return (more than an hour without a trade) out of the features, the volatility estimate and the CUSUM sums, and
+# drops every label that lives through it.
+#
+# > **A note on what changed.** Until December 2026 this step was missing. On the default month, adding it moved the gross
+# > return of some arms by many basis points, although it touches only a few labels and the features just after the gap.
+# > That is a warning about how little one month's average can bear. **The one-month results in Section 5 use the corrected
+# > code. The frozen panel in Section 6 was computed before the correction** and has not been rerun yet.
+#
+# The table counts the labels lost to the gap, and those that ended exactly at the entry price. The latter have no
+# direction to learn, so they are left out. You only learn that afterwards, though, and a real bet of that kind would
+# still pay the fee, so gross returns per bet come out a little too large in size, for gains and losses alike.
 
 # %%
 # %matplotlib inline
 import numpy as np
 import pandas as pd
 
-from afml import data, experiments
+from afml import data, experiments, weights
 from afml.lab import check, compare_prediction, setup
 
 setup()
@@ -113,7 +133,8 @@ trades = data.load_trades()
 arms = experiments.labelling_arms(trades)
 pd.DataFrame(
     {name: {"rows": len(d), "share up": (d["label"] > 0).mean(),
-            "typical |move| (bps)": 1e4 * d["ret"].abs().median()}
+            "typical |move| (bps)": 1e4 * d["ret"].abs().median(),
+            "dropped: spans gap": d.attrs["gap_labels"], "dropped: zero return": d.attrs["zero_labels"]}
      for name, d in arms.items()}
 ).T.round(3)
 
@@ -133,14 +154,21 @@ my_prediction = None  # ✏️ e.g. 3.0
 
 # %%
 scores = pd.DataFrame({name: experiments.score_arm(d) for name, d in arms.items()}).T
+scores.insert(2, "baseline", scores["accuracy"] - scores["edge"])
+for name, d in arms.items():  # overlapping bets are not independent: count each by its share of unshared life (ch. 4)
+    n_eff = weights.average_uniqueness(d.index.union(pd.DatetimeIndex(d["t1"])), d["t1"]).sum()
+    scores.loc[name, "rough std error (bps)"] = 1e4 * d["ret"].std() / np.sqrt(n_eff)
 compare_prediction(my_prediction, scores.loc["CUSUM events, triple barrier", "net_bps"], " bps")
 ax = scores[["gross_bps", "net_bps"]].plot.barh(title="per bet: before and after fees (bps), purged 5-fold CV")
 ax.axvline(0, color="k", lw=1)
 scores.round(3)
 
 # %% [markdown]
-# Inspect both `edge` and the gap between `gross_bps` and `net_bps` above. One month provides only a single draw per
-# arm, and individual bet returns are far noisier than their mean — do not rank the arms from one month alone.
+# Read `accuracy`, `baseline` and `edge` together. A large `edge` with an accuracy around one half means that the baseline
+# was poor, not that the model was good. Then compare `net_bps` with the last column, a rough standard error that allows
+# for overlapping bets. No arm has a net return more than two standard errors above zero. On the full month one arm does
+# end above zero, by much less than its own uncertainty: seen alone, it would look like a discovery. One month gives a
+# single draw per arm, so do not rank the arms from it.
 #
 # ### ✏️ Your turn: edge over the majority class
 # Implement `my_edge(y_test, y_pred, y_train)` from equation (2.1): test accuracy minus the accuracy of always
@@ -165,6 +193,12 @@ check(my_edge, reference_edge, y[half:], np.sign(np.sin(np.arange(len(y) - half)
 # The frozen panel (`research/results/03x.csv`) runs all four arms on 31 symbol-months across 6 Binance perpetuals
 # and 23 calendar months. All 95% confidence intervals resample whole calendar months (`afml.stats.cluster_ci`) so
 # cross-coin correlation within the same calendar month does not narrow the intervals artificially.
+#
+# > **Known defect in these numbers.** The sweep was frozen *before* the gap fix of Section 4.2. Five of its 31
+# > symbol-months, all from 2026-10 (1000BONK, 1000SHIB, DOGE, SOL and WIF), contain a full day without trades. Two of them,
+# > SOL and WIF, are among the months where the CUSUM arm looks profitable. Every number quoted in Sections 6.2 to 6.4
+# > describes that frozen file, not the corrected code. The decision rules stay as they were. The panel has to be rerun
+# > before the verdicts can be called final.
 
 # %%
 panel = experiments.panel("03x")
@@ -187,7 +221,7 @@ panel[panel["cusum_tb_net_bps"] > 0][["symbol", "month", "time_next_net_bps", "c
 # > *RQ 3.1 Does the CUSUM + triple-barrier arm achieve positive net return per bet after taker fees, and does it
 # > outperform time bars + next-bar?*
 #
-# Neither condition of **H1** holds on this panel. The **CUSUM + triple-barrier** arm averages **−9.08 bps** net per
+# Neither condition of **H1** holds on the frozen panel. The **CUSUM + triple-barrier** arm averages **−9.08 bps** net per
 # bet (95% CI `[−12.75, −6.35]` bps), strictly below zero; its gross return before fees is only **+0.92 bps**
 # (`[−2.75, +3.65]` bps), an order of magnitude too small to cover 10 bps round-trip taker fees. Comparing it head to
 # head against **time bars + next-bar** yields a difference of **+0.41 bps** (`[−3.23, +3.09]` bps, positive in 48% of
@@ -214,7 +248,7 @@ panel[panel["cusum_tb_net_bps"] > 0][["symbol", "month", "time_next_net_bps", "c
 # `[+0.26, +0.80]` bps; accuracy edge `0.0089`, `[0.0034, 0.0154]`). Neither survives taker fees, supporting **H2**
 # (*Pindza & Mashele, 2026*): changing bars and labels alone does not manufacture tradable alpha.
 #
-# ### 6.4 Summary of findings
+# ### 6.4 Summary of findings (frozen sweep, before the gap fix)
 #
 # | Research question | Claim (`research/claims.yml`) | Panel evidence (31 symbol-months, 95% CI) | Verdict |
 # |---|---|---|---|

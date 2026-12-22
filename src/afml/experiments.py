@@ -31,7 +31,7 @@ def labelling_arms(trades: pd.DataFrame, n_bars: int = 3000) -> dict[str, pd.Dat
     Every arm returns the same columns: features plus ``t1``, ``ret`` (entry to exit) and ``label``.
 
     A return over more than an hour without a trade is missing data, not a market move: it is left
-    out of the volatility and the CUSUM sums, and labels that live through it are dropped.
+    out of the features, volatility and CUSUM sums, and labels that live through it are dropped.
     ``.attrs`` keeps the counts of labels dropped for that (``gap_labels``) and for ending exactly
     at the entry price (``zero_labels``: they have no direction to learn, but would cost the fee).
     """
@@ -50,7 +50,7 @@ def labelling_arms(trades: pd.DataFrame, n_bars: int = 3000) -> dict[str, pd.Dat
             vol = labeling.ewm_vol(close, skip=skip) * np.sqrt(horizon) / 2
             t1 = labeling.vertical_barrier(events, close, n_bars=horizon)
             lab = labeling.triple_barrier(close, events, vol, t1)[["t1", "ret", "label"]]
-        out = features.bar_features(b).join(lab, how="inner").dropna()
+        out = features.bar_features(b, skip=skip).join(lab, how="inner").dropna()
         gap = labeling.crosses(out["t1"], skip)
         zero = out["label"] == 0
         kept = out[~gap & ~zero]
