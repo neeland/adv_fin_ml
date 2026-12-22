@@ -43,7 +43,6 @@ from manim import (
     SVGMobject,
     Text,
     Transform,
-    TransformFromCopy,
     ValueTracker,
     VGroup,
     VMobject,
@@ -52,6 +51,7 @@ from manim import (
     linear,
 )
 from manim.animation.animation import prepare_animation
+from manim.mobject.mobject import _AnimationBuilder
 from speech_text import CAPTION_MAX, captions, say_as, sentences, split_cues
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -247,9 +247,9 @@ class Formula(SVGMobject):
         """Animate a named part to ``color``."""
         return self.part(name).animate(run_time=run_time).set_color(color)
 
-    def grow(self, name: str, source, run_time: float = 1.2) -> TransformFromCopy:
-        """Animate a copy of ``source`` (a piece of the picture) into a named part."""
-        return TransformFromCopy(source, self.part(name), run_time=run_time)
+    def grow(self, name: str, source, run_time: float = 1.2) -> Transform:
+        """Fly a copy of ``source`` (a piece of the picture) onto a named part of a formula on screen."""
+        return Transform(source.copy(), self.part(name).copy(), run_time=run_time, remover=True)
 
 
 EM = 0.52  # height of one em of maths at scale 1, in scene units
@@ -441,6 +441,18 @@ def axes(*, x, y, x_label: str, y_label: str, width: float = 9, height: float = 
 
 # ---------------------------------------------------------------- the scene
 
+def _ready(anim):
+    """Build an ``.animate`` chain from how its object looks now, not when the line was written.
+
+    Manim keeps one target per object, so two cues that both animate it would otherwise share the last one.
+    """
+    if isinstance(anim, _AnimationBuilder) and anim.overridden_animation is None:
+        target = anim.mobject.generate_target()
+        for step in anim.methods:
+            getattr(target, step.method.__name__)(*step.args, **step.kwargs)
+    return prepare_animation(anim)
+
+
 class Lecture(Scene):
     """A scene whose animations follow its narration.
 
@@ -478,7 +490,7 @@ class Lecture(Scene):
         beats += [(t, cues[name]) for name, t in stamps]
         for i, (t, anims) in enumerate(beats):
             self._until(start + t)
-            anims = [prepare_animation(a) for a in (anims if isinstance(anims, (list, tuple)) else [anims])]
+            anims = [_ready(a) for a in (anims if isinstance(anims, (list, tuple)) else [anims])]
             for a in anims:  # a readout keeps counting while it fades in
                 if isinstance(a, FadeIn) and isinstance(a.mobject, Readout):
                     a.mobject.ramp = 0.0
