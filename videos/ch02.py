@@ -365,11 +365,11 @@ class C03Tape(Lecture):
                  a=sign(1), b=sign(2), c=sign(3), d=sign(4), e=sign(5), pause=0.6)
         self.clear_all(keep=[head])
         tr = DATA["tick_rule"]
-        left, wide = -4.2, 9.6
+        left, wide = -3.9, 9.6
         strips = VGroup()
         for y, share, words in ((0.95, tr["same_share"], "all trades"), (-1.05, tr["same_share_of_errors"], "wrong guesses")):
             cut = left + wide * share
-            strips.add(VGroup(T(words, 28, WHITE).move_to([-5.6, y, 0]), box(left, cut, y - 0.45, y + 0.45, WARN, 0.6), box(cut, left + wide, y - 0.45, y + 0.45, ACTIVITY, 0.5)))
+            strips.add(VGroup(T(words, 28, WHITE).move_to([-5.35, y, 0]), box(left, cut, y - 0.45, y + 0.45, WARN, 0.6), box(cut, left + wide, y - 0.45, y + 0.45, ACTIVITY, 0.5)))
         keys = VGroup(T("price unchanged", 28, WARN).move_to([left + 1.15, 1.75, 0]), T("price had just moved", 28, ACTIVITY).move_to([left + 6, 1.75, 0]))
         note = T("shares of one month's trades, drawn to scale", 24, MUTED).move_to([0.6, -2.1, 0])
         lens = VGroup(*[Line(strips[0][1].get_corner(DOWN + d), strips[1][1].get_corner(UP + d), color=WARN, stroke_width=2) for d in (LEFT, RIGHT)])
@@ -617,7 +617,7 @@ class C06Ruler(Lecture):
         inside = np.abs(grid) < 4.1
         n2 = DashedVMobject(logc.line(grid[inside], bell(1)[inside], GREY, 5), num_dashes=60)
         m2 = logc.line(grid, np.mean([bell(v) for v in share], axis=0), YELLOW, 6)
-        nl, tl = T("one bell", 26, GREY).move_to(logc.c2p(-3.6, 0.0004)).shift(LEFT * 0.1), T("mixture", 26, YELLOW).move_to(logc.c2p(4.1, 0.03))
+        nl, tl = T("one bell", 26, GREY).move_to(logc.c2p(0.3, 0.02)), T("mixture", 26, YELLOW).move_to(logc.c2p(4.1, 0.03))
         mix.clear_updaters()
         bells.clear_updaters()
         self.play(FadeOut(bells), FadeOut(chart), FadeIn(logc), Transform(mix, m2), ReplacementTransform(normal, n2), k.animate.shift(UP * 1.35 + LEFT * 1.0), run_time=1.5)
@@ -664,7 +664,7 @@ class C06Ruler(Lecture):
         self.say("It assumes a mean of zero, and activity that is independent of the draw. Activity also comes in clusters, so the variance of time bars clusters with it.", FadeIn(fine))
         claim = foot("Prediction: sample at equal activity, and returns look closer to normal", LIMIT)
         self.say("The idea that prices walk in activity time goes back to Mandelbrot and Taylor, and to Clark, half a century ago. And it makes a claim you can test. {c} Sample at equal activity, and returns should look closer "
-                 "to normal. We will hold it to that.", c=ReplacementTransform(fine, claim), pause=0.9)
+                 "to normal. We will hold it to that.", c=[ReplacementTransform(fine, claim), ratio.animate(run_time=2.5).set_value(1)], pause=0.9)
         self.clear_all()
 
 
@@ -806,7 +806,7 @@ class C08Loop(Lecture):
                  FadeIn(head), FadeIn(c6), FadeIn(chips, lag_ratio=0.2, run_time=2), FadeIn(tag()), go=[Create(l_net, run_time=3, rate_func=linear), FadeIn(t_net)])
         self.say("A run bar splits that one line into two. {go} It counts the buys, and it counts the sells, and it watches the larger. {up} These lines can only climb, so a run bar cannot stall. With tick weights, one side always has at least half "
                  "the trades.", go=[ReplacementTransform(l_net.copy(), l_buy, run_time=1.5), ReplacementTransform(l_net, l_sell, run_time=1.5), ReplacementTransform(t_net, t_sell), FadeIn(t_buy)], up=Indicate(l_buy, color=YELLOW))
-        rule = Math(r"\max\{\text{buys},\,\text{sells}\}\;\ge\;\mathbb{E}_0[T]\,\max\{v^+,v^-\}", LIMIT, 0.68).move_to([4.45, -1.5, 0])
+        rule = VGroup(Math(r"\max\{\text{buys},\,\text{sells}\}", LIMIT, 0.8), Math(r"\ge\;\mathbb{E}_0[T]\,\max\{v^+,v^-\}", LIMIT, 0.8)).arrange(DOWN, buff=0.2).move_to([4.4, -1.75, 0])
         self.play(Write(rule), run_time=1.2)
         self.say("Despite the name, a run need not be unbroken. A sell in between does not reset the buys.", pause=0.4)
         self.clear_all()
@@ -878,7 +878,7 @@ class C09Fund(Lecture):
         cy = axes(x=(0, 2, 1), y=(49, 51, 1), x_ticks=[0, 1, 2], y_ticks=[49, 50, 51], x_label="day", y_label="price of Y, held short", width=3.5, height=1.45).move_to([-4.6, -1.9, 0])
 
         def follow(c, ys, color):
-            return always_redraw(lambda: VGroup(c.line(np.linspace(0, max(day.get_value(), 0.01), 12), np.interp(np.linspace(0, max(day.get_value(), 0.01), 12), range(3), ys), color, 5),
+            return always_redraw(lambda: VGroup(c.line(*(lambda d: (d, np.interp(d, range(3), ys)))(sorted({0, min(max(day.get_value(), 0.01), 1), max(day.get_value(), 0.01)})), color, 5),
                                                 c.dot(day.get_value(), np.interp(day.get_value(), range(3), ys), color, 0.09)))
 
         lx, ly = follow(cx, px, GAIN), follow(cy, py, LOSS)
@@ -966,7 +966,7 @@ class C10Weights(Lecture):
         def vec():
             return size.get_value() * np.array([np.cos(ang.get_value()), np.sin(ang.get_value())])
 
-        arrow = always_redraw(lambda: Arrow(o, o + 1.35 * np.r_[vec(), 0], color=YELLOW, buff=0, stroke_width=8, max_tip_length_to_length_ratio=0.15))
+        arrow = always_redraw(lambda: Arrow(o, o + 1.35 * np.r_[vec(), 0], color=YELLOW, buff=0, stroke_width=8, max_tip_length_to_length_ratio=0.15).set_z_index(3))
         self.say("What weights should the fund use? Take two similar assets, each with twenty percent volatility, that mostly move together. Every dot is one period's pair of returns. {go} This arrow is a portfolio. It points right to hold the first asset, up to hold the second.",
                  FadeIn(head), FadeIn(ax), FadeIn(lx), FadeIn(ly), FadeIn(pts, lag_ratio=0.01, run_time=2), FadeIn(tag("simulated returns")), go=FadeIn(arrow), pause=0.4)
 
@@ -986,19 +986,20 @@ class C10Weights(Lecture):
 
         bx, bw, by = 1.7, 4.6, -0.2
         split = always_redraw(lambda: VGroup(box(bx, bx + bw * shares()[0], by - 0.25, by + 0.25, ACTIVITY, 0.6), box(bx + bw * shares()[0], bx + bw, by - 0.25, by + 0.25, MODEL, 0.6)))
-        sl = VGroup(at(T("moving together", 26, ACTIVITY), 1.7, 0.45), T("moving apart", 26, MODEL).move_to([0, 0.45, 0]).align_to([6.3, 0, 0], RIGHT))
+        sl = VGroup(at(T("together", 26, ACTIVITY), 1.7, 0.45), T("apart", 26, MODEL).move_to([0, 0.45, 0]).align_to([6.3, 0, 0], RIGHT))
         s1, s2 = at(readout("", lambda: shares()[0], "{:.0%}", ACTIVITY, 28), 1.7, by - 0.6), at(readout("", lambda: shares()[1], "{:.0%}", MODEL, 28), 5.4, by - 0.6)
         self.say("Now turn it, and watch the risk. {a} Hold both assets, along the cloud, and volatility is at its highest: twenty six percent. {b} Long one and short the other, across the cloud, and it falls to ten.",
                  FadeIn(rr), FadeIn(wt), a=ang.animate(run_time=2.5).set_value(PI / 4), b=ang.animate(run_time=3.5).set_value(-PI / 4), pause=0.6)
         d1, d2 = o + 2.65 * np.r_[axis[0], 0], o + 2.65 * np.r_[axis[1], 0]
         e1, e2 = Line(2 * o - d1, d1, color=ACTIVITY, stroke_width=4), Line(2 * o - d2, d2, color=MODEL, stroke_width=4)
+        split.update()
         s1.refresh()
         s2.refresh()
         self.say("Those two directions are special. {a} They are perpendicular, and moves along one say nothing, on average, about moves along the other. Finding them is called principal component analysis, or PCA. {b} So the risk of any portfolio splits cleanly in two: "
                  "a share from moving together, and a share from moving apart.", a=[Create(e1), Create(e2)], b=[FadeIn(split), FadeIn(sl), FadeIn(s1), FadeIn(s2)])
         self.say("{turn} Turn the arrow, and the shares trade places.", turn=[ang.animate(run_time=4).set_value(PI / 4)])
-        e = Math(r"\sigma^2=\sum_n\beta_n^2\,\Lambda_{nn}\qquad \beta_n=\sigma\sqrt{R_n/\Lambda_{nn}}\qquad \boldsymbol\omega=\mathbf{W}\boldsymbol\beta", scale=0.72).move_to([3.95, -1.75, 0])
-        fit(e, 5.6)
+        e = VGroup(*[Math(x, scale=0.72) for x in (r"\sigma^2=\sum_n\beta_n^2\,\Lambda_{nn}", r"\beta_n=\sigma\sqrt{R_n/\Lambda_{nn}}", r"\boldsymbol\omega=\mathbf{W}\boldsymbol\beta")])
+        e.arrange(DOWN, buff=0.22, aligned_edge=LEFT).move_to([3.9, -2.3, 0])
         self.say("{eq} In symbols: beta is how far the arrow reaches along each direction, and lambda is the variance there. So you can work backwards. Choose the risk shares R, solve for beta, and turn it back into weights.", eq=Write(e), pause=0.5)
         self.play(FadeOut(e), run_time=0.4)
         gross = at(readout("gross exposure", lambda: float(np.abs(vec()).sum()), "{:.2f}", LIMIT, 32), 1.7, -1.6)
@@ -1118,7 +1119,7 @@ class C12Cusum(Lecture):
                  "{c} Or keep a bar only when something has happened.", FadeOut(spans), a=[*pick(set(range(5, 120, 10))), FadeIn(lab[0])], b=[*pick(set(rng.choice(120, 12, replace=False))), ReplacementTransform(lab[0], lab[1])],
                  c=[*pick(set(np.flatnonzero(side))), ReplacementTransform(lab[1], lab[2])], pause=0.5)
         self.say("What counts as something? A large move, a structural break, a jump in order flow. The question for the model changes. No longer: where does price go next? But: now that this has happened, what usually follows?")
-        self.say("One caution. A model trained on events is only good on events. Trade it on the grey bars, and your backtest no longer describes what you do.", pause=0.5)
+        self.say("One caution. A model trained on events is only good on events. {g} Trade it on the grey bars, and your backtest no longer describes what you do.", g=line.animate(run_time=1).set_color(GREY), pause=0.5)
         self.clear_all()
 
         # two levels
@@ -1135,7 +1136,7 @@ class C12Cusum(Lecture):
         hl = VGroup(T("+1%", 26, LIMIT).next_to(h1, RIGHT, buff=0.12), T("−1%", 26, LIMIT).next_to(h2, LEFT, buff=0.12))
         nu = readout("", up, "{:.1f}", GAIN, 30)
         nd = readout("", dn, "{:.1f}", LOSS, 30)
-        nu.shift([xa - 0.25, mid - 0.35, 0])
+        nu.shift([xa - 0.25, mid - 0.42, 0])
         nd.shift([xb - 0.3, mid + 0.35, 0])
         names = VGroup(T("rises", 28, GAIN).move_to([xa, mid - 2.2, 0]), T("falls", 28, LOSS).move_to([xb, mid - 2.2, 0]))
         self.say("The CUSUM filter finds such moments. It was invented for factories, to raise an alarm when a measurement has drifted too far, even if no single step was large. Picture two tanks. {a} One fills when price rises. {b} The other fills, "
@@ -1195,12 +1196,12 @@ class C13Rate(Lecture):
         close, side = np.array(DATA["cusum_close"]), np.array(DATA["cusum3_side"])
         up, dn, h = np.array(DATA["cusum3_up"]), np.array(DATA["cusum3_down"]), np.array(DATA["cusum3_h"])
         lo, hi = np.floor(close.min() * 500) / 500, np.ceil(close.max() * 500) / 500
-        cp = axes(x=(0, 400, 100), y=(lo, hi, (hi - lo) / 2), x_ticks=[], x_label=" .", y_label="price, USDT", y_fmt="{:.3f}", width=11.2, height=1.9)
+        cp = axes(x=(0, 400, 100), y=(lo, hi, (hi - lo) / 2), x_ticks=[], x_label=" .", y_label="price, USDT", y_fmt="{:.3f}", width=11.2, height=1.75)
         cp.x_label.set_opacity(0)
-        lim = 1.15 * float(h.max())
+        lim = 1.05 * float(max(h.max(), up.max(), -dn.min()))
         cs = axes(x=(0, 400, 100), y=(-lim, lim, 1), y_ticks=[-1, 0, 1], x_label="dollar bar", y_label="the two totals and their marks, %", width=11.2, height=2.0)
         cs.move_to([0.1, -2.05, 0])
-        cp.shift([cs.xaxis.get_start()[0] - cp.xaxis.get_start()[0], 0.35 - cp.xaxis.get_start()[1], 0])
+        cp.shift([cs.xaxis.get_start()[0] - cp.xaxis.get_start()[0], 0.2 - cp.xaxis.get_start()[1], 0])
         now = ValueTracker(1)
 
         def part(chart, ys, color, width):
@@ -1243,8 +1244,8 @@ class C13Rate(Lecture):
         rng_ = at(readout("range so far", lambda: seen().max() - seen().min(), "{:.1f} σ", LIMIT, 32), 1.3, 2.1)
         self.say("Before trusting an event, ask how often pure noise would cause one. Take a random walk. {go} The filter fires when price has moved h from an extreme. That is when its whole range, high to low, first reaches h.", FadeIn(head), FadeIn(c), FadeIn(wl), FadeIn(band), FadeIn(rng_), FadeIn(tag("simulated walk, h = 5σ")),
                  go=t.animate(run_time=5, rate_func=linear).set_value(stop), pause=0.4)
-        e1 = Math(r"\text{bars per event}\approx\tfrac12k^2", LIMIT, 0.95).move_to([3.9, 0.9, 0])
-        e2 = Math(r"\text{bars per event}\approx\tfrac12(k+\cssId{o}{1.17})^2", LIMIT, 0.95).move_to([3.9, 0.9, 0]).paint(o=WARN)
+        e1 = Math(r"\text{bars per event}\approx\tfrac12k^2", LIMIT, 0.85).move_to([3.9, 0.9, 0])
+        e2 = Math(r"\text{bars per event}\approx\tfrac12(k+\cssId{o}{1.17})^2", LIMIT, 0.8).move_to([3.9, 0.9, 0]).paint(o=WARN)
         w = VGroup(T("the walk moves in steps,", 26, WARN), T("so it overshoots each end", 26, WARN), T("by about 0.58 σ", 26, WARN)).arrange(DOWN, buff=0.1).move_to([3.9, -0.7, 0])
         self.say("With a threshold of k volatilities, a smooth walk needs half of k squared bars. {two} But bars come in steps, and steps overshoot. A standard correction adds point five eight at each end of the range, about one point one seven in all.",
                  Write(e1), two=[ReplacementTransform(e1, e2), FadeIn(w)], pause=0.4)
@@ -1252,7 +1253,7 @@ class C13Rate(Lecture):
             m.clear_updaters()
         self.clear_all(keep=[head, e2])
         rate = DATA["event_rate"]
-        f = axes(x=(0.5, 5.5, 1), y=(0, 50, 10), x_ticks=[1, 2, 3, 4, 5], x_label="threshold k, in volatilities", y_label="bars that are events, %", width=7.6, height=3.9).move_to([-2.5, -0.45, 0])
+        f = axes(x=(0.5, 5.5, 1), y=(0, 50, 10), x_ticks=[1, 2, 3, 4, 5], x_label="threshold k, in volatilities", y_label="bars that are events, %", width=7.6, height=3.9).move_to([-2.5, -0.25, 0])
 
         def curve(a, b):
             xs = np.linspace(a, b, 40)
@@ -1277,10 +1278,14 @@ class C14Activity(Lecture):
 
     def construct(self):
         head = self.title("Pause: write down a guess", f"{K} · results")
-        big = VGroup(T("Time bars or dollar bars, equal in number:", 34, WHITE), T("whose returns are closer to normal?", 34, WHITE), T("And by how much: a little, ten times, a hundred times?", 30, YELLOW)).arrange(DOWN, buff=0.3).move_to([0, 0.5, 0])
+        big = VGroup(T("Time bars or dollar bars, equal in number:", 34, WHITE), T("whose returns are closer to normal?", 34, WHITE), T("And by how much: a little, ten times, a hundred times?", 30, YELLOW)).arrange(DOWN, buff=0.3).move_to([0, 1.2, 0])
+        rulers = VGroup()
+        for y, cuts, word, color in ((-1.3, DATA["tape"]["cut_time"], "time bars", CLOCK), (-2.3, DATA["tape"]["cut_dollar"], "dollar bars", ACTIVITY)):
+            rulers.add(VGroup(T(word, 28, color).move_to([-5.4, y, 0]), Line([-4.2, y, 0], [6, y, 0], color=color, stroke_width=4),
+                              *[Line([-4.2 + 10.2 * c / 7200, y - 0.25, 0], [-4.2 + 10.2 * c / 7200, y + 0.25, 0], color=color, stroke_width=5) for c in cuts]))
         note = foot("First do the 'Predict first' cell in notebook 02a_bars", MUTED, 26)
         self.say("Now the results, all on real trades. From here on, guess first. It is worth more than hearing the answer. If you have not done the predict first cell of notebook two a, stop and do it now. {q} The first question. Time bars against dollar bars, with the same number of each. Whose returns are closer "
-                 "to normal, and by how much?", FadeIn(head), q=[FadeIn(big), FadeIn(note)])
+                 "to normal, and by how much?", FadeIn(head), FadeIn(rulers), FadeIn(note), q=FadeIn(big))
         self.countdown(6)
         self.clear_all()
 
@@ -1374,7 +1379,7 @@ class C15MissingDay(Lecture):
         g = DATA["gap_bar"]
         price = [np.nan if v is None else v for v in DATA["gap_price"]]
         hrs = np.arange(len(price)) / 6
-        ch = axes(x=(0, 48, 12), y=(0.07, 0.15, 0.02), x_ticks={0: "28 Oct 12:00", 12: "29 Oct", 36: "30 Oct", 48: "12:00"}, y_fmt="{:.2f}", x_label="time, UTC", y_label="price, USDT", width=7.9, height=3.9).move_to([-2.4, -0.4, 0])
+        ch = axes(x=(0, 48, 12), y=(0.07, 0.15, 0.02), x_ticks={0: "28 Oct 12:00", 12: "29 Oct", 36: "30 Oct", 48: "12:00"}, y_fmt="{:.2f}", x_label="time, UTC", y_label="price, USDT", width=7.6, height=3.9).move_to([-2.25, -0.4, 0])
         x_ = [ch.c2p(v, 0.07)[0] for v in (12, 36)]
         yy = ch.c2p(0, 0.07)[1], ch.c2p(0, 0.15)[1]
         hole = box(x_[0], x_[1], *yy, WARN, 0.13, 0)
@@ -1391,16 +1396,16 @@ class C15MissingDay(Lecture):
         self.say("{t} Time bars close with the clock. So the last one ends before the hole, and the next one starts after it. The hole falls between two bars, where a simple check of start against end will find it.", t=FadeIn(cuts, lag_ratio=0.05, run_time=2))
         # the tank
         full = g["before"] + g["after"]
-        tx0, tx1, tb, tu = 3.3, 4.6, -2.35, 3.9 / full
+        tx0, tx1, tb, tu = 3.15, 4.25, -2.35, 3.9 / full
         fill = ValueTracker(0)
         tank = always_redraw(lambda: box(tx0, tx1, tb, tb + tu * fill.get_value(), ACTIVITY, 0.6, 1))
         rim = VGroup(Line([tx0, tb + 3.9, 0], [tx0, tb, 0], color=WHITE, stroke_width=4), Line([tx0, tb, 0], [tx1, tb, 0], color=WHITE, stroke_width=4), Line([tx1, tb, 0], [tx1, tb + 3.9, 0], color=WHITE, stroke_width=4))
         lid = Line([tx0 - 0.15, tb + 3.9, 0], [tx1 + 0.15, tb + 3.9, 0], color=LIMIT, stroke_width=6)
         ll = T("$20.1 million", 26, LIMIT).move_to([(tx0 + tx1) / 2, tb + 4.2, 0])
         amount = readout("", fill, "${:.1f}m", WHITE, 30)
-        amount.shift([5.0 - amount.where.get_x(), 0.2, 0])
-        clock = VGroup(T("28 Oct, 23:56", 28, YELLOW).move_to([5.75, -0.8, 0]))
-        c2, c3 = T("29 Oct: nothing", 28, WARN).move_to([5.75, -0.8, 0]), T("30 Oct, 00:01", 28, YELLOW).move_to([5.75, -0.8, 0])
+        amount.shift([4.75 - amount.where.get_x(), 0.2, 0])
+        clock = VGroup(T("28 Oct, 23:56", 28, YELLOW).move_to([5.65, -0.8, 0]))
+        c2, c3 = T("29 Oct: nothing", 28, WARN).move_to([5.65, -0.8, 0]), T("30 Oct, 00:01", 28, YELLOW).move_to([5.65, -0.8, 0])
         cursor = ValueTracker(11.94)
         pin = always_redraw(lambda: Line([ch.c2p(cursor.get_value(), 0.07)[0], yy[0], 0], [ch.c2p(cursor.get_value(), 0.07)[0], yy[1], 0], color=YELLOW, stroke_width=4))
         fit(VGroup(clock, c2, c3), 2.4)
@@ -1410,7 +1415,7 @@ class C15MissingDay(Lecture):
                  c=[ReplacementTransform(c2, c3), fill.animate(run_time=1.8).set_value(full), cursor.animate(run_time=1.8).set_value(36.02)], pause=0.5)
         jump = Line(ch.c2p(11.94, g["open"]), ch.c2p(36.02, g["close"]), color=WARN, stroke_width=8)
         move = 100 * (g["close"] / g["open"] - 1)
-        jt = T(f"one bar, +{move:.0f}%", 32, WARN, weight="BOLD").move_to([(x_[0] + x_[1]) / 2 + 0.1, ch.c2p(0, 0.088)[1], 0])
+        jt = T(f"one bar, +{move:.0f}%", 32, WARN, weight="BOLD").move_to([(x_[0] + x_[1]) / 2 + 0.25, ch.c2p(0, 0.079)[1], 0])
         self.say("So the hole is inside the bar. {j} To every check that looks between bars, this is an ordinary row, which opened at eight point four cents, closed at twelve point two, and moved forty six percent.", j=[Create(jump), FadeIn(jt)], pause=0.8)
         for m in (line, tank, pin):
             m.clear_updaters()
@@ -1418,7 +1423,7 @@ class C15MissingDay(Lecture):
 
         head = self.title("One row against 1,487", f"{K} · measured, whole month")
         ret = np.array(g["returns"])
-        c = axes(x=(-20, 20, 10), y=(-5, 40, 10), y_ticks=[0, 10, 20, 30, 40], x_label="dollar bars before and after the hole", y_label="log return of the bar, %", width=6.6, height=4).move_to([-3.1, -0.45, 0])
+        c = axes(x=(-20, 20, 10), y=(-5, 40, 10), y_ticks=[0, 10, 20, 30, 40], x_label="dollar bars before and after the hole", y_label="log return of the bar, %", width=6.6, height=3.9).move_to([-3.1, -0.25, 0])
         z = c.c2p(0, 0)[1]
         bs = VGroup(*[box(c.c2p(i - 20 - 0.35, 0)[0], c.c2p(i - 20 + 0.35, 0)[0], min(z, c.c2p(0, v)[1]), max(z, c.c2p(0, v)[1]), WARN if i == 20 else ACTIVITY, 0.8, 0) for i, v in enumerate(ret)])
         jb = DATA["jb_month"]
@@ -1534,8 +1539,8 @@ class C17Memory(Lecture):
         xs = np.arange(-200, 400)
         b0, b1, b2 = v.line(xs[:200], raw[:200], ACTIVITY, 5), v.line(xs[199:], raw[199:], WARN, 5), v.line(xs[199:], clean[199:], GAIN, 5)
         p1 = VGroup(v.dot(0, raw[200], WARN, 0.11), T(f"{raw[200]:.0f}", 30, WARN).next_to(v.c2p(0, raw[200]), RIGHT, buff=0.2))
-        p2 = VGroup(v.dot(100, raw[300], WARN, 0.11), T(f"{raw[300]:.0f}, a hundred bars later", 30, WARN).next_to(v.c2p(100, raw[300]), UP, buff=0.2).shift(RIGHT * 1.9))
-        p3 = VGroup(v.dot(100, clean[300], GAIN, 0.11), T(f"{clean[300]:.0f}, if that one return is left out", 30, GAIN).move_to(v.c2p(255, 105)))
+        p2 = VGroup(v.dot(100, raw[300], WARN, 0.11), T(f"{raw[300]:.0f}, a hundred bars later", 30, WARN).next_to(v.c2p(100, raw[300]), UP, buff=0.2).shift(RIGHT * 2.7))
+        p3 = VGroup(v.dot(100, clean[300], GAIN, 0.11), T(f"{clean[300]:.0f} without that return", 30, GAIN).move_to(v.c2p(290, 135)))
         new = self.retitle(head, "One bad return, remembered", f"{K} · measured")
         self.say("The missing day. {a} Volatility had been around forty units. {b} Then comes that one enormous return, and the estimate leaps to over five hundred. {c} And a moving average forgets slowly. A hundred bars later it still says two hundred. {d} Without that one return, it would say fifty four.",
                  new, FadeIn(v), a=Create(b0, run_time=1.5), b=[Create(b1, run_time=3), FadeIn(p1)], c=FadeIn(p2), d=[Create(b2, run_time=1.5), FadeIn(p3)], pause=0.7)
@@ -1559,18 +1564,18 @@ class C18Wrap(Lecture):
     def construct(self):
         head = self.title("The whole chapter on one tape", f"{K} · checklist")
         t = DATA["tape"]
-        ch = axes(x=(0, 120, 15), y=(0.0588, 0.06, 0.0004), x_label="minutes after 18:00 UTC, 24 October 2022", y_label="price, USDT", y_fmt="{:.4f}", width=8.2, height=3.8).move_to([-2.35, -0.45, 0])
+        ch = axes(x=(0, 120, 15), y=(0.0588, 0.06, 0.0004), x_label="minutes after 18:00 UTC, 24 October 2022", y_label="price, USDT", y_fmt="{:.4f}", width=7.8, height=3.8).move_to([-2.2, -0.45, 0])
         mins = tape_minutes()
         dots = tape_dots(ch, mins)
         names = ["1  audit", "2  align", "3  clock", "4  size", "5  gaps", "6  events", "7  freeze"]
-        steps = VGroup(*[at(T(s, 30, GREY), 3.4, 1.75 - 0.62 * i) for i, s in enumerate(names)])
+        steps = VGroup(*[at(T(s, 30, GREY), 3.6, 1.75 - 0.62 * i) for i, s in enumerate(names)])
 
         def lit(i):
             out = [steps[i].animate(run_time=0.4).set_color(YELLOW)]
             return out + ([steps[i - 1].animate(run_time=0.4).set_color(WHITE)] if i else [])
 
         y0, y1 = ch.c2p(0, 0.0588)[1], ch.c2p(0, 0.06)[1]
-        hole = box(ch.c2p(80, 0)[0], ch.c2p(92, 0)[0], y0, y1, WARN, 0.25, 2)
+        hole = box(ch.c2p(82, 0)[0], ch.c2p(100, 0)[0], y0, y1, WARN, 0.25, 2)
         hl = T("a gap?", 26, WARN).move_to([hole.get_x(), y1 - 0.3, 0])
         self.say("Let us build one training table, in order, and name the usual mistake at each step. {a} One. Audit the raw data: gaps, duplicates, tied times. Is any silence longer than one of your bars?",
                  FadeIn(head), FadeIn(ch), FadeIn(dots), FadeIn(steps), a=[*lit(0), FadeIn(hole), FadeIn(hl)])
@@ -1584,9 +1589,9 @@ class C18Wrap(Lecture):
         fewer = VGroup(*[ch.vline(t["cut_dollar"][k] / 60, ACTIVITY, dashed=False, width=4) for k in (1, 1, 3, 3, 3, 5, 5)])
         self.say("{d} Four. Set the size from past turnover, and the number of rows you need. Using the whole sample's total, and calling the result a backtest, is look-ahead.", d=[*lit(3), Transform(cuts, fewer, run_time=1.2)])
         self.say("{e} Five. Leave out any return that spans a gap, everywhere it is used. The same goes for the jump at a futures roll.", e=[*lit(4), Transform(cuts, dol, run_time=0.8), FadeIn(hole), FadeIn(hl)])
-        pins = VGroup(*[Triangle(color=YELLOW, fill_opacity=1, stroke_width=0).scale_to_fit_height(0.26).move_to([ch.c2p(t["cut_dollar"][k] / 60, 0)[0], y1 + 0.17, 0]) for k in (1, 4)])
+        pins = VGroup(*[Triangle(color=YELLOW, fill_opacity=1, stroke_width=0).scale_to_fit_height(0.26).move_to([ch.c2p(t["cut_dollar"][k] / 60, 0)[0], y1 - 0.15, 0]) for k in (1, 4)])
         self.say("{f} Six. Pick your events, and compare their number with what a random walk would give. Many events are not evidence of a signal.", FadeOut(hole), FadeOut(hl), f=[*lit(5), FadeIn(pins)])
-        lock = box(ch.c2p(0, 0)[0] - 0.1, ch.c2p(120, 0)[0] + 0.1, y0 - 0.1, y1 + 0.35, YELLOW, 0.0, 5)
+        lock = box(ch.c2p(0, 0)[0] - 0.1, ch.c2p(120, 0)[0] + 0.1, y0 - 0.06, y1 + 0.06, YELLOW, 0.0, 5)
         self.say("{g} And seven. Freeze it. Write every choice down before you fit a model, because each one you tune later is one more trial. Chapter eleven shows what that costs.", g=[*lit(6), Create(lock)], pause=0.6)
         self.clear_all()
 
@@ -1602,9 +1607,9 @@ class C18Wrap(Lecture):
         a2 = T("You earned +1.0%. The glued series shows about −1.5%.", 32, GAIN).move_to([0, -2.4, 0])
         self.say("{a} You held the new contract, from seventy eight: plus one percent. The glued series compares it with eighty, and shows a loss of one and a half.", a=FadeIn(a2), pause=0.6)
         self.clear_all()
-        ch3 = axes(x=(0, 120, 30), y=(0.0588, 0.06, 0.0004), x_label="minutes", y_label="price, USDT", y_fmt="{:.4f}", width=6, height=3.6).move_to([-3.2, -0.2, 0])
+        ch3 = axes(x=(0, 120, 30), y=(0.0588, 0.06, 0.0004), x_label="minutes", y_label="price, USDT", y_fmt="{:.4f}", width=6, height=3.6).move_to([-3.2, 0.5, 0])
         again = tape_dots(ch3, mins, 0.34)
-        rows = VGroup(*[box(1.9, 6.1, 1.6 - 0.45 * i - 0.36, 1.6 - 0.45 * i, ACTIVITY, 0.3) for i in range(8)])
+        rows = VGroup(*[box(1.9, 6.1, 2.4 - 0.45 * i - 0.36, 2.4 - 0.45 * i, ACTIVITY, 0.3) for i in range(8)])
         nxt = VGroup(T("Now build it: notebooks 02a_bars and 02b_event_sampling", 30, WHITE), T("Next, chapter 3: what is each event asked to predict?", 30, YELLOW)).arrange(DOWN, buff=0.15).move_to([0, -3.15, 0])
         n = len(again)
         self.say("A model never sees the market. {a} It sees the table you built. Now you know how much of what it learns was decided before it ever ran. {b} Build these bars yourself in notebooks two a and two b. Then, in chapter three, we give every event a label.", FadeIn(ch3), FadeIn(again),
