@@ -36,6 +36,84 @@ def save(fig, name: str) -> None:
     print(f"{name}.svg")
 
 
+def diagrams(_: pd.DataFrame | None = None) -> None:
+    """Concept pictures for both chapters. They use the slides' worked examples, not market data."""
+    # one figure, three dates
+    fig, ax = plt.subplots(figsize=(9.4, 2.2))
+    day = {"previous\nfigure released": (45, GREEN), "quarter ends\n31 Mar": (90, GREY),
+           "trade on\n15 Apr": (105, BLUE), "this figure\nreleased 10 May": (130, GREEN),
+           "revised\nin August": (225, RED)}
+    ax.plot([20, 245], [0, 0], color="#333", lw=1.5)
+    for k, (label, (x, color)) in enumerate(day.items()):
+        up = k % 2 == 0
+        ax.plot(x, 0, "o", ms=9, color=color, zorder=3)
+        ax.text(x, 0.35 if up else -0.35, label, ha="center", va="bottom" if up else "top", color=color)
+    ax.axvspan(90, 130, ymin=0.46, ymax=0.54, color=RED, alpha=0.2, lw=0)
+    ax.text(150, 0.3, "shaded: describes the past,\nbut nobody knows it yet", fontsize=9, color=RED)
+    ax.set(xlim=(15, 250), ylim=(-1.4, 1.4))
+    ax.axis("off")
+    save(fig, "ch02-dates")
+
+    # CUSUM on the worked example
+    r = np.array([0.6, 0.5, -0.3, 0.4, -0.9, -0.7, 0.2])
+    price, up, down, s_up, s_dn = np.r_[0, r.cumsum()], [0.0], [0.0], 0.0, 0.0
+    events = []
+    for i, x in enumerate(r, 1):
+        s_up, s_dn = max(0.0, s_up + x), min(0.0, s_dn + x)
+        up.append(s_up)
+        down.append(s_dn)
+        if s_up > 1 or s_dn < -1:
+            events.append((i, s_up > 1))
+            s_up = s_dn = 0.0
+    fig, axes = plt.subplots(1, 2)
+    axes[0].plot(price, "o-", color="#333")
+    for i, is_up in events:
+        axes[0].plot(i, price[i], "^" if is_up else "v", ms=13, color=GREEN if is_up else RED)
+    axes[0].set(xlabel="step", ylabel="price change so far, %", title="price, with the two events")
+    step = np.arange(8)
+    axes[1].bar(step, up, color=GREEN, width=0.6, label="S⁺, rise from the low")
+    axes[1].bar(step, down, color=RED, width=0.6, label="S⁻, fall from the high")
+    for h in (1, -1):
+        axes[1].axhline(h, color="#333", ls="--", lw=1)
+    axes[1].set(xlabel="step", ylim=(-2, 2.6), title="the two totals, and the threshold ±1")
+    axes[1].legend(frameon=False, fontsize=9, loc="upper right")
+    save(fig, "ch02-cusum-steps")
+
+    # the triple barrier on the worked example
+    path = np.array([0, 1, -0.5, 2.5, 1, -2.5])
+    fig, ax = plt.subplots()
+    ax.fill_between([0, 5], -2, 2, color=BLUE, alpha=0.06, lw=0)
+    ax.plot([0, 5], [2, 2], "--", color=GREEN)
+    ax.plot([0, 5], [-2, -2], "--", color=RED)
+    ax.plot([5, 5], [-2, 2], "--", color="#333")
+    ax.plot(range(3, 6), path[3:], "o-", color="#bbb")
+    ax.plot(range(4), path[:4], "o-", color=BLUE, lw=2.5)
+    ax.plot(3, 2.5, "o", ms=15, mfc="none", mec=GREEN, mew=2.5)
+    ax.text(3.15, 2.75, "first touch: label +1", color=GREEN)
+    ax.text(0.05, 2.15, "profit-take +2%", color=GREEN)
+    ax.text(0.05, -2.6, "stop-loss −2%", color=RED)
+    ax.text(5.08, 0, "expiry", va="center")
+    ax.text(4.0, 0.35, "never counted", color="#888", ha="right")
+    ax.set(xlim=(-0.1, 5.6), ylim=(-3.1, 3.4), xlabel="bars after the event", ylabel="return, %")
+    save(fig, "ch03-triple-barrier")
+
+    # two models, two jobs
+    fig, ax = plt.subplots(figsize=(9.4, 1.9))
+    boxes = [("event", "when to ask", GREY), ("primary model", "side: +1 or −1", BLUE),
+             ("triple barrier", "did that side pay?\n1 or 0", GREEN),
+             ("secondary model", "chance of paying", BLUE), ("position", "side × size", GREY)]
+    for k, (head, body, color) in enumerate(boxes):
+        ax.add_patch(plt.Rectangle((k * 2.1, 0), 1.65, 1, fill=False, ec=color, lw=2))
+        ax.text(k * 2.1 + 0.825, 0.7, head, ha="center", weight="bold", color=color)
+        ax.text(k * 2.1 + 0.825, 0.32, body, ha="center", va="center", fontsize=9.5)
+        if k:
+            ax.annotate("", (k * 2.1 - 0.04, 0.5), (k * 2.1 - 0.41, 0.5),
+                        arrowprops={"arrowstyle": "->", "color": "#333", "lw": 1.5})
+    ax.set(xlim=(-0.05, 10.1), ylim=(-0.05, 1.05))
+    ax.axis("off")
+    save(fig, "ch03-meta-flow")
+
+
 def event_rates(close: pd.Series, k: float, scaled: bool, skip: pd.Series | None):
     """Number of CUSUM events and their rate in 20 equal blocks of bars."""
     vol = labeling.ewm_vol(close, skip=skip)
@@ -331,6 +409,7 @@ def ch03(trades: pd.DataFrame) -> None:
 if __name__ == "__main__":
     import sys
 
-    trades = data.load_trades()
-    for name in sys.argv[1:] or ["ch02", "ch03"]:
+    names = sys.argv[1:] or ["diagrams", "ch02", "ch03"]
+    trades = data.load_trades() if set(names) - {"diagrams"} else None
+    for name in names:
         globals()[name](trades)
