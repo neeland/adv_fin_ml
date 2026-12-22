@@ -39,7 +39,10 @@ from manim import (
     Arrow,
     Circle,
     Create,
+    CubicBezier,
     CurvedArrow,
+    DashedLine,
+    DashedVMobject,
     Dot,
     FadeIn,
     FadeOut,
@@ -50,6 +53,7 @@ from manim import (
     Polygon,
     Rectangle,
     RoundedRectangle,
+    ShowPassingFlash,
     Square,
     Transform,
     TransformFromCopy,
@@ -69,6 +73,7 @@ CONFIGS = [tuple(c) for c in DATA["configs"]]
 PLACEBO = {c: np.array(p) for c, p in zip(CONFIGS, DATA["placebo_pt"], strict=True)}
 TOUCH = dict(zip(CONFIGS, DATA["touch"], strict=True))
 MIX = {c: [sum(t[k]) / DATA["n_events"] for k in ("pt", "sl", "t1")] for c, t in TOUCH.items()}  # target, stop, expiry
+WIDE = {"auc": 0.512, "gain": 3.7, "match": 15, "of": 40}  # notebook 03, barriers at sigma x root 20; the table is in ch03.md
 OVER = 0.583  # how far a walk with normal steps overshoots a barrier, in sigma
 
 
@@ -337,7 +342,7 @@ class C03Ribbon(Lecture):
         move = ValueTracker(rho["5minute_fixed"])
         link = readout("rank correlation", move, "{:+.2f}", WHITE, 28)
         what = T("5-minute bars, fixed τ", 28, CLOCK)
-        VGroup(what, link).arrange(DOWN, buff=0.4, aligned_edge=LEFT).move_to([4.9, 0.7, 0])
+        VGroup(what, link).arrange(DOWN, buff=0.4, aligned_edge=LEFT).move_to([4.7, 0.7, 0])
 
         def go(k, color):
             return [*[d.animate(run_time=1.8).move_to(p).set_color(color) for d, p in zip(days, place(k), strict=True)],
@@ -412,7 +417,7 @@ class C04Volatility(Lecture):
                  "looks like this. The orange bars have not happened yet.", peek=[to(peek, 1, 1.2), FadeIn(late)])
         self.say("An average over the whole sample does the same thing, more quietly. {back} The test is simple: change a future "
                  "return, and check that no past sigma moves.", back=[to(peek, 0, 1.0), FadeOut(late)], pause=0.6)
-        warm = T("discard the first span of bars", 26, MODEL).move_to([4.8, -2.3, 0])
+        warm = T("discard the first span of bars", 26, MODEL).move_to([4.6, -2.3, 0])
         self.say("And at the very start there is little to remember, so libraries correct the first values in different ways. "
                  "{warm} Throw away at least one span as a warm up.", warm=FadeIn(warm))
         self.clear_all()
@@ -753,8 +758,12 @@ class C09Placebo(Lecture):
         self.clear_all(keep=[head])
 
         c = (2, 1)
-        ask = VGroup(T("Target at +2σ, stop at −1σ.", 34), T("What share of real events hits the target first?", 34)).arrange(DOWN, buff=0.45)
-        self.say("Predict again. A target at two sigma, a stop at one. What share of the real events hits the target first?", FadeIn(ask))
+        ask = VGroup(T("Target at +2σ, stop at −1σ. Every event counts as long.", 32), T("Noise formula, with overshoot: 38%", 32, YELLOW),
+                     T("How far does random flipping move it?", 32), T("And how far away is the real month?", 32)).arrange(DOWN, buff=0.45)
+        assert pct(up_first(2, 1, OVER)) == "38"
+        self.say("Predict again. A target at two sigma, a stop at one. Here we treat every event as a long trade, so the target is simply the upper "
+                 "barrier. {f} The formula says thirty eight percent. {q} How far will random flipping move that share? {r} And how far away is the real month?",
+                 FadeIn(ask[0]), f=FadeIn(ask[1]), q=FadeIn(ask[2]), r=FadeIn(ask[3]))
         self.countdown(5)
         self.play(FadeOut(ask), run_time=0.4)
 
@@ -782,8 +791,8 @@ class C09Placebo(Lecture):
         self.say(f"And the real month? {{r}} {real:.1f} percent. It is {abs(z):.1f} spreads from the middle, so it looks like one more "
                  "coin toss.", r=FadeIn(m3))
         self.say("{t} The textbook ratio, a third, is outside the whole crowd. If that were your benchmark, you would announce a six point "
-                 "edge. {o} With the overshoot, the formula lands in the crowd too.", t=FadeIn(m1), o=FadeIn(m2), pause=0.8)
-        assert round(real - 100 / 3) == 6 and share.min() > 100 / 3
+                 "edge. {o} Almost five of those points are overshoot.", t=FadeIn(m1), o=FadeIn(m2), pause=0.8)
+        assert round(real - 100 / 3) == 6 and 4.5 < 100 * up_first(2, 1, OVER) - 100 / 3 < 5 and share.min() > 100 / 3
         self.clear_all(keep=[head])
 
         chart = at(axes(x=(0, 6, 1), y=(20, 70, 10), x_label="barriers (target, stop), in σ", y_label="events that hit the target first, %", width=10.5,
@@ -804,7 +813,7 @@ class C09Placebo(Lecture):
         assert worst < 2
         self.say("They all sit a little above the middle. But the six settings share the same month of prices, so that is one small hint, "
                  "not six of them.", Indicate(g_real, color=YELLOW, scale_factor=1.02))
-        self.say("We find no sign of direction in these labels. The barriers and the noise explain the mix. And for the two widest settings, "
+        self.say("We detect no drift in these labels, even though the price rose strongly that month. The barriers and the noise explain the mix. And for the two widest settings, "
                  "where many events expire, our formulas no longer apply. The placebo still does.", Indicate(g_real[4:], color=ACTIVITY))
         s = pct(MIX[(1, 2)][0])
         self.say(f"So when somebody tells you that {s} percent of their trades hit the target, {{i}} ask how many coin tosses do the same. "
@@ -837,7 +846,7 @@ class C10Side(Lecture):
         self.say("Now suppose the side is given: s, plus one for long, minus one for short. {flip} Multiply the return by it. A short on this "
                  "rising price becomes a falling line: a loss.",
                  flip=[path.animate(run_time=1.6).flip(axis=RIGHT, about_point=chart.c2p(0, 0)), FadeOut(q), FadeOut(hi), FadeOut(lo),
-                       Transform(chart.y_label, T("return of the bet, %", 24, MUTED).move_to(chart.y_label, aligned_edge=LEFT))])
+                       FadeOut(chart.y_label), FadeIn(T("return of the bet, %", 24, MUTED).move_to(chart.y_label, aligned_edge=LEFT))])
         t, sl = chart.hline(5, GAIN), chart.hline(-3, LOSS)
         lab = VGroup(T("profit-take", 28, GAIN).next_to(t, RIGHT, buff=0.15), T("stop-loss", 28, LOSS).next_to(sl, RIGHT, buff=0.15))
         self.say("In the direction of the bet, up is always good. {b} Target and stop have a meaning again, and they may sit at different "
@@ -939,8 +948,14 @@ class C11Gate(Lecture):
                  eq=Write(eq))
         self.say(f"Our gate keeps forty percent, {{n}} so it would need {pct(0.52 * 0.92 / 0.4 / 1.52)} percent precision. {{g}} It has sixty.",
                  n=[FadeIn(needs), FadeIn(bar)], g=[FadeIn(got), FadeIn(gt)])
+        perfect = 2 * 0.5 / 1.5
+        assert perfect < 2 * 0.52 / 1.52
+        best = VGroup(T("perfect gate, half the winners:", 26, MUTED), T(f"F1 = {perfect:.2f}, no gate 0.68", 26, WHITE)).arrange(DOWN, buff=0.15, aligned_edge=LEFT)
+        best.move_to([0, -1.9, 0]).align_to(base, LEFT)
+        self.say("Even a perfect gate can fail. {b} If it never lets a loser through, but keeps only half of the winners, its F one is 0.67. Still below no gate at all.",
+                 b=FadeIn(best))
         self.say(f"Now make the primary worse. {{d}} If only twenty percent of its signals are right, the bar falls to "
-                 f"{pct(0.2 * 0.6 / 0.4 / 1.2)} percent.", FadeOut(got), FadeOut(gt), d=to(p, 0.2, 3))
+                 f"{pct(0.2 * 0.6 / 0.4 / 1.2)} percent.", FadeOut(got), FadeOut(gt), FadeOut(best), d=to(p, 0.2, 3))
         self.say("So filtering raises F one when the primary is noisy, and the gate removes mostly losers. When the primary is already near fifty "
                  "percent, it is a tall order.", pause=0.6)
         self.say("And recall has a blind spot. It counts only the chances that the primary saw. The ones it never signalled are missing from "
@@ -970,10 +985,10 @@ class C12RealGate(Lecture):
 
         def kept():
             return p > cut.get_value() if cut.get_value() > 0.401 else np.ones(n, bool)
-        taken = readout("bets taken", lambda: kept().sum(), "{:.0f}", WHITE, 30)
-        prec = readout("precision", lambda: y[kept()].mean(), lambda v: f"{100 * v:.1f}%", GAIN, 30)
-        err = readout("± one std. error", lambda: np.sqrt(0.25 / kept().sum()), lambda v: f"{100 * v:.1f} pts", MUTED, 30)
-        VGroup(taken, prec, err).arrange(DOWN, buff=0.4, aligned_edge=LEFT).move_to([5.0, 1.0, 0])
+        taken = readout("bets taken", lambda: kept().sum(), "{:.0f}", WHITE, 28)
+        prec = readout("precision", lambda: y[kept()].mean(), lambda v: f"{100 * v:.1f}%", GAIN, 28)
+        err = readout("± one std. error", lambda: np.sqrt(0.25 / kept().sum()), lambda v: f"{100 * v:.1f} pts", MUTED, 28)
+        VGroup(taken, prec, err).arrange(DOWN, buff=0.4, aligned_edge=LEFT).move_to([4.75, 1.0, 0])
         self.say(f"Now the real thing. The primary bets in the direction of every CUSUM breakout. That gives {n:,} bets, {{d}} and {100 * base:.1f} "
                  "percent of them made money.", FadeIn(head), FadeIn(chart),
                  d=[FadeIn(dots, lag_ratio=0.001, run_time=2), FadeIn(taken), FadeIn(prec)])
@@ -1000,8 +1015,8 @@ class C12RealGate(Lecture):
         self.clear_all(keep=[head])
 
         q = np.array(DATA["meta_q"])
-        chart = left(axes(x=(0.44, 0.56, 0.02), y=(42, 64, 5), x_label="the secondary model's threshold", y_label="precision of the bets taken, %", width=8.6, height=4.2,
-                        x_ticks={v: f"{v:.2f}" for v in (0.44, 0.46, 0.48, 0.50, 0.52, 0.54, 0.56)}, y_ticks=[45, 50, 55, 60]), -0.75)
+        chart = left(axes(x=(0.44, 0.56, 0.02), y=(40, 68, 5), x_label="the secondary model's threshold", y_label="precision of the bets taken, %", width=8.6, height=4.2,
+                        x_ticks={v: f"{v:.2f}" for v in (0.44, 0.46, 0.48, 0.50, 0.52, 0.54, 0.56)}, y_ticks=[40, 45, 50, 55, 60, 65]), -0.75)
         lo, hi = 100 * np.array(DATA["meta_lo"]), 100 * np.array(DATA["meta_hi"])
         band = Polygon(*[chart.c2p(a, b) for a, b in zip(q, hi, strict=True)], *[chart.c2p(a, b) for a, b in zip(q[::-1], lo[::-1], strict=True)],
                        color=NOISE, stroke_width=0, fill_opacity=0.35)
@@ -1009,7 +1024,7 @@ class C12RealGate(Lecture):
         flat = chart.hline(100 * base, WHITE, width=2)
         key = VGroup(T("shuffled labels", 26, NOISE), T("5th to 95th percentile", 24, NOISE), T("real, six seeds", 26, ACTIVITY), T("no gate", 26, WHITE)
                      ).arrange(DOWN, buff=0.22, aligned_edge=LEFT).move_to([4.7, 1.4, 0])
-        self.say("Shuffle the answers, so that there is nothing to learn, and train the same forest again. Thirty times. {b} The grey band is what "
+        self.say("Shuffle the answers, so that there is nothing to learn, and train the same forest again. A hundred times. {b} The grey band is what "
                  "luck alone reaches. It opens up on the right, where few bets remain.", FadeIn(chart), Create(flat), FadeIn(key[3]),
                  b=[FadeIn(band), FadeIn(key[:2])])
         k = int(np.argmin(np.abs(q - 0.55)))
@@ -1020,16 +1035,73 @@ class C12RealGate(Lecture):
                  f"and past it. At 0.55, {words[above]} of the six are above.", l=[Create(lines, lag_ratio=0.1, run_time=2.5), FadeIn(key[2])])
         ring = Circle(0.4, color=YELLOW).move_to(chart.c2p(q[k], at_k.mean())).stretch_to_fit_height(1.5)
         auc, fake = DATA["meta_auc"], DATA["meta_fake_auc"]
-        self.say("Is that a discovery? {r} Slow down. The six seeds share the same bets, so they are not six pieces of evidence. And we looked at "
-                 f"{len(q)} thresholds. The best of {len(q)} will often leave a band that was drawn for one.", r=Create(ring), pause=0.5)
-        a1 = T(f"AUC {min(auc):.3f} to {max(auc):.3f}", 26, ACTIVITY)
-        a2 = T(f"shuffled {fake[0]:.3f} ± {fake[1]:.3f}", 26, NOISE)
-        VGroup(a1, a2).arrange(DOWN, buff=0.2, aligned_edge=LEFT).next_to(key, DOWN, buff=0.6).align_to(key, LEFT)
+        self.say("Is that a discovery? {r} Slow down. We looked at thirteen thresholds, and at the best of six lines. So let us ask two fair questions.",
+                 r=Create(ring), pause=0.4)
+        assert len(q) == 13
+        self.clear_all(keep=[head])
+
+        auc, fake = DATA["meta_auc"], DATA["meta_fake_auc"]
         lift = (np.mean(auc) - fake[0]) / fake[1]
-        assert 0.7 < lift < 1.3
-        self.say("One number uses every threshold at once: the AUC. {a} It is the chance that a random winner is ranked above a random loser. Ours is "
-                 f"{np.mean(auc):.2f}. {{b}} Shuffled answers give {fake[0]:.2f}, give or take {fake[1]:.2f}. About one standard deviation above luck.", a=FadeIn(a1), b=FadeIn(a2))
-        self.say("So call it a hint, not a finding. The honest next step is to choose one threshold today, and test it on new months.", pause=1.0)
+        assert 1.0 < lift < 1.6
+        nl = at(axes(x=(0.44, 0.56, 0.02), y=(0, 3, 1), x_label="AUC: the chance that a random winner is ranked above a random loser", y_label=" · ",
+                     width=10.5, height=2.4, x_ticks={v: f"{v:.2f}" for v in (0.44, 0.46, 0.48, 0.50, 0.52, 0.54, 0.56)}, y_ticks=[]), 0, -1.0)
+        nl.y_label.set_opacity(0)
+        spread = Line(nl.c2p(fake[0] - fake[1], 1), nl.c2p(fake[0] + fake[1], 1), color=NOISE, stroke_width=16)
+        f_t = T(f"shuffled: {fake[0]:.3f} ± {fake[1]:.3f}", 28, NOISE).next_to(spread, UP, buff=0.25).shift(LEFT * 1.2)
+        reals = VGroup(*[nl.dot(a, 1, ACTIVITY, 0.1) for a in auc])
+        r_t = T(f"real: {min(auc):.3f} to {max(auc):.3f}", 28, ACTIVITY).next_to(reals, UP, buff=0.95).align_to(reals, LEFT)
+        self.say("First, does the forest rank bets well overall? {f} Take a random winner and a random loser. The AUC is the chance that the winner gets the "
+                 "higher score. Shuffled answers give a half, give or take. {r} "
+                 f"The real ones give {np.mean(auc):.2f}. That is about {lift:.1f} standard deviations away. Little better than luck.",
+                 FadeIn(nl), f=[FadeIn(spread), FadeIn(f_t)], r=[FadeIn(reals), FadeIn(r_t)], pause=0.6)
+        self.clear_all(keep=[head])
+
+        best, luck = 100 * np.median(DATA["meta_best"]), 100 * np.array(DATA["meta_fake_best"])
+        beat = int((luck >= best).sum())
+        assert len(luck) == 100 and beat == 1 and round(best) == 9
+        chart = at(axes(x=(-1, 14, 2), y=(0, 24, 5), x_ticks={v: str(v) for v in range(0, 15, 2)}, x_label="best precision gain over all thresholds, points", y_label="number of shuffles", width=10.5, height=3.9), 0, -0.8)
+        assert luck.min() > -1 and luck.max() < 14
+        dots, height = VGroup(), {}
+        for v in np.sort(luck):
+            k = np.floor(v / 0.5) * 0.5 + 0.25
+            height[k] = height.get(k, 0) + 1
+            dots.add(Dot(chart.c2p(k, height[k] - 0.5), radius=0.075, color=YELLOW if v >= best else NOISE))
+        assert max(height.values()) <= 24
+        mark = chart.vline(best, ACTIVITY, False, y1=20, width=5)
+        m_t = T(f"real, middle seed: +{best:.0f} points", 28, ACTIVITY).next_to(mark, RIGHT, buff=0.2).align_to(mark, UP)
+        self.say("Second, what about the few most confident bets? {d} Let every shuffle pick its own best threshold, just as we did. Each dot is the "
+                 "largest gain that one shuffle could find.", FadeIn(chart), d=LaggedStart(*[FadeIn(d, shift=DOWN * 0.4) for d in dots], lag_ratio=0.03, run_time=3))
+        self.say(f"Now the real answers. {{m}} About {best:.0f} points. {{o}} Only one shuffle in a hundred did as well. And this test already pays for "
+                 "searching through the thresholds. That looks like a discovery.", m=FadeIn(mark, m_t), o=Indicate(dots[-1], color=YELLOW, scale_factor=2.5), pause=0.6)
+        self.clear_all(keep=[head])
+
+        self.play(self.retitle(head, "Does the lead survive?", f"{K} · Result 3 · measured"))
+        few = [n_ for row in DATA["meta_taken"] for n_ in row[-2:]]  # thresholds 0.55 and 0.56
+        self.say(f"But we have only {min(few)} to {max(few)} bets, from one month of one coin. The six seeds share them. And we ran this analysis several "
+                 "times while fixing it, which no test here accounts for. So before we celebrate, change one thing that should not matter to a real effect.",
+                 FadeIn(T(f"{min(few)} to {max(few)} bets · one month · one coin", 32, WHITE).move_to([0, 0.6, 0])), pause=0.5)
+        self.clear_all(keep=[head])
+
+        chart = left(axes(x=(0, 20, 5), y=(-6, 6, 2), x_label="bars after the event", y_label="return, in σ of one bar", width=5.6, height=4.1), -0.75)
+        b = Barriers(chart, EVENT / SIGMA, 1, 1, 20)
+
+        def crowd(hits, n, x, y, cols):
+            g = VGroup(*[Dot(q_, radius=0.085, color=YELLOW if k < hits else NOISE) for k, q_ in enumerate(grid(n, cols, x, y, 0.24))])
+            return g
+        x0 = 1.3
+        a1 = VGroup(T(f"barriers at 1σ: +{best:.0f} points", 28, ACTIVITY).move_to([x0, 2.2, 0], aligned_edge=LEFT), crowd(beat, 100, x0 + 0.1, 1.7, 20),
+                    T(f"{beat} shuffle in 100 matches it", 26, YELLOW).move_to([x0, 0.35, 0], aligned_edge=LEFT))
+        a2 = VGroup(T(f"barriers at 4.5σ: +{WIDE['gain']} points", 28, ACTIVITY).move_to([x0, -0.7, 0], aligned_edge=LEFT), crowd(WIDE["match"], WIDE["of"], x0 + 0.1, -1.2, 20),
+                    T(f"{WIDE['match']} fakes in {WIDE['of']} match it", 26, YELLOW).move_to([x0, -1.95, 0], aligned_edge=LEFT))
+        self.say("The width of the barriers. {one} At one sigma, we had nine points, matched by one shuffle in a hundred.", FadeIn(chart), FadeIn(b), one=FadeIn(a1))
+        self.say("Now move them out {go} to sigma times the square root of twenty, the width that fits a twenty bar expiry. Label again, train again.",
+                 go=[to(b.up, 4.47, 2.5), to(b.dn, 4.47, 2.5)], pause=0.5)
+        self.say(f"The gain drops to {WIDE['gain']} points. {{n}} And of {WIDE['of']} sets of fake answers, made by shifting the real ones in time, {WIDE['match']} do as well. "
+                 f"The AUC falls too, to {WIDE['auc']:.2f}.", FadeIn(a2[0]), n=[FadeIn(a2[1], lag_ratio=0.1), FadeIn(a2[2])], pause=0.8)
+        end = T("no evidence that this filter works", 30, WARN).move_to([x0, -2.8, 0], aligned_edge=LEFT)
+        self.say("It is gone. {v} A promising number on one set-up, and nothing on the next, is what luck looks like. A small edge could still be hiding: this many bets "
+                 "cannot rule one out. But we have no evidence that the filter works.", v=FadeIn(end), pause=0.8)
+        self.say("Had we stopped at the first test, we would have reported a discovery.", pause=1.0)
         self.clear_all()
 
         ret = DATA["meta_ret_bp"]
@@ -1039,7 +1111,7 @@ class C12RealGate(Lecture):
         zero = nl.vline(0, NOISE, dashed=False, width=2)
         wl = VGroup(T(f"average win +{ret['win']:.0f} bp", 32, GAIN), T(f"average loss −{abs(ret['loss']):.0f} bp", 32, LOSS)).arrange(RIGHT, buff=1.2)
         at(wl, 0, 1.75)
-        self.say(f"And even a good win rate is not a profit. {{w}} The average win here was {ret['win']:.0f} basis points. The average loss was {abs(ret['loss']):.0f}.",
+        self.say(f"And even a good win rate is not a profit. {{w}} Take the primary alone. The average win was {ret['win']:.0f} basis points. The average loss was {abs(ret['loss']):.0f}.",
                  FadeIn(head), w=FadeIn(wl))
         m = nl.dot(ret["mean"], 1.9, ACTIVITY, 0.13)
         e = Line(nl.c2p(ret["mean"] - ret["se"], 1.9), nl.c2p(ret["mean"] + ret["se"], 1.9), color=ACTIVITY, stroke_width=6)
@@ -1062,6 +1134,18 @@ class C13Using(Lecture):
         bet = VGroup(T("bet", 28, WHITE).move_to([5.3, 1.1, 0]))
         self.say("Why use two models, and not one? {a} Because the side can now come from something you can explain: a rule, an economic theory, a person.",
                  FadeIn(head), FadeIn(lab), Create(box[0]), Create(box[1]), FadeIn(arr), FadeIn(bet), a=Indicate(lab[0], color=ACTIVITY))
+        tb = RoundedRectangle(width=3.7, height=1.2, corner_radius=0.2, color=LIMIT).move_to([1.0, -1.5, 0])
+        tb_t = T("triple barrier", 28, LIMIT).move_to(tb)
+        past = DashedVMobject(CubicBezier(box[0].get_bottom(), box[0].get_bottom() + DOWN * 1.6, tb.get_left() + LEFT * 2.6, tb.get_left() + LEFT * 0.35), num_dashes=22, color=LIMIT)
+        tip1 = Arrow(tb.get_left() + LEFT * 0.4, tb.get_left(), color=LIMIT, buff=0.02, max_tip_length_to_length_ratio=0.8)
+        teach = DashedLine(tb.get_top(), box[1].get_bottom() + DOWN * 0.3, color=LIMIT)
+        tip2 = Arrow(box[1].get_bottom() + DOWN * 0.4, box[1].get_bottom(), color=LIMIT, buff=0.02, max_tip_length_to_length_ratio=0.8)
+        study = VGroup(tb, tb_t, past, tip1, teach, tip2, T("past sides", 26, LIMIT).move_to([-3.2, -2.0, 0]), T("labels, 1 or 0", 26, LIMIT).move_to([2.6, -0.3, 0]),
+                       T("training only", 28, LIMIT).move_to([4.6, -1.5, 0]))
+        self.say("Where is the triple barrier? {t} Only in training. It takes past sides, waits for the first touch, and tells the second model which of them made money. "
+                 "{l} When a live signal arrives, it goes straight along the top. Nobody knows its first touch yet.", t=FadeIn(study),
+                 l=[ShowPassingFlash(Line(box[0].get_left(), [4.6, 1.1, 0], color=YELLOW, stroke_width=8), time_width=0.4, run_time=2.5)], pause=0.5)
+        self.play(FadeOut(study), run_time=0.6)
         goods = [("ML cannot flip the side,", "but it can still oversize the worst bets"),
                  ("one filter for longs, one for shorts,", "but every model is another trial"),
                  ("effort goes into size, often the costlier error,", "but the features must know something")]
