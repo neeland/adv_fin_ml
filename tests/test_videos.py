@@ -136,5 +136,6 @@ def test_dash_count_ignores_rounding_noise():
     import lecture
 
     length = 45 * manim.DEFAULT_DASH_LENGTH / 0.5  # exactly 45 dashes
-    counts = {len(lecture.SteadyDashes([0, 0, 0], [length + e, 0, 0]).submobjects) for e in (-1e-12, 0, 1e-12)}
+    counts = {len(lecture.SteadyDashes([0, 0, 0], [length + e, 0, 0]).submobjects)
+              for e in (-1e-12, 0, 1e-12)}
     assert counts == {45}
