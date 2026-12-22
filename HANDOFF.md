@@ -5,10 +5,13 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Now
 
-- **Branch:** `claude/wiki-textbook-decks` (contains `claude/wiki-deep-decks`; not merged). Goal: every
-  chapter deck and wiki page detailed enough to replace the textbook chapter, plus a narrated video
-  lecture per chapter. **Done: Chapters 2 and 3 (text and video). The other 20 still have short summaries.**
-- **Last agent:** Claude Code, 2026-12-21.
+- **Branch:** `claude/wiki-textbook-decks` (contains `claude/wiki-deep-decks`; not merged). Goal: for every chapter, an
+  original, self-contained lesson on its ideas (deck, wiki page, notebooks) plus a narrated video lecture.
+  **Done: Chapters 2 and 3, reviewed by several Claude agents and by Antigravity. The other 20 have short summaries.**
+- **Last agent:** Claude Code, 2026-12-22.
+- **What the review changed:** the missing 29 October 2022 sits *inside* one dollar bar, so the old gap check missed it.
+  Use `bars.spans_silence(bars)` and pass it as `skip=` to `ewm_vol`, `cusum_filter`, `crosses` and `bar_features`.
+  Volatility, events, labels, features and several conclusions were re-measured.
 - **State:** `scripts/publish_github_wiki.py` rebuilds the [GitHub wiki](https://github.com/neeland/adv_fin_ml/wiki)
   from this repo; it pushes only with `--push`, from a clean checkout that matches `origin/main`.
 
@@ -25,7 +28,8 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 ## Writing a full chapter
 
 - Text: `wiki/afml/chapters/chNN.md`, slides split by `---`, each starting `## `. It replaces the two
-  summary slides. Original prose only; use the book to check facts, never copy it.
+  summary slides. Original prose, examples and
+  pictures only; use the book to check facts, never copy or closely paraphrase it.
 - Python blocks must run on their own and contain an `assert` (`tests/test_wiki_chapters.py`).
 - Real-data charts: add `chNN()` to `scripts/wiki_figures.py`; SVGs are committed.
 - Then `uv run python scripts/build_wiki.py` and
@@ -37,8 +41,9 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
   `self.say("First {a} this, {b} then that.", a=..., b=...)` speaks a passage (Kokoro voice, cached) and starts each
   animation at its word. `axes`, `readout`, `Math(...).part/.paint/.light` and the colour names (red only for down,
   sell or loss) are in `videos/lecture.py`; `videos/ch03.py` shows them in use.
-- Chapter 3's lecture is rebuilt this way on branch `wip/v3`. It has been previewed only at low quality: the 1080p render
-  and a listen by ear are still to do.
+- Both lectures (Chapter 2: 36 min, Chapter 3: 28 min) are built this way. Frames were checked by eye; nobody has listened
+  to the narration yet, so pronunciation is unchecked.
+- Stop only processes you started, by PID. A `pkill -f` pattern once closed parts of the owner's other apps.
 - Real-data arrays: `scripts/wiki_figures.py` writes `videos/data/chNN.json` alongside the wiki charts.
 - One-off setup and commands are in the `videos/lecture.py` docstring; `uv sync --group video` installs Manim.
   Preview fast with `-q l`, then check frames before the 1080p render (`-q h`, about 15 min a chapter). `LAYOUT` lines
