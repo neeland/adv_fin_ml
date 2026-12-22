@@ -202,7 +202,7 @@ $$b_t = \begin{cases} \text{sign}(p_t - p_{t-1}) & p_t \ne p_{t-1} \\ b_{t-1} & 
 | change | | + | 0 | − | 0 | + |
 | $b_t$ | +1 | +1 | +1 | −1 | −1 | +1 |
 
-**How good is the guess?** Our data has the true side, so we can check. *Measured:* the rule gets **95%** right when the price moved, but only **73%** when it did not. (Notebook `01_data` asks you to predict the overall figure.) The rule is weakest where it copies the past: unchanged prices are 19% of trades but 57% of the errors.
+**How good is the guess?** Our data has the true side, so we can check. *Measured:* the rule is far more accurate when the price has just moved. (Notebook `01_data` asks you to predict its overall accuracy, then measure it.) It is weakest where it copies the past: unchanged prices are a small minority of trades but cause more than half of the errors.
 
 **Why it matters.** Imbalance bars add up $b_t$ over thousands of trades. Errors that are independent mostly cancel, but a wrong sign carried through a run of unchanged prices repeats, and repeated errors add up.
 
@@ -398,11 +398,11 @@ Every information bar needs forecasts made when the bar opens. After each bar, u
 | Tick imbalance | its length; its average sign $b_t$ |
 | Volume or dollar imbalance | its length; its average signed size $b_t w_t$ |
 | Tick run | its length; its share of buys |
-| Volume or dollar run | its length; its share of buys; its average buy size and sell size |
+| Volume or dollar run | its length; its buying per trade $v^+$; its selling per trade $v^-$ |
 
 For the imbalance bars one number is enough, because $v^+ - v^- = \mathbb{E}_0[b_t w_t]$: the average signed size. Run bars need the two sides separately.
 
-**Two more choices are hidden here:** the EWMA's span, and the values used for the very first bar. Our bars use a span of 100 bars and start from the first 2,000 trades. Report both; the results depend on them.
+**Two more choices are hidden here:** the EWMA's *span* (the newest bar gets weight $2/(\text{span}+1)$), and the values used for the very first bar. Our bars use a span of 100 bars and start from the first 2,000 trades. Report both; the results depend on them.
 
 ---
 
@@ -651,7 +651,7 @@ Returns in %, $h = 1$:
 | $S_t^-$ | 0 | 0 | −0.3 | 0 | −0.9 | **−1.6** | 0 |
 | event | | **up** | | | | **down** | |
 
-![Top: the price path with its running low and high. Bottom: the two CUSUM totals between their thresholds, dropping to zero after each event](../html/img/ch02-cusum-steps.svg)
+![Left: the price path with its two events marked. Right: the two CUSUM totals at each step against the thresholds of plus and minus 1, restarting after each event](../html/img/ch02-cusum-steps.svg)
 
 ---
 
@@ -660,7 +660,7 @@ Returns in %, $h = 1$:
 
 ## What the worked example shows
 
-Neither event needed a single return above 1%. After each event the totals restart, so a price that merely stays high does not fire again. Compare a **Bollinger band**, which signals on *every* bar while price sits outside it.
+Neither event needed a single return above 1%. After each event the totals restart, so a price that merely stays high does not fire again. Compare a **Bollinger band** (a moving average plus and minus two standard deviations), which signals on *every* bar while price sits outside it.
 
 *Convention:* this repo resets both totals after any event; AFML resets only the one that fired. With a constant $h$ **the events are identical**. When the up total fires, price is at its highest since the last event (otherwise a filter would have fired earlier), so the down total is already zero.
 
@@ -677,12 +677,12 @@ Real sampling is in steps, so price overshoots. A standard correction widens eac
 
 $$\text{bars per event} \;\approx\; \tfrac{1}{2}\,(k + 1.17)^2$$
 
-| $k$ | formula: bars per event | formula: % of bars | *measured* on DOGE dollar bars |
+| $k$ | formula: bars per event | formula: % of bars | *measured* on 6,000 dollar bars |
 |---|---|---|---|
-| 1 | 2.4 | 42% | 43% |
-| 3 | 8.7 | 12% | 11% |
-| 4 | 13.4 | 7.5% | 7.5% |
-| 5 | 19.0 | 5.3% | 5.1% |
+| 1 | 2.4 | 42% | 44% |
+| 3 | 8.7 | 12% | 12% |
+| 4 | 13.4 | 7.5% | 7.8% |
+| 5 | 19.0 | 5.3% | 5.2% |
 
 This is a random-walk approximation, and it fits closely. **That is also a warning.** An event rate that a random walk explains is not evidence of a pattern. CUSUM chooses *when to ask*. It does not provide an answer. ($k = 2$ is missing on purpose: notebook `02b` asks you to predict it.)
 
@@ -804,11 +804,11 @@ With the obvious check, dollar bars look two thousand times *worse* than time ba
 
 ## Result 4: information bars on a real tape
 
-*Measured,* target 2,000 trades per bar, tick weights, trades per bar:
+*Measured,* target 2,000 trades per bar, tick weights, sides from the tick rule, trades per bar:
 
 | Bar | Expected length | Bars | Median | Longest |
 |---|---|---|---|---|
-| Imbalance | free | 7,039,830 | **1** | |
+| Imbalance | free | 7,039,830 | **1** | 18,587 |
 | Imbalance | clipped, 200 to 20,000 | 14,206 | 47 | **2,255,765** |
 | Imbalance | fixed at 2,000 | 10,017 | 530 | 50,623 |
 | Run | free | 2,757,378 | **3** | 2,246 |
@@ -843,7 +843,7 @@ With the obvious check, dollar bars look two thousand times *worse* than time ba
 
 ![Price over 400 dollar bars with CUSUM events marked: triangles up after rises, down after falls](../html/img/ch02-cusum.svg)
 
-On 6,000 dollar bars, events arrive at a fairly steady rate, in calm stretches as well as wild ones, because the threshold shrinks and grows with local volatility.
+Events with $h_t = 3\hat\sigma_t$, on a stretch of 400 dollar bars. They mark moves that have *already* covered a distance $h$. They do not mark turning points, and they do not say what comes next.
 
 ---
 
@@ -868,7 +868,7 @@ The usual advice is $h_t = k\hat\sigma_t$, so that quiet periods are not starved
 
 ## One bad return, two wrong answers
 
-The first column says scaling *hurts*. It is wrong. The bar spanning the missing day holds a 44% return. The volatility estimate jumps from 40 to 529 basis points, and 100 bars later it is still 203 instead of 54. The threshold becomes so wide that the filter almost stops firing.
+The first column says scaling *hurts*. It is wrong. On these finer bars, the one spanning the missing day holds a log return of about 0.38. The volatility estimate jumps from 40 to 529 basis points (1 basis point = 0.01%), and 100 bars later it is still 203 instead of 54. The threshold becomes so wide that the filter almost stops firing.
 
 Leave out that one return and scaling makes the rate much steadier. On 5-minute bars, where volatility varies most, the gain is ninefold.
 
@@ -947,7 +947,7 @@ Each uses data this repo can load. Commit to a prediction first.
 
 1. **Steady counts.** Over several months of one symbol, count tick, volume and dollar bars per *week*. Which count is steadiest? Does the answer change if you drop the wildest week?
 2. **Hold the expectation still.** Build dollar-imbalance bars with $\mathbb{E}_0[T]$ fixed (`clip=(1, 1)`) and compare their return autocorrelation with dollar bars of similar number.
-3. **A spread as a fund.** Take two coins, compute PCA weights on the first half of a month, and build $K_t$ on the second half. Test whether $K_t$ looks stationary. Then fit the weights on the *same* half you test, and see how much better it looks. Why is that second result not to be trusted?
+3. **A spread as a fund.** Take two coins, compute PCA weights on the first half of a month, and build $K_t$ on the second half. Test whether $K_t$ looks stationary (no tendency to wander off; Chapter 5 gives a test). Then fit the weights on the *same* half you test, and see how much better it looks. Why is that second result not to be trusted?
 4. **Two ideas of an event.** On one bar series, compare CUSUM events with closes outside a 20-bar, 2-standard-deviation band. What share of each directly follows another event?
 5. **Change what is watched.** Run CUSUM on absolute returns. Plot both sets of events under the price. What does the new filter react to?
 6. **Prove the reset claim.** Show that for constant $h$, resetting one total or both gives the same events. Then find a changing $h_t$ for which it does not.

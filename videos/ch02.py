@@ -302,7 +302,7 @@ class C02Known(Lecture):
         pin = VGroup(Line([-0.2, -0.5, 0], [-0.2, 1.1, 0], color=GAIN, stroke_width=5), T("results, after the close", 26, GAIN).move_to([-0.2, 1.4, 0]))
         wrong = Arrow([-0.2, 0.9, 0], [-3.3, 0.45, 0], color=WARN, stroke_width=6, buff=0.1)
         right = Arrow([-0.2, 0.9, 0], [2.4, 0.45, 0], color=GAIN, stroke_width=6, buff=0.1)
-        wl = T("wrong", 26, WARN).move_to([-2.6, 1.1, 0])
+        wl = T("wrong", 26, WARN).move_to([-3.0, 1.1, 0])
         rl = T("first usable bar", 26, GAIN).move_to([3.4, 1.0, 0])
         self.say("One more step. {pin} If results arrive after the close, {bad} a join on dates alone gives them to today's session, which had already finished. "
                  "{ok} The first row allowed to use them is tomorrow's. So store times, not dates, and add your own system's delay.",
@@ -365,17 +365,17 @@ class C03Tape(Lecture):
                  a=sign(1), b=sign(2), c=sign(3), d=sign(4), e=sign(5), pause=0.6)
         self.clear_all(keep=[head])
         tr = DATA["tick_rule"]
-        base, unit = -2.1, 4.0
-        cols = VGroup()
-        for x, share, words in ((-3.2, tr["moved"], "price moved"), (0.6, tr["same"], "price unchanged")):
-            cols.add(VGroup(box(x - 0.8, x + 0.8, base, base + unit * share, ACTIVITY, 0.6), box(x - 0.8, x + 0.8, base + unit * share, base + unit, WARN, 0.35),
-                            T(words, 28, WHITE).move_to([x, base - 0.4, 0]), T(f"{share:.0%}", 36, WHITE, weight="BOLD").move_to([x, base + unit * share / 2, 0])))
-        right = T("guessed right, measured on the month's trades", 26, ACTIVITY).move_to([0, 2.25, 0]).align_to([-6.6, 0, 0], LEFT)
-        errs = VGroup(T(f"{tr['same_share_of_errors']:.0%}", 48, WARN, weight="BOLD"), T("of all errors come", 28, WARN), T("from unchanged prices", 28, WARN)).arrange(DOWN).move_to([4.7, 0, 0])
-        self.say("How good is the guess? We know the true side, so we can check. {a} When the price has just moved, the rule is right ninety five times in a hundred. {b} When it has "
-                 "not, only seventy three.", FadeIn(right), a=FadeIn(cols[0], shift=UP * 0.2), b=FadeIn(cols[1], shift=UP * 0.2))
-        self.say("{e} So most of its errors sit where it copies. And a copied mistake repeats. Independent errors mostly cancel when you add thousands of signs. Repeated ones pile up.",
-                 e=[FadeIn(errs), Indicate(cols[1][1], color=WARN)])
+        left, wide = -4.2, 9.6
+        strips = VGroup()
+        for y, share, words in ((0.95, tr["same_share"], "all trades"), (-1.05, tr["same_share_of_errors"], "wrong guesses")):
+            cut = left + wide * share
+            strips.add(VGroup(T(words, 28, WHITE).move_to([-5.6, y, 0]), box(left, cut, y - 0.45, y + 0.45, WARN, 0.6), box(cut, left + wide, y - 0.45, y + 0.45, ACTIVITY, 0.5)))
+        keys = VGroup(T("price unchanged", 28, WARN).move_to([left + 1.15, 1.75, 0]), T("price had just moved", 28, ACTIVITY).move_to([left + 6, 1.75, 0]))
+        note = T("shares of one month's trades, drawn to scale", 24, MUTED).move_to([0.6, -2.1, 0])
+        lens = VGroup(*[Line(strips[0][1].get_corner(DOWN + d), strips[1][1].get_corner(UP + d), color=WARN, stroke_width=2) for d in (LEFT, RIGHT)])
+        self.say("How good is the guess? We know the true side, so we can check. {a} Here are all the month's trades. In a small minority, the price did not change, and the rule had to copy. {b} And here are only its wrong guesses. "
+                 "That small minority makes more than half of them.", FadeIn(note), a=[FadeIn(strips[0]), FadeIn(keys)], b=[TransformFromCopy(strips[0], strips[1], run_time=1.5), Create(lens)], pause=0.4)
+        self.say("So the rule is weakest where it copies. And a copied mistake repeats. Independent errors mostly cancel when you add thousands of signs. Repeated ones pile up.")
         ask = foot("Notebook 01_data asks for the overall figure. Make your guess there first.", YELLOW)
         self.say("What is the score over all trades? Notebook one asks you to commit to a number, so I will leave it there.", FadeIn(ask), pause=0.6)
         self.clear_all()
@@ -415,7 +415,7 @@ class C04Recut(Lecture):
         self.say("Take one block. {b} Keep its first price, its highest, its lowest and its last. Add how much was traded, and the average price weighted by volume, called the VWAP. "
                  "That is a bar.", FadeIn(frame), b=[TransformFromCopy(frame, VGroup(wick, body)), FadeIn(labs), FadeIn(vwap)])
         close = VGroup(chart.vline(60, GAIN, dashed=False, width=5), T("known here", 26, GAIN).move_to([hi[0] + 1.0, hi[1] - 0.15, 0]))
-        opened = VGroup(chart.vline(45, WARN, dashed=False, width=5), T("stamped here", 26, WARN).move_to([lo[0] - 1.0, lo[1] + 0.3, 0]))
+        opened = VGroup(chart.vline(45, WARN, dashed=False, width=5), T("stamped here", 26, WARN).move_to([lo[0] - 1.2, lo[1] + 0.3, 0]))
         self.say("When do you know this row? {a} Only when it has closed. {b} But many vendors stamp a time bar with the moment it opened. Use it at that stamp, and you trade on a close "
                  "that is fifteen minutes in the future.", a=FadeIn(close), b=FadeIn(opened), pause=0.5)
         nxt = foot("Act when you know the bar is over: at the next trade, or when the interval ends", LIMIT, 26)
@@ -1220,7 +1220,7 @@ class C13Rate(Lecture):
             tri.add(m)
         count = readout("events", lambda: int((side[:int(now.get_value()) + 1] != 0).sum()), "{:.0f}", YELLOW, 30)
         at(count, 4.2, 2.6)
-        self.say("Now the same two tanks on four hundred real dollar bars. {go} The price is above, the two totals below. The gold marks breathe, because we set them at three times recent volatility. Each time a total crosses its mark, a triangle appears on the price, and both totals drop to zero.",
+        self.say("Now the same two tanks on four hundred real dollar bars. {go} The price is above, the two totals below. The gold marks breathe, because we set them at three times recent volatility. Each time a total crosses its mark, a triangle appears on the price, and both totals drop to zero. Notice where they sit: after a move, not at its turning point. A triangle says that something has happened, not what comes next.",
                  FadeIn(head), FadeIn(cp), FadeIn(cs), *[FadeIn(m) for m in moving], FadeIn(tri), FadeIn(count), go=now.animate(run_time=13, rate_func=linear).set_value(399), pause=0.8)
         for m in [*moving, *tri]:
             m.clear_updaters()

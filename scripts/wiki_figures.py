@@ -98,10 +98,15 @@ def diagrams(_: pd.DataFrame | None = None) -> None:
     save(fig, "ch03-triple-barrier")
 
     # two models, two jobs
-    fig, ax = plt.subplots(figsize=(9.4, 1.9))
+    fig, ax = plt.subplots(figsize=(9.4, 2.8))
     boxes = [("event", "when to ask", GREY), ("primary model", "side: +1 or −1", BLUE),
-             ("triple barrier", "did that side pay?\n1 or 0", GREEN),
              ("secondary model", "chance of paying", BLUE), ("position", "side × size", GREY)]
+    ax.add_patch(plt.Rectangle((3.35, -1.5), 3.35, 1, fill=False, ec=GREEN, lw=2, ls="--"))
+    ax.text(5.025, -0.8, "triple barrier", ha="center", weight="bold", color=GREEN)
+    ax.text(5.025, -1.2, "past sides: did each one pay? 1 or 0", ha="center", fontsize=9.5)
+    ax.annotate("", (5.025, -0.03), (5.025, -0.47),
+                arrowprops={"arrowstyle": "->", "color": GREEN, "lw": 1.5, "ls": "--"})
+    ax.text(5.15, -0.33, "training only", color=GREEN, fontsize=9.5)
     for k, (head, body, color) in enumerate(boxes):
         ax.add_patch(plt.Rectangle((k * 2.1, 0), 1.65, 1, fill=False, ec=color, lw=2))
         ax.text(k * 2.1 + 0.825, 0.7, head, ha="center", weight="bold", color=color)
@@ -109,7 +114,7 @@ def diagrams(_: pd.DataFrame | None = None) -> None:
         if k:
             ax.annotate("", (k * 2.1 - 0.04, 0.5), (k * 2.1 - 0.41, 0.5),
                         arrowprops={"arrowstyle": "->", "color": "#333", "lw": 1.5})
-    ax.set(xlim=(-0.05, 10.1), ylim=(-0.05, 1.05))
+    ax.set(xlim=(-0.05, 8.05), ylim=(-1.55, 1.05))
     ax.axis("off")
     save(fig, "ch03-meta-flow")
 
@@ -212,7 +217,8 @@ def ch02(trades: pd.DataFrame) -> None:
     video["day_price"] = [round(d / q, 5) if q else None for d, q in zip(daily["dollar"], daily["qty"], strict=True)]
     moved = trades["price"].diff().fillna(0).to_numpy() != 0
     wrong = bars.tick_rule(trades["price"]) != trades["side"].to_numpy()
-    video["tick_rule"] = {"moved": round(float(1 - wrong[moved].mean()), 4), "same": round(float(1 - wrong[~moved].mean()), 4),
+    # no accuracies here: notebook 01 asks for a prediction first
+    video["tick_rule"] = {"same_share": round(float((~moved).mean()), 4),
                           "same_share_of_errors": round(float((wrong & ~moved).sum() / wrong.sum()), 4)}
     db = bars.dollar_bars(trades, dollars / 6000)
     five = bars.time_bars(trades, "5min")
@@ -307,7 +313,11 @@ def ch02(trades: pd.DataFrame) -> None:
 
     close = db["close"]
     skip = bars.spans_silence(db)
-    side = filters.cusum_filter(close, 2 * labeling.ewm_vol(close, skip=skip), return_side=True,
+    vol = labeling.ewm_vol(close, skip=skip)
+    for k in (1, 3, 4, 5):
+        print(f"k={k}: {100 * len(filters.cusum_filter(close, k * vol, skip=skip)) / len(close):.1f}% events")
+    print("free imbalance bars, longest:", free.max())
+    side = filters.cusum_filter(close, 3 * labeling.ewm_vol(close, skip=skip), return_side=True,
                                 skip=skip)
     lo = 1200
     pos = pd.Series(np.arange(len(close)), close.index)
@@ -450,7 +460,7 @@ def ch03(trades: pd.DataFrame) -> None:
 
     # Result 3: meta-labelling, over seeds and against shuffled labels
     meta = labeling.triple_barrier(close, side.index, vol, t1, pt_sl=(1, 1), side=side)
-    X = features.bar_features(db).reindex(meta.index).assign(side=meta["side"])
+    X = features.bar_features(db, skip=gap).reindex(meta.index).assign(side=meta["side"])
     ok = X.notna().all(axis=1)
     X, y, ret, end = X[ok], meta.loc[ok, "label"], meta.loc[ok, "ret"], meta.loc[ok, "t1"]
     print(f"primary: {len(y)} bets, win rate {y.mean():.3f}, mean return {1e4 * ret.mean():.1f} bp "
@@ -467,15 +477,22 @@ def ch03(trades: pd.DataFrame) -> None:
               f"{(p > .5).mean():.2f}, F1 {2 * (y[p > .5].sum()) / ((p > .5).sum() + y.sum()):.3f}; at 0.55 "
               f"{y[p > .55].mean():.3f} on {(p > .55).sum()}; mean return taken {1e4 * ret[p > .5].mean():.1f} bp")
     fake, fake_auc = [], []
-    for k in range(30):
+    for k in range(100):
         shuffled = pd.Series(rng.permutation(y.to_numpy()), y.index)
-        p = oof_probability(X, shuffled, end, seed=k, trees=100)
+        p = oof_probability(X, shuffled, end, seed=k)
         fake.append(curve(p, shuffled))
         fake_auc.append(roc_auc_score(shuffled, p))
     print(f"  shuffled labels: AUC {np.mean(fake_auc):.3f} ± {np.std(fake_auc):.3f}")
     lines = np.array([curve(p, y) for p in seeds])
     lo, hi = np.nanpercentile(np.array(fake), [5, 95], axis=0)
     fig, ax = plt.subplots()
+    above = (lines > hi).sum(axis=0)
+    best = np.nanmax(np.array(fake) - y.mean(), axis=1)  # each shuffle's best of all thresholds
+    print("  seeds above the band, by threshold:", dict(zip(q.tolist(), above.tolist(), strict=True)))
+    print(f"  best lift over all thresholds: real {np.nanmax(lines - y.mean(), axis=1).round(3)}, "
+          f"shuffled 95th percentile {np.quantile(best, .95):.3f}, share of shuffles at or above the "
+          f"median seed {(best >= np.median(np.nanmax(lines - y.mean(), axis=1))).mean():.2f}")
+    print("  at 0.56:", lines[:, -1].round(3), "bets", [int((p > .56).sum()) for p in seeds])
     ax.fill_between(q, 100 * lo, 100 * hi, color=GREY, alpha=0.3, lw=0, label="shuffled labels, 5th-95th percentile")
     for k, line in enumerate(lines):
         ax.plot(q, 100 * line, color=BLUE, lw=1.2, alpha=0.7, label="real labels, six seeds" if k == 0 else None)
