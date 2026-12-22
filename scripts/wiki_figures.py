@@ -204,6 +204,15 @@ def barrier_mix(close: pd.Series, configs, skip: pd.Series) -> np.ndarray:
                      .value_counts(normalize=True).reindex(["pt", "sl", "t1"]).fillna(0) for c in configs])
 
 
+def _touch_times(close: pd.Series, events, vol: pd.Series, t1: pd.Series, pt_sl) -> dict:
+    """How many events end after 1, 2, ... 20 bars, by the barrier that ends them."""
+    ends = labeling.triple_barrier(close, events, vol, t1, pt_sl=pt_sl)
+    held = close.index.searchsorted(ends["t1"]) - close.index.searchsorted(ends.index)
+    return {"median": float(np.median(held)), "mean": round(float(held.mean()), 2),
+            **{b: np.bincount(held[(ends["barrier"] == b).to_numpy()], minlength=21).tolist()
+               for b in ("pt", "sl", "t1")}}
+
+
 def oof_probability(X, y, t1, seed: int = 0, trees: int = 300) -> pd.Series:
     """Out-of-fold P(y = 1) from a forest under purged 5-fold cross-validation."""
     from sklearn.ensemble import RandomForestClassifier
@@ -325,6 +334,24 @@ def ch03(trades: pd.DataFrame) -> None:
                  meta_lines=[[None if np.isnan(v) else round(float(v), 4) for v in line] for line in lines],
                  meta_lo=[round(float(v), 4) for v in np.nan_to_num(lo, nan=y.mean())],
                  meta_hi=[round(float(v), 4) for v in np.nan_to_num(hi, nan=y.mean())])
+
+    # the pieces only the video uses: the bets one by one, the time to first touch, a stretch of tape
+    video.update(
+        n_events=len(side), n_bets=len(y),
+        meta_p=seeds[0].round(4).tolist(), meta_y=y.astype(int).tolist(),
+        meta_taken=[[int((p > t).sum()) for t in q] for p in seeds],
+        meta_auc=[round(float(roc_auc_score(y, p)), 4) for p in seeds],
+        meta_fake_auc=[round(float(np.mean(fake_auc)), 4), round(float(np.std(fake_auc)), 4)],
+        meta_ret_bp={k: round(float(1e4 * v), 2) for k, v in (
+            ("mean", ret.mean()), ("se", ret.sem()), ("win", ret[y == 1].mean()), ("loss", ret[y == 0].mean()))},
+        touch=[_touch_times(close, side.index, vol, t1, c) for c in configs])
+    burst = slice("2022-10-24 12:00", "2022-10-27 00:00")  # calm, then the price jumps
+    for name, px, h, thin in (("time", five, 12, 2), ("dollar", db, 20, 3)):
+        sig = labeling.ewm_vol(px["close"], span=100, skip=bars.spans_silence(px))
+        part = pd.DataFrame({"r": px["close"].shift(-h) / px["close"] - 1, "sig": sig}).loc[burst]
+        video[f"burst_{name}"] = (1e4 * part.iloc[::thin]).round(1).to_numpy().tolist()
+        video[f"tau_{name}"] = round(float(1e4 * sig.median()), 2)
+    video["tape_r"] = (1e4 * np.log(close).diff().loc["2022-10-04 18:56":].iloc[:60]).round(1).tolist()
     (VIDEO_DATA / "ch03.json").write_text(json.dumps(video, separators=(",", ":")))
 
 
