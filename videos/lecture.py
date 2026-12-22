@@ -227,6 +227,7 @@ class Formula(SVGMobject):
 
     def __init__(self, latex: str, color: str, scale: float):
         super().__init__(str(_tex_svg(latex)), height=None, width=None, stroke_width=0)
+        self.words = latex
         self.set_fill(color, 1).scale(EM * scale / 1000 / _svg_unit()).move_to([0, 0, 0])
 
     def part(self, name: str) -> VGroup:
@@ -317,8 +318,18 @@ class Readout(VGroup):
         if self.label:
             self.where.move_to([self.label.get_right()[0] + gap, self.label.baseline, 0])
         self.add(self.where)
+        self.ramp = 1.0  # below 1 while fading in
         self.refresh()
-        self.add_updater(lambda m: m.refresh())
+        # an animation updates copies of what it moves; only the original follows the value
+        self.add_updater(lambda m, dt: self.tick(dt) if m is self else None)
+
+    def tick(self, dt: float) -> None:
+        if self.ramp < 1:
+            self.ramp = min(1.0, self.ramp + dt / 0.5)
+            self.shown = None
+            if self.label:
+                self.label.set_opacity(self.ramp)
+        self.refresh()
 
     def refresh(self) -> None:
         v = self.read()
@@ -328,8 +339,10 @@ class Readout(VGroup):
         self.shown = text
         new = T(text, self.size_, self.tint(v) if callable(self.tint) else self.tint)
         x, y, _ = self.where.get_center()
-        new.shift([x - new.get_left()[0], y - new.baseline, 0])
+        new.shift([x - new.get_left()[0], y - new.baseline, 0]).set_opacity(self.ramp)
         at = 1 if self.label else 0
+        for old in self.submobjects[at].get_family():
+            old.clear_points()  # a running animation still draws the glyphs it started with
         self.submobjects[at] = new
 
 
@@ -466,6 +479,13 @@ class Lecture(Scene):
         for i, (t, anims) in enumerate(beats):
             self._until(start + t)
             anims = [prepare_animation(a) for a in (anims if isinstance(anims, (list, tuple)) else [anims])]
+            for a in anims:  # a readout keeps counting while it fades in
+                if isinstance(a, FadeIn) and isinstance(a.mobject, Readout):
+                    a.mobject.ramp = 0.0
+                    self.add(a.mobject)
+            anims = [a for a in anims if not (isinstance(a, FadeIn) and isinstance(a.mobject, Readout))]
+            if not anims:
+                continue
             room = (start + beats[i + 1][0] - self.renderer.time) if i + 1 < len(beats) else np.inf
             longest = max(a.run_time for a in anims)
             if longest > room:
@@ -497,10 +517,11 @@ class Lecture(Scene):
     def _inspect(self, words: str) -> None:
         """Log text that is too small, off the frame, or on top of other text."""
         seen = [m for top in self.mobjects for m in top.get_family()
-                if isinstance(m, Label) and m.width and max((g.get_fill_opacity() for g in m.submobjects), default=0) > 0.15]
+                if isinstance(m, (Label, Formula)) and m.width
+                and max((g.get_fill_opacity() for g in m.family_members_with_points()), default=0) > 0.15]
         flaws = []
         for i, m in enumerate(seen):
-            if m.font_size < MIN_SIZE - 0.6:
+            if isinstance(m, Label) and m.font_size < MIN_SIZE - 0.6:
                 flaws.append(f"size {m.font_size:.0f}: {m.words!r}")
             if abs(m.get_center()[0]) + m.width / 2 > 6.95 or abs(m.get_center()[1]) + m.height / 2 > 3.9:
                 flaws.append(f"near the edge: {m.words!r}")
