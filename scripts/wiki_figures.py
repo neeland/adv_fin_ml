@@ -36,6 +36,14 @@ def save(fig, name: str) -> None:
     print(f"{name}.svg")
 
 
+def event_rates(close: pd.Series, k: float, scaled: bool, skip: pd.Series | None):
+    """Number of CUSUM events and their rate in 20 equal blocks of bars."""
+    vol = labeling.ewm_vol(close, skip=skip)
+    events = filters.cusum_filter(close, k * (vol if scaled else vol.median()), skip=skip)
+    hit = close.index.isin(events)
+    return hit.sum(), np.array([b.mean() for b in np.array_split(hit, 20)])
+
+
 def ch02(trades: pd.DataFrame) -> None:
     video: dict = {}
     n = int(48 * (trades.index[-1] - trades.index[0]) / pd.Timedelta("1D"))
@@ -87,8 +95,74 @@ def ch02(trades: pd.DataFrame) -> None:
     ax.legend(frameon=False)
     save(fig, "ch02-imbalance-collapse")
 
-    close = bars.dollar_bars(trades, dollars / 6000)["close"]
-    side = filters.cusum_filter(close, 2 * labeling.ewm_vol(close, span=100), return_side=True)
+    # Result 5: event rate per block of bars, with and without the return over the missing day
+    db = bars.dollar_bars(trades, dollars / 6000)
+    five = bars.time_bars(trades, "5min")
+    fig, axes = plt.subplots(1, 2, sharey=True)
+    for name, b in (("dollar", db), ("5-minute", five)):
+        for cleaned in (False, True):
+            skip = bars.spans_silence(b) if cleaned else None
+            for scaled in (False, True):
+                n_events, rate = event_rates(b["close"], 3, scaled, skip)
+                print(f"{name} bars, gap {'left out' if cleaned else 'left in'}, "
+                      f"{'scaled' if scaled else 'fixed'} 3 sigma: {n_events} events, "
+                      f"CV {rate.std(ddof=1) / rate.mean():.3f}, lowest block {rate.min():.3f}")
+                if name == "dollar":
+                    video[f"rate_{'clean' if cleaned else 'raw'}_{'scaled' if scaled else 'fixed'}"] = \
+                        rate.round(4).tolist()
+                    axes[int(cleaned)].plot(np.arange(1, 21), 100 * rate, "o-", ms=4,
+                                       color=BLUE if scaled else GREY,
+                                       label="follows volatility" if scaled else "fixed")
+    axes[0].set(title="missing day left in", ylabel="bars that are events, %", ylim=(0, None))
+    axes[1].set_title("that one return left out")
+    for ax in axes:
+        ax.set_xlabel("block of 300 dollar bars")
+        ax.legend(frameon=False, fontsize=9, loc="lower left")
+    save(fig, "ch02-cusum-rate")
+    vols = {k: labeling.ewm_vol(db["close"], skip=s) for k, s in
+            (("raw", None), ("clean", bars.spans_silence(db)))}
+    at = int(np.flatnonzero(bars.spans_silence(db))[0])
+    print("volatility before, at and 100 bars after the gap bar (bp):",
+          *(round(1e4 * vols["raw"].iloc[at + k], 1) for k in (-1, 0, 100)),
+          "| cleaned, 100 bars after:", round(1e4 * vols["clean"].iloc[at + 100], 1))
+    for k, v in vols.items():
+        video[f"vol_{k}"] = (1e4 * v.iloc[at - 200:at + 400]).round(2).tolist()
+
+    # Result 3: the whole month with the old and the new gap rule
+    for name, b in (("time", bars.time_bars(trades, "30min")),
+                    ("dollar", bars.dollar_bars(trades, dollars / 1488))):
+        for gap in (None, "1h"):
+            s = bars.bar_stats(b, max_gap=gap)
+            print(f"{name}, max_gap={gap}: JB {s['jarque_bera']:.1f}, var of var {s['ret_var_of_var']:.3f}")
+
+    # Result 2: does the ranking survive a shift of where the first bar starts?
+    for offset in (0, 0.25, 0.5, 0.75):
+        row = []
+        for w in (np.ones(len(before)), before["qty"].to_numpy(), before["dollar"].to_numpy()):
+            total = w.cumsum()
+            size = total[-1] / (48 * 28)
+            b = bars.aggregate(before, ((total + offset * size) // size).astype(np.int64))
+            row.append(bars.bar_stats(b)["jarque_bera"])
+        video.setdefault("jb_offsets", []).append([round(float(x), 1) for x in row])
+        print(f"offset {offset}: JB tick, volume, dollar", np.round(row, 1))
+    half_hour = bars.time_bars(before, "30min")
+    n_ticks = half_hour["n_ticks"]
+    print("kurtosis of 30-minute returns:",
+          round(stats.kurtosis(np.log(half_hour["close"]).diff().dropna(), fisher=False), 1),
+          "predicted from trades per bar:", round(3 * (1 + (n_ticks.std() / n_ticks.mean()) ** 2), 1))
+
+    # Result 4: what the clip hides
+    for kind, clip, label in (("run", (0, np.inf), "no clip"), ("run", (1, 1), "E[T] fixed"),
+                              ("imbalance", (1, 1), "E[T] fixed")):
+        ticks = bars.information_bars(trades, kind, "tick", expected_ticks=2000, span=100,
+                                      clip=clip)["n_ticks"]
+        print(f"{kind}, {label}: {len(ticks)} bars, median {ticks.median():.0f}, "
+              f"99% {ticks.quantile(.99):.0f}, longest {ticks.max()}")
+
+    close = db["close"]
+    skip = bars.spans_silence(db)
+    side = filters.cusum_filter(close, 2 * labeling.ewm_vol(close, skip=skip), return_side=True,
+                                skip=skip)
     lo = 1200
     pos = pd.Series(np.arange(len(close)), close.index)
     fig, ax = plt.subplots()
@@ -108,84 +182,148 @@ def ch02(trades: pd.DataFrame) -> None:
     (VIDEO_DATA / "ch02.json").write_text(json.dumps(video, separators=(",", ":")))
 
 
-def ch03(trades: pd.DataFrame) -> None:
-    """Labels on 6,000 dollar bars: the set-up of notebook 03_labelling, measured."""
+def zero_share(close: pd.Series, h: int, scaled: bool, skip: pd.Series) -> pd.DataFrame:
+    """Per day: the share of fixed-horizon labels equal to 0, and the day's median volatility."""
+    vol = labeling.ewm_vol(close, span=100, skip=skip)
+    r = close.shift(-h) / close - 1
+    over_gap = skip.astype(int).rolling(h).sum().shift(-h) > 0
+    ok = r.notna() & vol.notna() & ~over_gap
+    zero = (r.abs() <= (vol if scaled else vol.median()))[ok]
+    day = zero.index.floor("1D")
+    return pd.DataFrame({"zero": zero.groupby(day).mean(), "vol": vol[ok].groupby(day).median()})
+
+
+def barrier_mix(close: pd.Series, configs, skip: pd.Series) -> np.ndarray:
+    """Share of events ending at (pt, sl, t1) for each barrier configuration; sides ignored."""
+    vol = labeling.ewm_vol(close, span=100, skip=skip)
+    events = filters.cusum_filter(close, 1.5 * vol, skip=skip)
+    t1 = labeling.vertical_barrier(events, close, n_bars=20).dropna()
+    t1 = t1[~labeling.crosses(t1, skip)]
+    events = t1.index
+    return np.array([labeling.triple_barrier(close, events, vol, t1, pt_sl=c)["barrier"]
+                     .value_counts(normalize=True).reindex(["pt", "sl", "t1"]).fillna(0) for c in configs])
+
+
+def oof_probability(X, y, t1, seed: int = 0, trees: int = 300) -> pd.Series:
+    """Out-of-fold P(y = 1) from a forest under purged 5-fold cross-validation."""
     from sklearn.ensemble import RandomForestClassifier
 
-    from afml import cv, features
+    from afml import cv
+
+    rf = RandomForestClassifier(n_estimators=trees, max_features=1, min_weight_fraction_leaf=0.05,
+                                class_weight="balanced_subsample", n_jobs=-1, random_state=seed)
+    p = pd.Series(np.nan, index=y.index)
+    for train, test in cv.PurgedKFold(n_splits=5, t1=t1, embargo_pct=0.01).split(X):
+        p.iloc[test] = rf.fit(X.iloc[train], y.iloc[train]).predict_proba(X.iloc[test])[:, 1]
+    return p
+
+
+def ch03(trades: pd.DataFrame) -> None:
+    """Chapter 3, measured: what a fixed threshold labels, barrier geometry, meta-labelling."""
+    from sklearn.metrics import roc_auc_score
+
+    from afml import features
 
     video: dict = {}
+    rng = np.random.default_rng(0)
     db = bars.dollar_bars(trades, trades["dollar"].sum() / 6000)
-    close = db["close"]
-    vol = labeling.ewm_vol(close, span=100)
-    side = filters.cusum_filter(close, 1.5 * vol, return_side=True)
-    t1 = labeling.vertical_barrier(side.index, close, n_bars=20)
-    print(f"bars {len(db)}  events {len(side)}  long share {(side > 0).mean():.3f}")
+    close, gap = db["close"], bars.spans_silence(db)  # leave out the return over 29 October
 
-    tau = vol.median()
-    fh = labeling.fixed_horizon_labels(close, h=20, tau=tau)
-    zero = fh.eq(0).groupby(fh.index.floor("1D")).mean()
-    print(f"fixed horizon: tau {tau:.5f}; zero share overall {fh.eq(0).mean():.3f}, "
-          f"by day min {zero.min():.3f} ({zero.idxmin():%d %b}) max {zero.max():.3f} ({zero.idxmax():%d %b})")
-    video["fh_zero_share"] = zero.round(4).tolist()
-    video["fh_days"] = [int(d.day) for d in zero.index]
-    fig, ax = plt.subplots()
-    ax.bar(zero.index.day, 100 * zero, color=GREY)
-    ax.set(xlabel="day of October 2022", ylabel="label 0, % of bars", ylim=(0, 100))
+    # Result 1: fixed against volatility-scaled thresholds, on 5-minute bars and on dollar bars
+    five = bars.time_bars(trades, "5min")
+    fig, axes = plt.subplots(1, 2, sharey=True)
+    for name, px, h, ax in (("5-minute bars", five, 12, axes[0]), ("dollar bars", db, 20, axes[1])):
+        for scaled, color in ((False, RED), (True, BLUE)):
+            d = zero_share(px["close"], h, scaled, bars.spans_silence(px))
+            rho = stats.spearmanr(d["zero"], d["vol"])[0]
+            print(f"{name} {'scaled' if scaled else 'fixed'}: by day {d.zero.min():.3f}-{d.zero.max():.3f}, "
+                  f"sd {d.zero.std():.3f}, rank correlation with volatility {rho:+.2f}")
+            label = f"{'scaled' if scaled else 'fixed'} threshold (rank corr. {rho:+.2f})"
+            ax.plot(1e4 * d["vol"], 100 * d["zero"], "o", ms=5, color=color, alpha=0.75, label=label)
+            key = f"zero_{name.split()[0].replace('-', '')}_{'scaled' if scaled else 'fixed'}"
+            video[key] = [[round(1e4 * v, 3), round(100 * z, 2)] for z, v in d.to_numpy()]
+        ax.set(xscale="log", xlabel="the day's volatility, bp per bar (log)", title=name)
+        ax.legend(frameon=False, fontsize=9)
+    axes[0].set_ylabel("labels equal to 0, %")
+    axes[0].set_ylim(0, 90)
     save(fig, "ch03-fixed-horizon")
 
-    tb = labeling.triple_barrier(close, side.index, target=vol, t1=t1, pt_sl=(1, 1))
-    mix = tb["barrier"].value_counts(normalize=True)
-    print("triple barrier (1,1):", len(tb), mix.round(3).to_dict(),
-          "labels", tb["label"].value_counts(normalize=True).round(3).to_dict())
-    print("t1 label signs:", tb.loc[tb.barrier == "t1", "label"].value_counts().to_dict())
-    held = [close.index.get_loc(b) - close.index.get_loc(a) for a, b in zip(tb.index, tb["t1"], strict=True)]
-    print(f"bars held: median {np.median(held):.0f}, mean {np.mean(held):.1f}")
-    for cfg in ((1, 1), (2, 1), (1, 2), (2, 2), (1, 0), (0, 1), (0, 0)):
-        x = labeling.triple_barrier(close, side.index, target=vol, t1=t1, pt_sl=cfg)
-        print(f"  pt_sl={cfg}: barrier {x['barrier'].value_counts(normalize=True).round(3).to_dict()}")
-    video["barrier_mix"] = {k: round(float(v), 4) for k, v in mix.items()}
+    # Result 2: barrier geometry against a placebo that flips the sign of every bar return
+    configs = [(1, 1), (2, 1), (1, 2), (2, 2), (3, 3), (4.5, 4.5)]
+    real = barrier_mix(close, configs, gap)
+    r = np.log(close).diff().mask(gap).fillna(0).to_numpy()
+    placebo = np.array([barrier_mix(pd.Series(np.exp(np.cumsum(r * rng.choice([-1, 1], len(r)))),
+                                              close.index), configs, gap) for _ in range(200)])
+    for i, (a, b) in enumerate(configs):
+        print(f"({a}, {b}) pt/sl/t1 {real[i].round(3)}  placebo pt {placebo[:, i, 0].mean():.3f} "
+              f"± {placebo[:, i, 0].std():.3f}, t1 {placebo[:, i, 2].mean():.3f}; b/(a+b) {b / (a + b):.3f}, "
+              f"with overshoot {(b + 0.583) / (a + b + 1.166):.3f}")
+    video.update(configs=configs, mix=real.round(4).tolist(),
+                 placebo_pt=placebo[:, :, 0].T.round(4).tolist())
+    fig, ax = plt.subplots()
+    ax.hist(100 * placebo[:, 1, 0], bins=20, color=GREY, alpha=0.7, label="200 placebo tapes (signs flipped)")
+    ax.axvline(100 * real[1, 0], color=BLUE, lw=2.5, label="real tape")
+    ax.axvline(100 / 3, color=RED, ls="--", label="b/(a+b), no overshoot")
+    ax.axvline(100 * 1.583 / 4.166, color=GREEN, ls="--", label="with the overshoot correction")
+    ax.set(xlabel="events hitting the +2σ barrier before −1σ, %", ylabel="placebo tapes")
+    ax.legend(frameon=False)
+    save(fig, "ch03-placebo")
 
-    ev = tb.index[len(tb) // 2]
-    i0, i1 = close.index.get_loc(ev), close.index.get_loc(t1[ev])
-    path = close.iloc[i0:i1 + 1].to_numpy()
-    video["example_path"] = (path / path[0] - 1).round(6).tolist()
-    video["example_target"] = float(vol[ev])
-    video["example_barrier"] = tb.loc[ev, "barrier"]
-    print("example event", ev, tb.loc[ev, "barrier"], f"target {vol[ev]:.5f}")
+    # one event whose path touches after a few bars, for the video
+    vol = labeling.ewm_vol(close, span=100, skip=gap)
+    side = filters.cusum_filter(close, 1.5 * vol, return_side=True, skip=gap)
+    t1 = labeling.vertical_barrier(side.index, close, n_bars=20).dropna()
+    t1 = t1[~labeling.crosses(t1, gap)]
+    side = side[t1.index]
+    print("events labelled", len(side))
+    wide = labeling.triple_barrier(close, side.index, vol, t1, pt_sl=(3, 3))
+    held = pd.Series(close.index.searchsorted(wide["t1"]) - close.index.searchsorted(wide.index), wide.index)
+    ev = held.index[(held.between(9, 13) & wide["barrier"].eq("pt")).to_numpy()][5]
+    i0 = close.index.get_loc(ev)
+    path = close.iloc[i0:i0 + 21].to_numpy()
+    video["event_path"] = (path / path[0] - 1).round(6).tolist()
+    video["event_sigma"] = float(vol[ev])
+    print("video event", ev, wide.loc[ev, ["ret", "barrier"]].tolist(), "held", held[ev])
 
+    # Result 3: meta-labelling, over seeds and against shuffled labels
     meta = labeling.triple_barrier(close, side.index, vol, t1, pt_sl=(1, 1), side=side)
     X = features.bar_features(db).reindex(meta.index).assign(side=meta["side"])
     ok = X.notna().all(axis=1)
-    X, y, t1m = X[ok], meta.loc[ok, "label"], meta.loc[ok, "t1"]
-    rf = RandomForestClassifier(n_estimators=300, max_features=1, min_weight_fraction_leaf=0.05,
-                                class_weight="balanced_subsample", n_jobs=-1, random_state=0)
-    proba = pd.Series(np.nan, index=y.index)
-    for train, test in cv.PurgedKFold(n_splits=5, t1=t1m, embargo_pct=0.01).split(X):
-        proba.iloc[test] = rf.fit(X.iloc[train], y.iloc[train]).predict_proba(X.iloc[test])[:, 1]
-    base = y.mean()
-    q = np.linspace(0.40, 0.60, 21)
-    prec = [float(y[proba > t].mean()) if (proba > t).sum() >= 20 else None for t in q]
-    taken = [float((proba > t).mean()) for t in q]
-    print(f"meta: {len(y)} bets, primary precision {base:.3f}")
-    for t, p_, k in zip(q[::5], prec[::5], taken[::5], strict=True):
-        print(f"  threshold {t:.2f}: precision {p_}, share taken {k:.3f}")
-    pred = proba > 0.5
-    tp = (pred & (y == 1)).sum()
-    prec5, rec5 = tp / max(pred.sum(), 1), tp / max((y == 1).sum(), 1)
-    print(f"  at 0.5: precision {prec5:.3f} recall {rec5:.3f} F1 {2 * prec5 * rec5 / (prec5 + rec5):.3f}; "
-          f"primary F1 {2 * base / (1 + base):.3f}")
-    video.update(meta_q=q.round(3).tolist(), meta_precision=prec, meta_taken=taken, meta_base=float(base))
+    X, y, ret, end = X[ok], meta.loc[ok, "label"], meta.loc[ok, "ret"], meta.loc[ok, "t1"]
+    print(f"primary: {len(y)} bets, win rate {y.mean():.3f}, mean return {1e4 * ret.mean():.1f} bp "
+          f"(s.e. {1e4 * ret.sem():.1f}), mean win {1e4 * ret[y == 1].mean():.0f} bp, "
+          f"mean loss {1e4 * ret[y == 0].mean():.0f} bp")
+    q = np.round(np.arange(0.44, 0.561, 0.01), 2)
+
+    def curve(p, target):
+        return [target[p > t].mean() if (p > t).sum() >= 50 else np.nan for t in q]
+
+    seeds = [oof_probability(X, y, end, seed=s) for s in range(6)]
+    for s, p in enumerate(seeds):
+        print(f"  seed {s}: AUC {roc_auc_score(y, p):.3f}; at 0.50 precision {y[p > .5].mean():.3f} taking "
+              f"{(p > .5).mean():.2f}, F1 {2 * (y[p > .5].sum()) / ((p > .5).sum() + y.sum()):.3f}; at 0.55 "
+              f"{y[p > .55].mean():.3f} on {(p > .55).sum()}; mean return taken {1e4 * ret[p > .5].mean():.1f} bp")
+    fake, fake_auc = [], []
+    for k in range(30):
+        shuffled = pd.Series(rng.permutation(y.to_numpy()), y.index)
+        p = oof_probability(X, shuffled, end, seed=k, trees=100)
+        fake.append(curve(p, shuffled))
+        fake_auc.append(roc_auc_score(shuffled, p))
+    print(f"  shuffled labels: AUC {np.mean(fake_auc):.3f} ± {np.std(fake_auc):.3f}")
+    lines = np.array([curve(p, y) for p in seeds])
+    lo, hi = np.nanpercentile(np.array(fake), [5, 95], axis=0)
     fig, ax = plt.subplots()
-    ax.plot(q, 100 * np.array(prec, dtype=float), "o-", ms=4, color=BLUE, label="precision of bets taken")
-    ax.axhline(100 * base, color=GREY, ls="--", label="primary model alone")
-    ax.set(xlabel="meta-model threshold", ylabel="% of bets that made money")
-    ax2 = ax.twinx()
-    ax2.plot(q, 100 * np.array(taken), color=RED, label="share of bets taken")
-    ax2.set(ylabel="% of bets taken", ylim=(0, 100))
-    ax2.spines["right"].set_visible(True)
-    fig.legend(frameon=False, loc="upper center", ncol=3)
+    ax.fill_between(q, 100 * lo, 100 * hi, color=GREY, alpha=0.3, lw=0, label="shuffled labels, 5th-95th percentile")
+    for k, line in enumerate(lines):
+        ax.plot(q, 100 * line, color=BLUE, lw=1.2, alpha=0.7, label="real labels, six seeds" if k == 0 else None)
+    ax.axhline(100 * y.mean(), color=RED, ls="--", lw=1, label="primary model alone")
+    ax.set(xlabel="secondary model's threshold", ylabel="precision of bets taken, %")
+    ax.legend(frameon=False, loc="upper left")
     save(fig, "ch03-meta")
+    video.update(meta_q=q.tolist(), meta_base=float(y.mean()),
+                 meta_lines=[[None if np.isnan(v) else round(float(v), 4) for v in line] for line in lines],
+                 meta_lo=[round(float(v), 4) for v in np.nan_to_num(lo, nan=y.mean())],
+                 meta_hi=[round(float(v), 4) for v in np.nan_to_num(hi, nan=y.mean())])
     (VIDEO_DATA / "ch03.json").write_text(json.dumps(video, separators=(",", ":")))
 
 

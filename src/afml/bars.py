@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 BAR_COLUMNS = ["open", "high", "low", "close", "volume", "dollar", "vwap",
-               "n_ticks", "buy_dollar", "start"]
+               "n_ticks", "buy_dollar", "start", "silence"]
 
 
 def aggregate(trades: pd.DataFrame, bar_id: np.ndarray) -> pd.DataFrame:
@@ -19,13 +19,18 @@ def aggregate(trades: pd.DataFrame, bar_id: np.ndarray) -> pd.DataFrame:
     Trades stamped with the same millisecond are kept in one bar: they are one
     sweep through the book, and splitting them would give two bars with the same
     close time (a non-unique index that breaks every later join).
+
+    ``silence`` is the longest wait for a trade inside the bar, counting the wait since the
+    previous bar's last trade. A missing day can sit in the *middle* of a dollar bar, where
+    comparing one bar's close with the next bar's start would never find it.
     """
     t = trades.index.asi8
     if len(t) > 1 and (np.diff(t) == 0).any():
         last_in_ms = np.r_[t[1:] != t[:-1], True]
         bar_id = pd.Series(np.where(last_in_ms, bar_id, np.nan)).bfill().to_numpy()
         bar_id = pd.factorize(bar_id)[0]
-    g = trades.assign(_bar=bar_id, _t=trades.index,
+    wait = trades.index.to_series().diff().fillna(pd.Timedelta(0)).to_numpy()
+    g = trades.assign(_bar=bar_id, _t=trades.index, _wait=wait,
                       _buy=np.where(trades["side"] > 0, trades["dollar"], 0.0)).groupby("_bar")
     bars = pd.DataFrame({
         "open": g["price"].first(),
@@ -37,6 +42,7 @@ def aggregate(trades: pd.DataFrame, bar_id: np.ndarray) -> pd.DataFrame:
         "n_ticks": g["price"].size(),
         "buy_dollar": g["_buy"].sum(),
         "start": g["_t"].first(),
+        "silence": g["_wait"].max(),
         "end": g["_t"].last(),
     })
     bars["vwap"] = bars["dollar"] / bars["volume"]
@@ -139,23 +145,27 @@ def information_bars(trades: pd.DataFrame, kind: str = "imbalance", weight: str 
     return aggregate(trades, bar_id)
 
 
+def spans_silence(bars: pd.DataFrame, max_gap: str = "1h") -> pd.Series:
+    """True for bars whose return covers more than ``max_gap`` without a single trade."""
+    return bars["silence"] > pd.Timedelta(max_gap)
+
+
 def bar_stats(bars: pd.DataFrame, by: str = "1D", max_gap: str | None = None) -> pd.Series:
     """The properties AFML uses to compare bar types.
 
-    ``max_gap`` drops returns whose bar opened more than that long after the previous
-    bar closed: one return spanning a missing day can dominate every statistic.
+    ``max_gap`` drops returns that cover a longer silence than that (see
+    :func:`spans_silence`): one return over a missing day can dominate every statistic.
 
     * ``bars_per_day_cv``: coefficient of variation of daily bar counts (stability)
     * ``ret_autocorr``: lag-1 autocorrelation of log returns (closer to 0 is better)
     * ``jarque_bera``: normality statistic of log returns (lower is closer to Gaussian)
-    * ``ret_var_of_var``: variance of monthly-chunk return variances (heteroskedasticity)
+    * ``ret_var_of_var``: variance of return variances over 20 equal chunks (heteroskedasticity)
     """
     from scipy import stats
 
     r = np.log(bars["close"]).diff()
     if max_gap is not None:
-        gap = bars["start"] - bars.index.to_series().shift()
-        r = r[~(gap > pd.Timedelta(max_gap))]
+        r = r[~spans_silence(bars, max_gap)]
     r = r.dropna()
     counts = bars["close"].resample(by).size()
     counts = counts[counts > 0]  # days with no data at all are a data problem, not a bar property

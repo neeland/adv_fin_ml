@@ -51,6 +51,41 @@ def test_information_bars_partition_ticks(trades, kind, weight):
     assert 10 < len(b) < len(trades) / 10
 
 
+def test_silence_finds_a_gap_inside_a_bar():
+    t = pd.date_range("2024", periods=1000, freq="1s", name="time")
+    t = t[:550].append(t[550:] + pd.Timedelta("1D"))
+    price = 100 + np.arange(1000) * 0.01
+    trades = pd.DataFrame({"price": price, "qty": 1.0, "dollar": price, "side": 1}, 
+                          index=t)
+    b = bars.tick_bars(trades, 100)
+    assert np.flatnonzero(bars.spans_silence(b)).tolist() == [5]  # the bar holding trades 500-599
+    assert not (b["start"] - b.index.to_series().shift() > pd.Timedelta("1h")).any()  # the old rule
+
+
+def test_skipping_a_gap_return_protects_volatility_events_and_labels():
+    rng = np.random.default_rng(0)
+    idx = pd.date_range("2024", periods=600, freq="1min")
+    r = rng.normal(0, 0.001, 600)
+    r[300] = 0.4
+    close = pd.Series(100 * np.exp(np.cumsum(r)), idx)
+    skip = pd.Series(np.arange(600) == 300, idx)
+    assert labeling.ewm_vol(close).iloc[310] > 0.01
+    vol = labeling.ewm_vol(close, skip=skip)
+    assert 0.0005 < vol.iloc[300:].min() and vol.iloc[300:].max() < 0.002
+    assert idx[300] in filters.cusum_filter(close, 0.1)
+    assert len(filters.cusum_filter(close, 0.1, skip=skip)) == 0
+    t1 = labeling.vertical_barrier(idx[[290, 295, 300]], close, n_bars=6)
+    assert labeling.crosses(t1, skip).tolist() == [False, True, False]
+
+
+def test_cusum_never_fires_before_its_threshold_is_known():
+    idx = pd.date_range("2024", periods=20, freq="1min")
+    close = pd.Series(np.r_[[100.0] * 5, [120.0] * 15], idx)
+    h = pd.Series(np.r_[[np.nan] * 10, [0.01] * 10], idx)
+    assert len(filters.cusum_filter(close, h, return_side=True)) <= 1
+    assert not (filters.cusum_filter(close, h) < idx[10]).any()
+
+
 def test_cusum_fires_on_a_jump():
     idx = pd.date_range("2024", periods=100, freq="1min")
     close = pd.Series(100.0, index=idx)
@@ -69,6 +104,14 @@ def test_triple_barrier_hits_the_right_barrier():
     assert out.loc[idx[3], "barrier"] == "sl" and out.loc[idx[3], "label"] == -1
     meta = labeling.triple_barrier(close, ev, tgt, t1, side=pd.Series(-1, index=ev))
     assert list(meta["label"]) == [0, 1]
+
+
+def test_drop_rare_labels_goes_one_class_at_a_time_and_keeps_two():
+    counts = {1: 600, -1: 305, 0: 49, 2: 46}  # without class 2, class 0 is 49/954 = 5.1%
+    df = pd.DataFrame({"label": np.repeat(list(counts), list(counts.values()))})
+    assert set(labeling.drop_rare_labels(df, 0.05)["label"]) == {1, -1, 0}
+    two = pd.DataFrame({"label": [1] * 97 + [0] * 3})
+    assert len(labeling.drop_rare_labels(two, 0.05)) == 100
 
 
 def test_vertical_barrier_drops_unknowable_events(close):

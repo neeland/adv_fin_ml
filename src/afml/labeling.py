@@ -6,9 +6,21 @@ import numpy as np
 import pandas as pd
 
 
-def ewm_vol(close: pd.Series, span: int = 100) -> pd.Series:
-    """Exponentially weighted std of bar log returns: the unit barriers are measured in."""
-    return np.log(close).diff().ewm(span=span).std()
+def ewm_vol(close: pd.Series, span: int = 100, skip: pd.Series | None = None) -> pd.Series:
+    """Exponentially weighted std of bar log returns: the unit barriers are measured in.
+
+    ``skip`` marks returns to leave out, such as one spanning missing data
+    (:func:`afml.bars.spans_silence`). A single such return can inflate the estimate for
+    hundreds of bars. The estimate before it is carried over.
+    """
+    r = np.log(close).diff()
+    return (r if skip is None else r.mask(skip)).ewm(span=span).std()
+
+
+def crosses(t1: pd.Series, skip: pd.Series) -> pd.Series:
+    """True for labels whose life (event time, ``t1``] contains a bar marked in ``skip``."""
+    n = skip.astype(int).cumsum()
+    return n.reindex(t1.to_numpy()).to_numpy() > n.reindex(t1.index)
 
 
 def fixed_horizon_labels(close: pd.Series, h: int, tau: float) -> pd.Series:
@@ -75,6 +87,13 @@ def triple_barrier(close: pd.Series, t_events: pd.DatetimeIndex, target: pd.Seri
 
 
 def drop_rare_labels(labels: pd.DataFrame, min_share: float = 0.05) -> pd.DataFrame:
-    """Drop classes rarer than ``min_share`` (AFML's dropLabels): classifiers struggle with them."""
-    share = labels["label"].value_counts(normalize=True)
-    return labels[labels["label"].isin(share[share >= min_share].index)]
+    """Drop the rarest class while it is rarer than ``min_share`` (AFML 3.9, dropLabels).
+
+    One class goes at a time, because removing it raises the share of the others. It stops at
+    two classes: with one class left there is nothing to learn.
+    """
+    while True:
+        share = labels["label"].value_counts(normalize=True)
+        if len(share) < 3 or share.min() >= min_share:
+            return labels
+        labels = labels[labels["label"] != share.idxmin()]

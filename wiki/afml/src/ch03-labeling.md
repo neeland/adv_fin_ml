@@ -78,7 +78,7 @@ Replace path-blind fixed-horizon labels with volatility-scaled triple barriers, 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 1 of 23</div>
+<div class="kicker">Chapter 3 · 1 of 32</div>
 
 ## What this chapter teaches
 
@@ -99,7 +99,7 @@ Supervised learning needs a target. Chapter 2 turned trades into rows; this chap
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 2 of 23</div>
+<div class="kicker">Chapter 3 · 2 of 32</div>
 
 ## The fixed-time horizon method (§3.2)
 
@@ -117,12 +117,12 @@ It is simple and it is everywhere. It has three flaws.
 
 The third flaw is the deepest. A strategy is judged on what happens *during* the trade: stop-losses, margin calls, risk limits. A label that looks only at the end point describes a trade nobody could hold.
 
-**Result 1** at the end of the chapter shows flaw 1 on our data: with one fixed $\tau$, the share of 0 labels swings from none to 40% of a day's bars.
+**Result 1** at the end of the chapter shows flaw 1 on our data, and how much of it changing the clock already cures.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 3 of 23</div>
+<div class="kicker">Chapter 3 · 3 of 32</div>
 
 ## Dynamic thresholds (§3.3)
 
@@ -132,6 +132,13 @@ $$\mu_t = (1-\lambda)\,\mu_{t-1} + \lambda\,r_t, \qquad \sigma_t^2 = (1-\lambda)
 
 Then a threshold of $k\,\sigma_t$ means "$k$ typical moves", in a quiet week and a wild one alike.
 
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 4 of 32</div>
+
+## Dynamic thresholds in code
+
 ```python
 import numpy as np
 import pandas as pd
@@ -140,19 +147,43 @@ r = pd.Series([0.010, -0.012, 0.008, -0.011, 0.030, -0.025])
 vol = r.ewm(span=3).std()
 assert np.isnan(vol.iloc[0])                # one return gives no spread yet
 
+mean, var = r.iloc[0], 0.0                   # the recursion above, with lambda = 2 / (3 + 1)
+for x in r.iloc[1:]:
+    var = 0.5 * (var + 0.5 * (x - mean) ** 2)
+    mean = 0.5 * mean + 0.5 * x
+assert np.isclose(var**0.5, r.ewm(span=3, adjust=False).std(bias=True).iloc[-1])
+
 shocked = r.copy()
 shocked.iloc[-1] = 0.5                       # change only the last return...
 assert np.allclose(shocked.ewm(span=3).std().iloc[:-1], vol.iloc[:-1], equal_nan=True)  # past unchanged
 ```
 
-The second assert is the property that matters: $\sigma_t$ uses returns up to $t$ only. A rolling window centred on $t$, or a volatility from the whole sample, would put the future into every threshold.
+The last assert is the property that matters: $\sigma_t$ uses returns up to $t$ only. A rolling window centred on $t$, or a volatility from the whole sample, would put the future into every threshold.
 
-**Which returns?** The book uses daily returns. This repo uses bar-to-bar returns. Either works, but the unit sets the scale of everything that follows: a $1\sigma$ barrier on bar returns is one *bar's* typical move, as Result 2 shows.
+**A detail that bites early on.** The recursion matches pandas with `adjust=False` and `bias=True`. The default `.std()` reweights the first observations and corrects for bias. The two converge after a long run but differ a lot at the start, so discard a warm-up of at least one span.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 4 of 23</div>
+<div class="kicker">Chapter 3 · 5 of 32</div>
+
+## Which volatility? Bars, days and overlap
+
+The book measures daily returns. This repo uses bar-to-bar returns. Either works, but the unit sets the scale of everything that follows.
+
+| Choice | A $1\sigma$ barrier means | Watch for |
+|---|---|---|
+| Returns over one bar | one *bar's* typical move | Far too tight for a 20-bar trade: scale by $\sqrt{h}$ |
+| Returns over one day, sampled at every bar | roughly one *day's* move | Neighbouring returns share almost all their data |
+
+The second row hides a trap. With 200 bars a day, two neighbouring one-day returns overlap by 199 bars, so a span of 100 *rows* covers half a day, not 100 days. The estimator sees a slowly drifting series, subtracts its local mean, and reports a spread far below the true daily one.
+
+**Two safe habits.** Choose the span in units of independent observations, not rows. And check the estimate: a one-day move should exceed $1\sigma$ about a third of the time if returns are near normal. If it happens far more often, $\sigma$ is too small.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 6 of 32</div>
 
 ## The triple-barrier method (§3.4)
 
@@ -168,18 +199,32 @@ The horizontal barriers are set in units of the volatility **at the start of the
 
 Each event now also has an **end time** $t_{i,1}$: the moment of first touch. The label depends on everything between $t_{i,0}$ and $t_{i,1}$. That interval is what Chapter 4 uses to measure overlap between labels, and what Chapter 7 purges from cross-validation.
 
-Write a configuration as $[\text{upper}, \text{lower}, \text{vertical}]$, with 1 for "on". Three are common:
+---
 
-- $[1,1,1]$: the standard set-up. Take profit, stop out, or give up after $h$.
-- $[0,1,1]$: no profit target, so exit on the stop or at expiry: a trend follower's rule.
-- $[1,1,0]$: no time limit, so wait for either barrier. Holding periods can become very long.
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 7 of 32</div>
 
-The other five are rarely useful. $[0,0,1]$ is the fixed-horizon method again, without the dead zone.
+## Switching barriers on and off
+
+Each barrier can be used or not, so there are $2^3 = 8$ set-ups. Ask one question of each: **does every trade end, for a reason a trader would accept?**
+
+| Upper | Lower | Expiry | What the trade does | Verdict |
+|---|---|---|---|---|
+| ✓ | ✓ | ✓ | Target, stop and time limit | The default |
+| – | ✓ | ✓ | Runs until stopped or out of time | Useful: lets winners run |
+| ✓ | ✓ | – | Waits for target or stop, however long | Usable; holding time has no limit |
+| – | – | ✓ | Exits at a fixed time | The fixed horizon again; ignores the path |
+| ✓ | – | ✓ | Takes profit, tolerates any loss until expiry | Hides risk |
+| ✓ | – | – | Holds a loser until it recovers | Can wait for years |
+| – | ✓ | – | Can only end in a loss | Makes no sense as a trade |
+| – | – | – | Never ends | No label at all |
+
+In this repo, a multiplier of 0 switches a horizontal barrier off. The expiry is always required: `triple_barrier` skips an event with no expiry time, so use a distant one to imitate the third row.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 5 of 23</div>
+<div class="kicker">Chapter 3 · 8 of 32</div>
 
 ## Triple barriers, worked through
 
@@ -203,7 +248,7 @@ Change the barriers and the same path gets a different label:
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 6 of 23</div>
+<div class="kicker">Chapter 3 · 9 of 32</div>
 
 ## Triple barriers in code
 
@@ -236,7 +281,7 @@ Notebook `03_labelling` asks you to write this function yourself (§5.2) and che
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 7 of 23</div>
+<div class="kicker">Chapter 3 · 10 of 32</div>
 
 ## The geometry behind the labels
 
@@ -251,12 +296,14 @@ $X_t^2 - t$ is also a martingale (in units of $\sigma^2$), which gives the expec
 
 $$\mathbb{E}[\tau] = \mathbb{E}[X_\tau^2] = a^2\,\frac{b}{a+b} + b^2\,\frac{a}{a+b} = a\,b \quad\text{bars} \qquad (3.1\text{c})$$
 
-**Read the results.** Symmetric barriers give 50/50 labels from noise alone. A profit-take twice as far as the stop gives only one win in three, and that says nothing about skill. And with barriers $1\sigma$ away, the first touch comes after about **one bar**: a vertical barrier 20 bars away will almost never be reached.
+These hold for a walk with mean zero that always stops at a barrier *exactly*, with no expiry.
+
+**Read the results.** Symmetric barriers give 50/50 labels from noise alone. A profit-take twice as far as the stop gives only one win in three, and that says nothing about skill. And with barriers $1\sigma$ away the first touch comes after only a bar or two: a vertical barrier 20 bars away will almost never be reached.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 8 of 23</div>
+<div class="kicker">Chapter 3 · 11 of 32</div>
 
 ## Checking the geometry by simulation
 
@@ -276,33 +323,54 @@ assert abs(up.mean() - b / (a + b)) < 0.03    # about one in three
 assert abs(first.mean() * step**2 / (a * b) - 1) < 0.15  # time to touch close to a*b
 ```
 
-The simulation gives about 34% upper touches against the 33.3% of (3.1b), and a mean time about 10% above $a\,b$. Both gaps come from the discrete steps: a walk that crosses a barrier overshoots it a little, which (3.1b) and (3.1c) ignore. With daily or bar data, steps are coarse and the overshoot is larger, which is one reason the measured shares in Result 2 differ from the formula by a few points.
+The simulation gives about 34% upper touches against the 33.3% of (3.1b), and a mean time about 10% above $a\,b$. Both gaps come from the discrete steps: a walk that crosses a barrier overshoots it a little, which (3.1b) and (3.1c) ignore.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 9 of 23</div>
+<div class="kicker">Chapter 3 · 12 of 32</div>
+
+## Overshoot: the correction for real bars
+
+Real bars are coarse: with $1\sigma$ barriers, one step can be as large as the barrier. A walk with normal steps behaves as if each barrier were about $0.583\sigma$ further away. It is the same constant that corrected the CUSUM event rate in Chapter 2.
+
+$$\mathbb{P}[\text{up first}] \approx \frac{b + 0.583}{a + b + 1.166}, \qquad \mathbb{E}[\tau] \approx (a + 0.583)(b + 0.583) \qquad (3.1\text{d})$$
+
+| Barriers $(a, b)$ | Continuous walk: up first, time | One step per bar: up first, time |
+|---|---|---|
+| (1, 1) | 50%, 1 bar | 50%, 2.5 bars |
+| (2, 1) | 33%, 2 bars | 38%, 4.1 bars |
+| (1, 2) | 67%, 2 bars | 62%, 4.1 bars |
+| (3, 1) | 25%, 3 bars | 31%, 5.7 bars |
+
+**Use the right-hand column as the noise benchmark for bar data.** The left one is off by about 5 points for (2, 1), which is easily mistaken for an edge.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 13 of 32</div>
 
 ## Choosing the barriers
 
 The geometry gives practical rules.
 
-**Match the barriers to the horizon.** Over $h$ bars a random walk moves about $\sigma\sqrt{h}$. For the vertical barrier to matter, the horizontal ones should be of that order. With $h = 20$ bars: about $4.5\sigma$. Equation (3.1c) then puts the typical first touch near $4.5^2 \approx 20$ bars, so all three barriers come into play.
+**Match the barriers to the horizon.** Over $h$ bars a random walk moves about $\sigma\sqrt{h}$. For the vertical barrier to matter, the horizontal ones should be of that order. With $h = 20$ bars: about $4.5\sigma$. Equation (3.1c) then puts the mean first touch near $4.5^2 \approx 20$ bars, or 26 with overshoot, so all three barriers come into play.
 
-| Barriers (in $\sigma$ of one bar) | First touch, from (3.1c) | Vertical barrier at 20 bars |
+| Barriers (in $\sigma$ of one bar) | Mean first touch, simulated | Still open after 20 bars |
 |---|---|---|
-| $1 \times 1$ | about 1 bar | almost never reached |
-| $2 \times 2$ | about 4 bars | rarely |
-| $4.5 \times 4.5$ | about 20 bars | a real exit |
+| $1 \times 1$ | 2.8 bars | almost none |
+| $2 \times 2$ | 7 bars | 3% |
+| $3 \times 3$ | 13 bars | 18% |
+| $4.5 \times 4.5$ | 26 bars | about half |
 
-**Asymmetric barriers change the base rate.** With $\pi = 2$, $\varsigma = 1$, expect about 33% wins from noise. A model scored by accuracy against such labels can reach 67% by always predicting −1.
+**Asymmetric barriers change the base rate.** With $\pi = 2$, $\varsigma = 1$, expect about 38% wins from noise on bar data. A model scored by accuracy against such labels can reach 62% by always predicting −1.
 
 **Barriers set the trade you study.** Tight barriers give many short, nearly independent labels. Wide ones give fewer, longer labels that overlap. Neither is "right"; choose the trade you would actually run, then fix it **before** looking at the results (Chapter 11).
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 10 of 23</div>
+<div class="kicker">Chapter 3 · 14 of 32</div>
 
 ## Learning side and size (§3.5)
 
@@ -312,6 +380,8 @@ So far a label answers one question: up or down? In practice a trading decision 
 |---|---|---|
 | **Side** | Long or short? | A model, a rule, a fundamental view |
 | **Size** | How much, including zero? | Confidence that the side is right |
+
+> **No side, no asymmetry.** For a long, +4% is a target; for a short, the same move is a loss. Until the side is known, "profit-take" and "stop-loss" have no meaning, so use equal barriers. The asymmetric examples in this chapter without a side assume a long position.
 
 If the side is already known, the triple barrier changes in two ways.
 
@@ -323,7 +393,7 @@ And the label becomes binary: $y_i = 1$ if the bet made money ($r_{i,t_{i,1}}\,s
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 11 of 23</div>
+<div class="kicker">Chapter 3 · 15 of 32</div>
 
 ## Meta-labelling (§3.6)
 
@@ -350,11 +420,11 @@ The secondary model's probability $\mathbb{P}[y = 1 \mid \mathbf{x}]$ is also a 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 12 of 23</div>
+<div class="kicker">Chapter 3 · 16 of 32</div>
 
 ## Precision, recall and F1, worked through
 
-A primary model fires 1,000 times; 520 of the bets make money. A secondary model passes 400 of them, of which 240 made money.
+A primary model fires 1,000 times; 520 of the bets make money. A secondary model takes 400 of them, of which 240 made money.
 
 ```python
 tp_primary, n = 520, 1000
@@ -369,20 +439,47 @@ assert round(precision_s, 3) == 0.600 and round(recall_s, 3) == 0.462
 assert round(f1_p, 3) == 0.684 and round(f1_s, 3) == 0.522
 ```
 
-Precision rose from 52% to 60%, but $F_1$ **fell**: the filter threw away more than half the winners. Whether that is a good trade depends on what you do next.
+Precision rose from 52% to 60%, but $F_1$ **fell**: the filter threw away more than half the winners.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 17 of 32</div>
+
+## When does filtering raise F1?
+
+Let $p$ be the primary's precision, $k$ the share of its bets that are kept, and $P$ the precision on those. The filter keeps $kP$ winners out of $p$, so recall is $kP/p$, and
+
+$$\begin{aligned}
+F_1 &= \frac{2 \cdot P \cdot kP/p}{P + kP/p} = \frac{2kP}{p + k} &&(3.2\text{a})\\
+F_1 > \frac{2p}{1+p} \quad&\Longleftrightarrow\quad P > \frac{p\,(p + k)}{k\,(1 + p)} &&(3.2\text{b})
+\end{aligned}$$
+
+With $p = 0.52$ and $k = 0.4$ the filter needs $P > 79\%$. Meta-labelling is often sold as a way to raise $F_1$. That is realistic when the primary is *imprecise* and the filter discards mostly losers; it is a tall order when the primary is already near 50%.
+
+Recall here counts only opportunities the primary signalled. Those it never saw are missing from the score.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 18 of 32</div>
+
+## Which score should you trust?
+
+Whether fewer, better bets are a good trade depends on what you do next.
 
 - **Same size per bet:** profit per bet rises; total profit may fall, because there are fewer bets.
 - **Risk-limited book:** if capital is the constraint, not ideas, fewer and better bets win.
 - **Costs:** each bet you skip also saves its trading cost, which favours precision.
 
-So judge a meta-model by the money it makes after costs (Chapters 14–15), not by any single score. And beware the trap on the next line.
+So judge a meta-model by the money it makes after costs (Chapters 14–15), not by any single score. 
 
 > **Precision on few bets is noisy.** If 7% of 1,600 bets are kept, about 110 remain, and a 50% coin has a standard error of $\sqrt{0.25/110} \approx 4.8$ percentage points. A "precision lift" smaller than about 10 points on so few bets is within noise.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 13 of 23</div>
+<div class="kicker">Chapter 3 · 19 of 32</div>
 
 ## How to use meta-labelling (§3.7)
 
@@ -391,16 +488,18 @@ Why split one model into two? The chapter gives several reasons. Here they are, 
 | Benefit | Why | Caution |
 |---|---|---|
 | **The side can be explained** | The primary can be a simple rule, an economic theory or a human view | The secondary is still a black box deciding size |
-| **Less overfitting** | ML decides only *how much*, so a wrong model sizes down instead of reversing the trade | Less is not none: the secondary can still learn noise |
+| **Less overfitting** | ML cannot choose or flip the side, so what it overfits can only distort the size | It can still put the largest size on the worst bets |
 | **More flexible structure** | Separate secondary models for longs and shorts, or per regime | More models, more trials to count (Chapter 11) |
-| **Focus on what matters** | Sizing errors are often costlier than direction errors | Needs a decent primary: no filter rescues a side with no edge |
+| **Focus on what matters** | Sizing errors are often costlier than direction errors | Needs information somewhere: in the side, or in features that say when the side is right |
 
-The last caution is the important one. A meta-model can only remove bad bets that it can *recognise* from its features. If the features hold no information about which bets win, precision stays at the base rate, whatever the model. Result 3 is exactly that case.
+The last caution is the important one. A meta-model can only remove bad bets that it can *recognise*. If the features say nothing about which bets win, precision stays at the base rate, whatever the model.
+
+**A subtle case.** Suppose the side is a coin flip but the features do forecast direction, and the side is one of the inputs. The secondary can then keep the bets where the side agrees with the forecast, and precision rises. It has quietly become the real direction model. So a primary with no edge is a warning, not a proof that filtering is hopeless.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 14 of 23</div>
+<div class="kicker">Chapter 3 · 20 of 32</div>
 
 ## The quantamental way (§3.8)
 
@@ -412,6 +511,8 @@ Many firms combine discretionary judgement ("fundamental") with quantitative met
 4. **Train a secondary model** on features available *at the time of the call*: market conditions, the analyst's recent record, crowding, volatility.
 5. **Size each new call** by the secondary model's probability.
 
+The same recipe works for *any* source of sides: a moving-average rule, an econometric model or another ML model. If the primary is itself fitted, give the secondary its **out-of-fold** predictions. Sides predicted on the primary's own training data look better than they will ever look live, and the secondary learns to trust them.
+
 The model never overrides the human's direction; it only decides how much conviction the data supports. This uses the people's knowledge and the model's discipline, and it is easy to explain to both.
 
 Two cautions. The record of calls must be **point in time** (Chapter 2): an analyst's notes edited after the fact will leak the outcome into the features. And a few hundred calls is a small sample: purge and embargo the cross-validation (Chapter 7), and expect wide error bars.
@@ -419,11 +520,11 @@ Two cautions. The record of calls must be **point in time** (Chapter 2): an anal
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 15 of 23</div>
+<div class="kicker">Chapter 3 · 21 of 32</div>
 
 ## Dropping unnecessary labels (§3.9)
 
-Classifiers learn poorly from classes that are very rare. With 3 examples of a class among 100, a model can ignore it and lose almost nothing on accuracy, yet the rare class may be the costly one. The book's remedy is blunt: drop classes below a minimum share and relabel or discard their events.
+Classifiers learn poorly from classes that are very rare. With 3 examples of a class among 100, a model can ignore it and lose almost nothing on accuracy, yet the rare class may be the costly one. The book's remedy is blunt: discard the rarest class, recompute the shares, and repeat until every class is common enough or only two are left.
 
 ```python
 import pandas as pd
@@ -434,6 +535,9 @@ labels = pd.DataFrame({"label": [1] * 60 + [-1] * 37 + [0] * 3})
 kept = labeling.drop_rare_labels(labels, min_share=0.05)
 assert sorted(kept["label"].unique()) == [-1, 1]
 assert len(kept) == 97
+
+two = pd.DataFrame({"label": [1] * 97 + [0] * 3})
+assert len(labeling.drop_rare_labels(two)) == 100   # never leaves a single class
 ```
 
 Our triple-barrier labels hit this case. Of 1,707 events, only 4 end at the vertical barrier (Result 2). Any class built from those, such as "label 0 at expiry", would be far too rare to learn.
@@ -443,13 +547,13 @@ Dropping is not the only option. You can also **merge** a rare class into a neig
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 16 of 23</div>
+<div class="kicker">Chapter 3 · 22 of 32</div>
 
 ## Pause: predict before you look
 
 Commit to a number for each, then read on.
 
-1. With one fixed $\tau$ for the whole month, what share of a day's bars get label 0, on the quietest and on the busiest day?
+1. On 5-minute bars with one fixed $\tau$ for the month, how does a day's share of 0 labels change with its volatility? And on dollar bars?
 2. Barriers at $\pm 1\sigma$ of one bar, expiry after 20 bars. What share of events ends at the expiry?
 3. With $\pi = 2$, $\varsigma = 1$, what share of events hits the profit-take first?
 4. A random forest is trained on simple bar features to filter CUSUM breakouts. How much does precision improve?
@@ -459,65 +563,107 @@ Commit to a number for each, then read on.
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 17 of 23</div>
+<div class="kicker">Chapter 3 · 23 of 32</div>
 
 ## Result 1: a fixed threshold labels the regime
 
-![Share of fixed-horizon labels equal to 0, by day, October 2022. It ranges from zero to 40 percent](../html/img/ch03-fixed-horizon.svg)
+![Share of labels equal to 0 on each day against that day's volatility. On 5-minute bars a fixed threshold falls steeply with volatility and a scaled one is flat. On dollar bars neither shows a clear trend](../html/img/ch03-fixed-horizon.svg)
 
-*Measured:* fixed-horizon labels over 20 bars, with $\tau$ set to the median bar volatility for the whole month. Over the month 16% of labels are 0. By day, the share of zeros runs **from 0% to 40%**.
+*Measured:* fixed-horizon labels with $\tau$ equal to one bar's volatility: the month's median (fixed) or the current estimate (scaled). Each dot is a day.
 
-On a quiet day a large share of bars is "nothing happened". On a wild day nearly every bar is +1 or −1. A classifier trained on these labels can score well by recognising the **regime**, which is easy, instead of the **direction**, which is the point. Scaling $\tau$ by $\sigma_t$ removes most of this, which is why every later method in the chapter is volatility-scaled.
-
-Two qualifications. Days with few bars give noisy shares, so read the pattern, not each bar. And a month-wide $\tau$ is itself look-ahead: in a backtest it would have to come from past data.
-
----
-
-<!-- _class: text -->
-<div class="kicker">Chapter 3 · 18 of 23</div>
-
-## Result 2: noise decides most of the label mix
-
-*Measured* on 1,707 CUSUM events, with the random-walk prediction from (3.1b):
-
-| Barriers $(\pi, \varsigma)$ | profit-take | stop-loss | expiry | Noise predicts profit-take |
-|---|---|---|---|---|
-| (1, 1) | 50.4% | 49.4% | **0.2%** | 50% |
-| (2, 1) | 38.7% | 60.6% | 0.8% | 33% |
-| (1, 2) | 62.4% | 36.8% | 0.8% | 67% |
-| (2, 2) | 49.7% | 47.0% | 3.3% | 50% |
-
-With $1\sigma$ barriers, the median event lasts **2 bars** and only 4 of 1,707 reach the 20-bar expiry, just as (3.1c) predicted. The vertical barrier is decoration in this set-up.
-
-The label shares sit within a few points of the coin-flip geometry. The gaps for (2, 1) and (1, 2) are in the direction of a small *momentum* effect after a breakout, but they are also what discrete steps and overshoot do to (3.1b). Separating the two would need a test against shuffled paths, not a reading of this table.
-
-**Lesson:** report the noise benchmark next to every label distribution. "62% of our trades hit the profit target" is meaningless until you know that a random walk scores 67% with the same barriers.
+| Bars, horizon | $\tau$ | Zeros by day | Rank correlation with the day's volatility |
+|---|---|---|---|
+| 5-minute, 12 bars | fixed | 4% to 55% | **−0.84** |
+| 5-minute, 12 bars | scaled | 21% to 44% | −0.01 |
+| Dollar, 20 bars | fixed | 0% to 40% | −0.14 |
+| Dollar, 20 bars | scaled | 3% to 72% | +0.15 |
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 19 of 23</div>
+<div class="kicker">Chapter 3 · 24 of 32</div>
+
+## Reading Result 1
+
+**On time bars, a fixed threshold is a volatility gauge.** The calmer the day, the more zeros. A classifier can score well on these labels by recognising the *regime*, which is easy, instead of the *direction*, which is the point. Scaling $\tau$ removes the link and halves the spread between days.
+
+**On dollar bars the link is already weak.** Sampling by value traded has done much of the work. So there are two separate remedies for flaw 1: scale the threshold, or change the clock.
+
+**Do not over-read the dollar-bar range.** The days with 0% and 40% zeros are quiet days with a few dozen bars at most, and each label shares most of its 20-bar window with the next. A handful of independent observations can land anywhere.
+
+One more caution: a month-wide median $\tau$ is itself look-ahead. It is fine for describing data, not for a backtest.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 25 of 32</div>
+
+## Result 2: noise decides the label mix
+
+*Measured* on 1,707 CUSUM events. The **placebo** flips the sign of every bar return at random, then recomputes volatility, events and labels, 200 times. It keeps the size and order of the moves and destroys any direction.
+
+| Barriers $(\pi, \varsigma)$ | profit-take | stop-loss | expiry | (3.1b) | (3.1d) | Placebo profit-take |
+|---|---|---|---|---|---|---|
+| (1, 1) | 50.4% | 49.4% | 0.2% | 50% | 50% | 49.8 ± 1.3% |
+| (2, 1) | 38.7% | 60.6% | 0.8% | 33% | 38% | 37.6 ± 1.4% |
+| (1, 2) | 62.4% | 36.8% | 0.8% | 67% | 62% | 61.6 ± 1.5% |
+| (2, 2) | 49.7% | 47.0% | 3.3% | 50% | 50% | 48.0 ± 1.8% |
+| (3, 3) | 42.7% | 39.2% | 18.1% | – | – | 40.2 ± 2.2% |
+| (4.5, 4.5) | 27.1% | 25.1% | 47.9% | – | – | 25.5 ± 2.1% |
+
+![Histogram of the profit-take share for barriers two and one over 200 placebo tapes. The real tape and the overshoot formula fall inside it; the uncorrected formula falls outside](../html/img/ch03-placebo.svg)
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 26 of 32</div>
+
+## Reading Result 2
+
+**There is no detectable direction here.** Every measured share is within about 1.5 placebo standard deviations of the placebo mean. Compared with the uncorrected (3.1b), the (2, 1) row looks like a 5-point edge. It is overshoot.
+
+**With $1\sigma$ barriers the expiry is decoration.** The median event lasts 2 bars and 4 of 1,707 reach bar 20. At $4.5\sigma$, as the $\sqrt{h}$ rule suggests, about half do.
+
+**Formulas (3.1b) and (3.1d) ignore the expiry**, so they do not apply to the last two rows. The placebo still does, which is why it is the better tool.
+
+**Lesson:** report a noise benchmark next to every label distribution. "62% of our trades hit the profit target" means nothing until you know that sign-flipped data scores the same.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 27 of 32</div>
 
 ## Result 3: meta-labelling on real data
 
-![Precision of bets taken as the meta-model threshold rises, against the primary model's base rate, with the share of bets taken falling](../html/img/ch03-meta.svg)
+![Precision of bets taken against the secondary model's threshold, for six random seeds, with the 5th to 95th percentile band from shuffled labels. The real lines lie mostly inside the band](../html/img/ch03-meta.svg)
 
-*Measured:* the primary model bets in the direction of each CUSUM breakout. Of 1,598 bets with complete features, **51.8%** made money. That is 1.4 standard errors above a coin flip, so it is not evidence of an edge.
+*Measured:* the primary bets in the direction of each CUSUM breakout. Of 1,598 bets with complete features, **51.8%** made money, 1.4 standard errors above a coin flip. The secondary is a random forest on simple bar features, scored with purged 5-fold cross-validation.
 
-A random forest on simple bar features, scored out of sample with purged 5-fold cross-validation:
-
-| Threshold | Bets taken | Precision | |
-|---|---|---|---|
-| none (primary) | 100% | 51.8% | $F_1 = 0.682$ |
-| 0.50 | 57% | 52.8% | $F_1 = 0.552$ |
-| 0.55 | 7% | 57.6% | about 118 bets: within noise |
-
-**Here meta-labelling adds nothing distinguishable from luck**: the primary has no edge, and the features cannot tell good breakouts from bad. It needs informative features (Chapters 5, 8, 17–19). Notebook `03x_bars_and_labels` finds the same over 31 symbol-months.
+| Six random seeds | Bets taken | Precision |
+|---|---|---|
+| no filter | 100% | 51.8% |
+| threshold 0.50 | 55% to 57% | 51.4% to 52.8% |
+| threshold 0.55 | 6% to 8% | 53.2% to 59.8% |
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 20 of 23</div>
+<div class="kicker">Chapter 3 · 28 of 32</div>
+
+## Reading Result 3
+
+**The features show no detectable ability to tell good breakouts from bad.** The AUC (the chance that a random winner is ranked above a random loser) is 0.505 to 0.509. Shuffled labels give 0.501 ± 0.021.
+
+**One seed would have misled us.** At a threshold of 0.55, one seed reports 59.8% and another 53.2%, on the same data. Quote a range, never the best run.
+
+**A win rate above 50% still lost money.** The average win was 61 basis points and the average loss 69, so the mean bet returned −1.7 basis points before costs, with a standard error of 3.3. Barriers fix where you *try* to exit; overshoot decides what you get.
+
+**What would change this?** Informative features (Chapters 5, 8 and 17–19) or a primary with a real edge. Notebook `03x_bars_and_labels` repeats the test over 31 symbol-months.
+
+---
+
+<!-- _class: text -->
+<div class="kicker">Chapter 3 · 29 of 32</div>
 
 ## Common mistakes
 
@@ -526,46 +672,47 @@ A random forest on simple bar features, scored out of sample with purged 5-fold 
 | Volatility from the whole sample, or a centred window | Every threshold knows the future | EWM or trailing windows only; check that changing the future leaves the past unchanged |
 | Barriers updated during the event | The label uses volatility measured after entry | Fix barriers at $t_{i,0}$ |
 | Ignoring the end time $t_{i,1}$ | Overlapping labels leak across train and test | Keep $t_{i,1}$; use it in Chapters 4 and 7 |
-| No noise benchmark | Geometry mistaken for skill | Report $b/(a+b)$ beside every label mix |
+| No noise benchmark | Geometry mistaken for skill | Report (3.1d), or a sign-flip placebo, beside every label mix |
+| Asymmetric barriers without a side | "Target" and "stop" have no meaning | Equal barriers until a side is known |
 | Tight barriers with a long expiry | Vertical barrier never binds; labels describe one-bar noise | Scale barriers with $\sqrt{h}$ |
 | Judging a meta-model by accuracy or F1 alone | A score up, money down | Evaluate profit after costs |
 | Precision lifts on a handful of bets | Noise reported as edge | Give the number of bets and a standard error |
-| Meta-labelling a primary with no edge | Nothing to filter | Test the primary first |
+| Expecting the filter to create information | Neither side nor features predict the outcome | Test the primary; compare the filter with shuffled labels |
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 21 of 23</div>
+<div class="kicker">Chapter 3 · 30 of 32</div>
 
 ## Test yourself
 
 1. Write the fixed-horizon label of a bar whose 20-bar return is +0.3%, with $\tau = 0.5\%$. Name the flaw the example shows if volatility doubles next week.
 2. Why must the horizontal barriers use $\sigma_{t_{i,0}}$, and not $\sigma$ at the moment of touch?
-3. Barriers at $+3\sigma$ and $-1\sigma$, price a random walk. What share of events hit the profit-take first, and after how many bars on average?
+3. Barriers at $+3\sigma$ and $-1\sigma$, price a random walk. What share of events hit the profit-take first, and after how long on average, in continuous time? And with one step per bar?
 4. You use 30-bar expiry and want all three barriers to matter. Roughly how wide should symmetric barriers be?
 5. A primary model has 45% precision. A meta-model keeps 30% of its bets with 55% precision. What is the meta-model's recall?
-6. Why can't meta-labelling make a profitable strategy out of a primary model whose side is random?
+6. The primary model's side is a coin flip. When can meta-labelling still raise precision?
 7. Analysts' calls are stored in a spreadsheet that they update when a call is closed. What goes wrong if you build quantamental features from it?
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 22 of 23</div>
+<div class="kicker">Chapter 3 · 31 of 32</div>
 
 ## Answers
 
 1. $|0.3\%| \le 0.5\%$, so label **0**. If volatility doubles, the same $\tau$ marks far fewer bars as 0: flaw 1, one threshold for all regimes.
 2. The barriers must be known when the trade opens. $\sigma$ at the touch uses data from after entry, which is look-ahead, and it makes the barriers move during the trade.
-3. $b/(a+b) = 1/4$, so **25%**; expected time $a\,b = 3$ bars.
+3. Continuous: $b/(a+b) = 1/4$, so **25%**, after $a\,b = 3$ bars. One step per bar, from (3.1d): about **31%**, after about 5.7 bars.
 4. About $\sigma\sqrt{30} \approx 5.5\sigma$, so that (3.1c) gives roughly 30 bars.
 5. Per 100 primary bets: 45 winners. The meta-model keeps 30 bets, of which $0.55 \times 30 = 16.5$ win. Recall $= 16.5 / 45 \approx$ **37%**.
-6. If the side is random, wins and losses do not depend on anything the features can see, so no filter can select the winners. Precision stays at the base rate (Result 3).
+6. Only if the features help predict the outcome *given the side*. If they forecast direction, the secondary can keep the bets where the coin agrees with the forecast. If they carry no information, precision stays at the base rate.
 7. The sheet is not point in time: closing notes, revised targets or the outcome itself can enter the features, so the model "predicts" results it was told. Keep an append-only log of each call as made.
 
 ---
 
 <!-- _class: text -->
-<div class="kicker">Chapter 3 · 23 of 23</div>
+<div class="kicker">Chapter 3 · 32 of 32</div>
 
 ## Further reading
 
