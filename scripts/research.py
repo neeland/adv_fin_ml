@@ -13,6 +13,9 @@ Stages (each reads and writes plain files, so any stage can be inspected or reru
 * **radar** asks the arXiv API (newest first) and OpenAlex (published work, citations) for papers
   matching each chapter. No keys, no cost. Papers keep their ``first_seen`` date, so the report
   can show what is new since the previous run.
+* **citation** (``--citation``) expands each chapter's seeds through OpenAlex: papers that cite a
+  seed, papers a seed references, and papers co-citing several seeds. It is a second discovery
+  source ranked by how many seeds a paper is connected to, stored under ``citation_graph``.
 * **verify** is the trust boundary: every quote in ``claims.yml`` must appear word for word in the
   stored abstract of the paper it cites. A claim that fails stops the pipeline.
 * **report** renders, per chapter, the verified claims with their experiment and the ranked papers.
@@ -42,6 +45,8 @@ CLAIMS = ROOT / "research" / "claims.yml"
 QUANTRESEARCH = ROOT / "research" / "quantresearch.yml"
 ECOSYSTEM = ROOT / "research" / "ecosystem.yml"
 RADAR = ROOT / "research" / "radar.json"
+CITATION_SEEDS = ROOT / "research" / "citation_seeds.yml"
+CITATION_GOLD = ROOT / "research" / "citation_gold.yml"
 REPORT = ROOT / "docs" / "frontier.md"
 QR_DOC = ROOT / "docs" / "quantresearch.md"
 ECO_DOC = ROOT / "docs" / "ecosystem.md"
@@ -229,13 +234,173 @@ def radar(chapters: dict, only: list[str] | None = None) -> dict:
         for p in arxiv_by_id(missing):
             papers[p["id"]] = p | {"first_seen": str(today)}
     keep = cited | {r["id"] for rows in ranked.values() for r in rows}
+    cg = (old.get("citation_graph") or {})
+    keep |= {r["id"] for rows in (cg.get("chapters") or {}).values() for r in rows}
     out = {"updated": str(today), "failures": failures,
            "chapters": dict(sorted(ranked.items())),
            "papers": {k: papers[k] for k in sorted(keep & set(papers))}}
+    if old.get("citation_graph"):
+        out["citation_graph"] = old["citation_graph"]
     RADAR.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     for f in failures:
         print(f"⚠️  {f}", file=sys.stderr)
     return out
+
+
+# ---------------------------------------------------------------- citation graph
+
+
+def _json(url: str, fetch=None) -> dict:
+    return json.loads((fetch or _get)(url))
+
+
+def openalex_id(paper_id: str, fetch=None) -> str | None:
+    """Resolve a radar id (``doi:``, ``arxiv:``) to an OpenAlex work id, or None."""
+    try:
+        if paper_id.startswith("openalex:"):
+            return paper_id.split(":", 1)[1]
+        if paper_id.startswith("doi:"):
+            lookup = f"https://api.openalex.org/works/https://doi.org/{paper_id[4:]}"
+        elif paper_id.startswith("arxiv:"):
+            # every arXiv paper has DOI 10.48550/arXiv.<id> in OpenAlex
+            lookup = ("https://api.openalex.org/works/https://doi.org/10.48550/arXiv."
+                      + paper_id[6:])
+        else:
+            return None
+        w = _json(f"{lookup}?select=id", fetch)
+        return w["id"].rsplit("/", 1)[-1]
+    except Exception:  # not indexed in OpenAlex: skip the seed, keep the rest
+        return None
+
+
+_SELECT = ("id,doi,title,publication_date,primary_location,authorships,cited_by_count,"
+           "abstract_inverted_index")
+
+
+def citing(paper_id: str, since: int = SINCE_YEAR, per_seed: int = 200,
+           fetch=None, pause: float = 0.0, max_pages: int = 1) -> list[dict]:
+    """Works that cite the seed (published since ``since``), same fields as the radar.
+
+    Paged with ``page`` (OpenAlex's cursor needs a key; ``page`` does not) up to ``max_pages``.
+    Restricted to the finance/econ/maths/CS topic fields the radar already uses: a TimesFM seed
+    is cited by thousands of health and energy papers that are not this book's business.
+    """
+    wid = openalex_id(paper_id, fetch)
+    if not wid:
+        return []
+    found: dict[str, dict] = {}
+    for page in range(1, max_pages + 1):
+        q = urllib.parse.urlencode({
+            "filter": f"cites:{wid},from_publication_date:{since}-01-01,"
+                      f"primary_topic.field.id:{OPENALEX_FIELDS}",
+            "per-page": per_seed, "page": page, "select": _SELECT})
+        time.sleep(pause)
+        batch = _json(f"https://api.openalex.org/works?{q}", fetch)["results"]
+        for p in parse_openalex(batch):
+            found.setdefault(p["id"], p)
+        if len(batch) < per_seed:
+            break
+    return list(found.values())
+
+
+def referenced_by_seed(paper_id: str, since: int = SINCE_YEAR, fetch=None,
+                       pause: float = 0.0) -> list[dict]:
+    """Works the seed cites (published since ``since``): the backward edge of the graph."""
+    wid = openalex_id(paper_id, fetch)
+    if not wid:
+        return []
+    seed = _json(f"https://api.openalex.org/works/{wid}?select=id,referenced_works", fetch)
+    refs = [x.rsplit("/", 1)[-1] for x in seed.get("referenced_works", [])]
+    out: list[dict] = []
+    for i in range(0, len(refs), 50):
+        ids = "|".join(refs[i:i + 50])
+        q = urllib.parse.urlencode({
+            "filter": f"openalex_id:{ids},from_publication_date:{since}-01-01",
+            "per-page": 50, "select": _SELECT})
+        time.sleep(pause)
+        out += parse_openalex(_json(f"https://api.openalex.org/works?{q}", fetch)["results"])
+    return out
+
+
+def citation_expand(store: dict, seeds: dict[str, list[str]], since: int = 2018,
+                    per_seed: int = 200, today: date | None = None, fetch=None,
+                    pause: float = 0.0, top: int = PER_CHAPTER, max_pages: int = 1,
+                    chapter_specs: dict | None = None) -> dict:
+    """Add a citation-graph discovery layer to ``store`` in place.
+
+    For each chapter, every seed is expanded forward (papers citing it) and backward (papers it
+    references). A candidate scores ``cites_seeds + 0.5 * cited_by_seeds``: appearing as a cited
+    work of two seeds counts as strong as cited by one. Only the top ``top`` per chapter are kept
+    in ``citation_graph.chapters``; their papers are merged into ``store['papers']``.
+    """
+    today = today or datetime.now(UTC).date()
+    seeds = {ch: [s for s in ids if s] for ch, ids in seeds.items()}
+    papers = store["papers"]
+    chapters_out: dict[str, list[dict]] = {}
+    for ch, ids in seeds.items():
+        cand: dict[str, dict] = {}
+        for seed in ids:
+            for p in citing(seed, since, per_seed, fetch, pause, max_pages=max_pages):
+                if p["id"] != seed:
+                    cand.setdefault(p["id"], {"paper": p, "cites": set(),
+                                              "cited_by": set()})["cites"].add(seed)
+            for p in referenced_by_seed(seed, since, fetch, pause):
+                if p["id"] != seed:
+                    cand.setdefault(p["id"], {"paper": p, "cites": set(),
+                                              "cited_by": set()})["cited_by"].add(seed)
+        spec = (chapter_specs or {}).get(ch)
+        ranked = []
+        for cid, rec in cand.items():
+            links = round(len(rec["cites"]) + 0.5 * len(rec["cited_by"]), 2)
+            p = rec["paper"]
+            kw = score(p, spec["keywords"], today, spec.get("require", "")) if spec else 0.0
+            p["first_seen"] = papers.get(cid, {}).get("first_seen", str(today))
+            papers[cid] = p
+            ranked.append({"id": cid, "score": links, "cites_seeds": len(rec["cites"]),
+                           "cited_by_seeds": len(rec["cited_by"]), "keyword_score": kw})
+        # connection first, then the chapter's own topic match, then citations
+        ranked = sorted(ranked, key=lambda r: (
+            -r["score"], -r["keyword_score"], -(papers[r["id"]].get("citations") or 0),
+            r["id"]))[:top]
+        chapters_out[ch] = ranked
+        print(f"citation ch. {ch}: {len(cand)} candidates, {len(ranked)} kept "
+              f"from {len(ids)} seeds")
+    store["citation_graph"] = {"generated": str(today), "since": since, "seeds": seeds,
+                               "chapters": chapters_out}
+    return store
+
+
+def load_citation_seeds() -> tuple[dict[str, list[str]], int, int]:
+    """Seeds per chapter, since year and max pages from ``research/citation_seeds.yml``.
+
+    Every claim's verified source is added to its chapter's seeds, so the citation graph always
+    starts from the papers the repo has quoted.
+    """
+    if not CITATION_SEEDS.exists():
+        return {}, 2018, 1
+    spec = yaml.safe_load(CITATION_SEEDS.read_text()) or {}
+    seeds = {str(ch).zfill(2): list(ids or []) for ch, ids in (spec.get("seeds") or {}).items()}
+    for c in load_claims():
+        seeds.setdefault(c["chapter"], [])
+        if c.get("source") and c["source"] not in seeds[c["chapter"]]:
+            seeds[c["chapter"]].append(c["source"])
+    return seeds, int(spec.get("since", 2018)), int(spec.get("max_pages", 1))
+
+
+def expand_citation(store: dict, fetch=None, pause: float = 0.0,
+                    chapter_specs: dict | None = None) -> list[str]:
+    """Run the citation stage on a store (used by ``radar`` and ``--citation --offline``)."""
+    seeds, since, max_pages = load_citation_seeds()
+    if not seeds:
+        return ["citation: research/citation_seeds.yml not found"]
+    citation_expand(store, seeds, since=since, fetch=fetch, pause=pause,
+                    max_pages=max_pages, chapter_specs=chapter_specs)
+    keep = {r["id"] for rows in store["citation_graph"]["chapters"].values() for r in rows}
+    # a cited paper stays in store["papers"] while it is in the citation top; drop stale others
+    store["papers"] = {k: v for k, v in store["papers"].items() if k in keep or k in {
+        r["id"] for rows in store["chapters"].values() for r in rows} | {
+        c["source"] for c in load_claims()}}
+    return []
 
 
 # ---------------------------------------------------------------- verify
@@ -464,6 +629,18 @@ def report(store: dict, claims: list[dict], chapters: dict, n: int = 6,
             out.append("")
         else:
             out += ["No recent papers matched.", ""]
+        cg = (store.get("citation_graph") or {}).get("chapters", {}).get(ch, [])[:n]
+        if cg:
+            out += ["**Citation graph (connected to this chapter's seeds, not reviewed):**", "",
+                    "| Paper | Venue | Cites seeds | Cited by seeds |", "|---|---|---|---|"]
+            for r in cg:
+                p = store["papers"].get(r["id"])
+                if p is None:
+                    continue
+                new = "🆕 " if p["first_seen"] == store["updated"] != first_run else ""
+                out.append(f"| {new}{_cite(p)} | {p['venue'].replace('|', '/')} | "
+                           f"{r.get('cites_seeds', 0)} | {r.get('cited_by_seeds', 0)} |")
+            out.append("")
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -472,6 +649,8 @@ def main() -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--offline", action="store_true", help="skip the radar; use radar.json as is")
     ap.add_argument("--chapter", nargs="+", metavar="NN", help="refresh only these chapters")
+    ap.add_argument("--citation", action="store_true",
+                    help="also expand the citation graph from the seeds (OpenAlex)")
     args = ap.parse_args()
 
     chapters = yaml.safe_load(CHAPTERS.read_text())
@@ -479,6 +658,10 @@ def main() -> int:
     if unknown := set(only or []) - set(chapters):
         ap.error(f"unknown chapter(s): {sorted(unknown)}")
     store = json.loads(RADAR.read_text()) if args.offline else radar(chapters, only)
+    if args.citation:
+        failures = expand_citation(store, pause=0.1, chapter_specs=chapters)
+        store.setdefault("failures", []).extend(failures)
+        RADAR.write_text(json.dumps(store, indent=1, ensure_ascii=False) + "\n")
     claims = load_claims()
     if problems := verify(claims, store, chapters):
         print("❌ claims failed verification:\n  " + "\n  ".join(problems), file=sys.stderr)

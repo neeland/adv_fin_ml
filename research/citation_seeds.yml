@@ -1,0 +1,18 @@
+# Seeds for the citation-graph discovery stage (scripts/research.py --citation).
+# A seed is a paper the repo trusts for a chapter: every claim's verified source is added
+# automatically, and the ids below are anchors from the chapter's reading queue and the frontier
+# (ids must match research/radar.json). Seeds are expanded through OpenAlex: papers citing them,
+# papers they reference, and papers connected to several of them.
+
+since: 2018
+max_pages: 6        # OpenAlex pages of 200 citing works per seed (finance/econ/maths/CS fields only)
+seeds:
+  "05": [arxiv:2608.15097, arxiv:2606.27932, doi:10.1007/s13571-024-00322-2]
+  "11": [arxiv:2209.05559, doi:10.64388/ire1725814, doi:10.2139/ssrn.7029819]
+  "14": [doi:10.3905/jpm.2026.070, doi:10.2139/ssrn.7557458, arxiv:2609.14205,
+         doi:10.64388/ire1725814]
+  "17": [doi:10.1111/jtsa.12660, doi:10.1177/1536867x251365449, doi:10.1002/jae.3097]
+  "18": [arxiv:2312.16637, doi:10.1007/s10614-026-11418-4, arxiv:2611.12141,
+         arxiv:2608.08825, arxiv:2310.10688, arxiv:2403.07815]
+  "19": [arxiv:2606.07059, arxiv:2601.23172, arxiv:2612.25661, arxiv:2504.02249,
+         arxiv:1705.03233]

@@ -9,8 +9,8 @@ foundries:
     stages:
       - id: scout
         role: "Finds the primary text, official code and post-2018 papers for the chapter."
-        uses: [scripts/research.py, .claude/skills/frontier-lesson/SKILL.md]
-        produces: "rows in research/radar.json, research/claims.yml and docs/frontier.md"
+        uses: [scripts/research.py, scripts/measure_citation.py, .claude/skills/frontier-lesson/SKILL.md]
+        produces: "rows in research/radar.json (keyword + citation_graph), research/claims.yml and docs/frontier.md"
         gate: "quote verified word for word against the abstract (scripts/research.py verify)"
       - id: recall
         role: "Checks the repo has not already settled or tried this question."

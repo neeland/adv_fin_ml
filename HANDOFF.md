@@ -13,6 +13,11 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
   `src/afml/__main__.py`, `research/{lineage,questions,foundries,trials}.yml/jsonl`,
   `docs/{product,trust-layer,foundry,models,data-register,demo-audit}.md` + demo HTML,
   `scripts/{seed_trials,demo_audit}.py`, `tests/test_trust_layer.py` (25 tests).
+- **Citation graph (step 2 of the ResearchRabbit idea):** `scripts/research.py --citation` expands
+  each chapter's seeds through OpenAlex (forward + references, 6×200 finance-field pages),
+  `scripts/measure_citation.py --write` scores it. On the 8-paper gold list
+  (`research/citation_gold.yml`): keyword radar 0/8, citation graph 3/8 (38%). Doc
+  `docs/citation-graph.md`; tests in `tests/test_research.py`.
 - **Measured:** demo on DOGE 2022-10 best-of-48 rules: PSR 0.965, DSR 0.015, PBO 0.42 → fail.
   QA bank (`python -m afml qa -k 3`): source recall 100%, answer present 100%, MRR 0.92 (lexical
   retrieval, 12 questions — not an LLM score).
@@ -21,11 +26,15 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 ## Next after the trust layer
 
 1. Review and merge `feat/trust-layer` to `main`; add `uv run python -m afml check` to CI.
-2. Build the hosted audit page (CSV in, HTML out) from `afml.audit`; marked "not built" in
+2. Chapter 8, 14–17 notebooks still planned (see `docs/curriculum.md`); use `--citation` when
+   refreshing a chapter's reading queue.
+3. After adv_fin_ml: feed this repo's curated knowledge (claims, verdicts, papers, lineage,
+   model pins) into FaxMachine as a topic — searchable record, knowledge graph/ontology with
+   lineage to source.
+4. Build the hosted audit page (CSV in, HTML out) from `afml.audit`; marked "not built" in
    `docs/product.md`.
-3. Wire a sweep commit hook so `scripts/sweep.py` refuses to write results without recording
+5. Wire a sweep commit hook so `scripts/sweep.py` refuses to write results without recording
    trials; run Chronos-2 (adapter wired) in an `NNx` notebook after fees.
-4. Chapters 8, 14–17 notebooks still planned (see `docs/curriculum.md`).
 
 ## Done in PR #1 (merged)
 

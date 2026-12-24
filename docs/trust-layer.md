@@ -25,6 +25,7 @@ graph LR;
 | Data register | `afml.register` | `research/lineage.yml` | [data-register.md](data-register.md) | `afml register` |
 | Model hub | `afml.models` | `REGISTRY` in code | [models.md](models.md) | `afml models` |
 | Recall | `afml.recall` | indexes claims, notebooks, docs, hunts, trials | this page | `afml recall` |
+| Citation graph | `scripts/research.py --citation` | `research/citation_seeds.yml`, `research/citation_gold.yml` | [citation-graph.md](citation-graph.md) | `scripts/measure_citation.py` |
 | Question bank | `afml.questions` | `research/questions.yml` | [product.md](product.md) | `afml qa` |
 | Audit the backtest | `afml.audit` | any returns CSV | [product.md](product.md) | `afml audit` |
 | Agent foundries | `.claude/skills/*`, scripts | `research/foundries.yml` | [foundry.md](foundry.md) | `tests/test_foundry.py` |
@@ -90,3 +91,10 @@ and the claims resting on it. `afml register --write --fingerprints` renders
   rules each notebook reports, not invented.
 - Question-bank scores are in [product.md](product.md); they measure lexical retrieval, not an LLM,
   and must not be quoted as an LLM accuracy figure.
+- **Citation graph** (December 2026): OpenAlex expansion of 6 chapters' seeds (forward citations,
+  references, co-citation), ranked by seed links then chapter topic match. On the 8-paper gold
+  list of time-series foundation-model and limit-order-book papers: keyword radar **0/8**,
+  citation graph **3/8** (38%), union 3/8. Tuned once by adding two survey-neutral foundation
+  seeds (TimesFM, Chronos) and paging 6×200 finance-field citing works; the gold list was written
+  before the run. Details in [citation-graph.md](citation-graph.md). Five gold papers remain
+  missed, mostly because they do not cite the seeds or fall outside the top 25 after ranking.

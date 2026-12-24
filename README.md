@@ -58,6 +58,7 @@ Notebooks ending in `x` test a claim from a recent paper on this data, with your
 
 ```bash
 uv run python scripts/research.py               # what is new per chapter → docs/frontier.md (about 1 min, no keys)
+uv run python scripts/research.py --offline --citation  # expand the citation graph from research/citation_seeds.yml
 uv run python scripts/sweep.py run --workers 3  # repeat every experiment on 31 symbol-months (about 3.4 GB of downloads)
 uv run python scripts/sweep.py collect          # freeze the results the notebooks read
 ```
@@ -116,6 +117,7 @@ afml register && afml models && afml trials verify
 | Model hub | 8 foundation models pinned to Hugging Face commit SHAs (Chronos-2 adapter wired) | [models.md](docs/models.md) |
 | Recall + question bank | BM25 search over claims, trials, notebooks, docs, hunts; 12 scored questions | [product.md](docs/product.md) |
 | Agent foundries | named agent teams per workflow, checked in CI | [foundry.md](docs/foundry.md) |
+| Citation graph | seeds → OpenAlex citing + referenced works, ranked by seed links (3/8 gold vs 0/8 keyword radar) | [citation-graph.md](docs/citation-graph.md) |
 
 The demo on real data: the best of 48 rules on DOGE 2022-10 has PSR 0.965 but DSR 0.015, so the
 audit fails it after declaring the search. A pass is not an endorsement, and a hosted API, billing
@@ -145,11 +147,13 @@ docs/foundry.md           # agent teams per workflow (research/foundries.yml)
 docs/models.md            # pinned time-series foundation models (afml.models)
 docs/data-register.md     # dataset lineage with checksums (research/lineage.yml)
 docs/demo-audit.md        # real-data audit demo: PSR 0.965, DSR 0.015, verdict fail
+docs/citation-graph.md    # citation-graph discovery scored on the 8-paper gold list (3/8 vs 0/8)
 src/afml/audit.py         # AFML Proof: PSR, DSR, MinTRL, MinBTL, PBO report (markdown + HTML)
 src/afml/trials.py        # append-only hash-chained trial ledger
 src/afml/recall.py        # BM25 over claims, trials, notebooks, docs, bug hunts
 scripts/seed_trials.py    # seed research/trials.jsonl from research/results/*.csv
 scripts/demo_audit.py     # regenerate docs/demo-audit.md and .html from DOGE 2022-10
+scripts/measure_citation.py # score citation-graph discovery against research/citation_gold.yml
 ```
 
 ## Test
