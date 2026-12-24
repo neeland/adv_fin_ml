@@ -5,8 +5,7 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Now
 
-- **Branch:** `feat/trust-layer` — the Elicit/Benchling-inspired trust layer and AFML Proof audit
-  product. Not yet merged or pushed.
+- **Branch:** `main` — merged `feat/trust-layer` at `d896704` and pushed (27 Dec 2026).
 - **Last agent:** pi (DeepSeek V4.1 Flash), 2026-12-27.
 - **State:** `python -m afml` (version 0.2.0) exposes `audit`, `trials`, `recall`, `qa`, `register`,
   `models`, `check`. New: `src/afml/{trials,schema,register,models,recall,questions,audit}.py`,
@@ -36,7 +35,7 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Next after the trust layer
 
-1. Review and merge `feat/trust-layer` to `main`; add `uv run python -m afml check` to CI.
+1. ~~Merge `feat/trust-layer` to `main`~~ done (`d896704`); CI runs `python -m afml check`.
 2. Chapter 8, 14–17 notebooks still planned (see `docs/curriculum.md`); use `--citation` when
    refreshing a chapter's reading queue.
 3. After adv_fin_ml: feed this repo's curated knowledge (claims, verdicts, papers, lineage,
