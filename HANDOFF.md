@@ -5,11 +5,27 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
 
 ## Now
 
-- **Branch:** `claude/wiki-deep-decks` (deeper chapter decks and wiki pages). `claude/audit-and-tutor`
-  (PR #1) and `claude/github-wiki-script` are merged.
-- **Last agent:** Claude Code, 2026-12-21.
-- **State:** `scripts/publish_github_wiki.py` rebuilds the [GitHub wiki](https://github.com/neeland/adv_fin_ml/wiki)
-  from this repo; it pushes only with `--push`, from a clean checkout that matches `origin/main`.
+- **Branch:** `feat/trust-layer` — the Elicit/Benchling-inspired trust layer and AFML Proof audit
+  product. Not yet merged or pushed.
+- **Last agent:** pi (DeepSeek V4.1 Flash), 2026-12-27.
+- **State:** `python -m afml` (version 0.2.0) exposes `audit`, `trials`, `recall`, `qa`, `register`,
+  `models`, `check`. New: `src/afml/{trials,schema,register,models,recall,questions,audit}.py`,
+  `src/afml/__main__.py`, `research/{lineage,questions,foundries,trials}.yml/jsonl`,
+  `docs/{product,trust-layer,foundry,models,data-register,demo-audit}.md` + demo HTML,
+  `scripts/{seed_trials,demo_audit}.py`, `tests/test_trust_layer.py` (25 tests).
+- **Measured:** demo on DOGE 2022-10 best-of-48 rules: PSR 0.965, DSR 0.015, PBO 0.42 → fail.
+  QA bank (`python -m afml qa -k 3`): source recall 100%, answer present 100%, MRR 0.92 (lexical
+  retrieval, 12 questions — not an LLM score).
+- **Still the real baton:** `scripts/publish_github_wiki.py` rebuilds the GitHub wiki from this repo.
+
+## Next after the trust layer
+
+1. Review and merge `feat/trust-layer` to `main`; add `uv run python -m afml check` to CI.
+2. Build the hosted audit page (CSV in, HTML out) from `afml.audit`; marked "not built" in
+   `docs/product.md`.
+3. Wire a sweep commit hook so `scripts/sweep.py` refuses to write results without recording
+   trials; run Chronos-2 (adapter wired) in an `NNx` notebook after fees.
+4. Chapters 8, 14–17 notebooks still planned (see `docs/curriculum.md`).
 
 ## Done in PR #1 (merged)
 

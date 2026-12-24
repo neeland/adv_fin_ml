@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "afml"
-version = "0.1.0"
+version = "0.2.0"
 description = "Advances in Financial Machine Learning (López de Prado), learned in code: one notebook per chapter on real, dirty tick data"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -34,6 +34,9 @@ dev = [
 datasets = ["numerapi>=2.19"]
 # Optional: `uv sync --group tutor` lets the Jupyter MCP server see and run your open notebook
 tutor = ["jupyter-collaboration>=4", "jupyter-mcp-tools>=0.1"]
+
+[project.scripts]
+afml = "afml.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

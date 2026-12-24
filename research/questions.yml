@@ -1,0 +1,51 @@
+# Scored question bank over the repo (python -m afml qa). Each question names the file that must
+# supply the answer and a word the answer must contain. Used by tests and reported in docs/product.md.
+
+- id: q01-chapter-7
+  question: Which method is taught in chapter 7 and where is it tested?
+  source: docs/curriculum.md
+  contains: PurgedKFold
+- id: q02-pbo-bug
+  question: What was the bug in the probability of backtest overfitting calculation?
+  source: exercises/bug_hunts/pbo_bug.py
+  contains: rank
+- id: q03-embargo-bug
+  question: Where should the embargo start relative to the purge gap?
+  source: exercises/bug_hunts/embargo_bug.py
+  contains: purge
+- id: q04-cusum-verdict
+  question: Does CUSUM filtering with triple-barrier labels make money after costs?
+  source: claims.yml#ch03-cusum-triple-barrier-wins
+  contains: not supported
+- id: q05-overlap
+  question: How much momentum is just overlapping rows?
+  source: claims.yml#ch04-overlap-inflates-momentum
+  contains: overlap
+- id: q06-leaky-oracle
+  question: Do overfitting tests notice a look-ahead bug?
+  source: claims.yml#ch11-leaky-oracle-passes
+  contains: leak
+- id: q07-sharpe-inference
+  question: How badly does assuming i.i.d. Normal returns distort Sharpe inference?
+  source: claims.yml#ch14-sharpe-inference-pitfalls
+  contains: ar1
+- id: q08-roughness
+  question: Is rough volatility a fact or an artefact of estimation?
+  source: claims.yml#ch05-roughness-is-an-artefact
+  contains: artefact
+- id: q09-data-source
+  question: Which public data sources beyond Binance trades does the repo use?
+  source: docs/datasets.md
+  contains: numerai
+- id: q10-model-hub
+  question: Which foundation models are pinned for time-series forecasting baselines?
+  source: docs/models.md
+  contains: chronos
+- id: q11-data-register
+  question: What terms apply to the frozen 31 symbol-month Binance panel and what loader reads it?
+  source: docs/data-register.md
+  contains: load_trades
+- id: q12-trial-ledger
+  question: Why must every trial be recorded in the hash-chained ledger before computing the deflated Sharpe ratio?
+  source: docs/trust-layer.md
+  contains: trials
