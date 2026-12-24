@@ -10,6 +10,24 @@ _SAID = re.compile(r"\[\[([^|\]]+)\|([^\]]+)\]\]")  # [[shown|spoken]]
 
 # What the voice reads differently from what the subtitle shows. "eh" is the letter A.
 _SPOKEN = [
+    # acronyms and names the voice would otherwise spell or blur; spoken forms keep narration natural
+    (r"\bMinTRL\b", "min T R L"),
+    (r"\bMinBTL\b", "min B T L"),
+    (r"\bPR-AUC\b", "P R eh you see"),
+    (r"\bPSR\b", "P S R"),
+    (r"\bDSR\b", "D S R"),
+    (r"\bPBO\b", "P B O"),
+    (r"\bVCP\b", "V C P"),
+    (r"\bMCP\b", "M C P"),
+    (r"\bLLM\b", "L L M"),
+    (r"\bMRR\b", "M R R"),
+    (r"\bverify_claim\b", "verify claim"),
+    (r"vcp-0\.1", "V C P zero point one"),
+    (r"\b2024/25\b", "twenty twenty four to twenty five"),
+    (r"\bR(?=\d)", "rand "),
+    (r"\s*→\s*", " to "),
+    (r"\s*·\s*", ", "),
+    (r"\s*—\s*|\s*–\s*", ", "),
     (r"\bk-th\b|\bk th\b", "kayth"),
     (r"\bt-th\b", "teeth"),
     (r"\bJarque[- ]Bera\b", "Zhark Berra"),
@@ -24,7 +42,7 @@ _SPOKEN = [
     (r"(\d)\s*[–−]\s*(\d)", r"\1 to \2"),
     (r"\$([\d.,]*\d)( (?:thousand|million|billion))?", r"\1\2 dollars"),
     (r"\s*%", " percent"), (r"\s*≈\s*", " about "), (r"\s*×\s*", " times "), (r"−\s*", "minus "),
-    (r"±\s*", "plus or minus "), (r"σ", "sigma"), (r"τ", "tau"),
+    (r"±\s*", "plus or minus "), (r"\s*σ\s*", " sigma "), (r"\s*τ\s*", " tau "),
     # the letter "a" as a symbol: at the end of a clause, or before a word no article can precede
     (r"\ba(?=\s*[,.;:?!)]|\s*$)", "eh"),
     (r"\ba(?= (?:is|equals?|equal to|times|plus|minus|over|and b|sigmas?|squared)\b)", "eh"),
@@ -49,7 +67,7 @@ def say_as(text: str) -> str:
         out.append(s)
         if i + 2 < len(parts):
             out.append(parts[i + 2])
-    return "".join(out)
+    return re.sub(r"[ \t]+", " ", "".join(out)).strip()
 
 
 def split_cues(text: str) -> tuple[str, list[tuple[str, int]]]:

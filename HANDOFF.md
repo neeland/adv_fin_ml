@@ -41,6 +41,11 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
   trust layer, AFML Proof (PSR 0.965 → DSR 0.015, PBO 0.42), citation graph (3/8 vs 0/8), fraud
   graph (row PR-AUC 0.124 → 0.974, recall@5% 26.1% → 98.5%, placebo 0.135), OpenVerify verification
   layer (VCP, code-grounded checks, LLM verifier, fast verifier, harness, MCP + Lambda endpoint).
+- Voice quality pass (24 Dec 2026): kept Kokoro's top-graded `af_heart` voice; added natural
+  spoken forms for acronyms and symbols in `videos/speech_text.py` (PSR, DSR, PBO, MinTRL, MinBTL,
+  VCP, MCP, LLM, MRR, verify_claim, R27.8 → rand, arrows, middle dots, 2024/25) and re-rendered
+  the progress scenes, splicing them into ch01/ch02/ch03 MP4s and SRTs. `tests/test_videos.py`
+  now checks the pronunciations.
 - Rendered both new scenes at 1080p60 and appended them to `data/cache/video/ch02.mp4` (~39.1 min)
   and `ch03.mp4` (~30.2 min), with merged `.srt` (751 and 570 cues). `tests/test_videos.py` passes.
 - Added **Chapter 1 lecture** `videos/ch01.py` (10 scenes, 7.7 min, 1080p60) with real DOGE/USDT

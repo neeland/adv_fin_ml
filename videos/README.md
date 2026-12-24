@@ -20,6 +20,13 @@ fast verifier trained on the ledger, sample-and-verify harness, MCP `verify_clai
 endpoint). Every number spoken is in `docs/product.md`, `docs/citation-graph.md`,
 `docs/fraud-graph.md`, `docs/OPENVERIFY.md` or `research/claims.yml`.
 
+Voice: the lectures use Kokoro-82M's highest-graded voice ``af_heart`` (grade A in the Kokoro voice
+table) at speed 0.95, with local synthesis and cached WAVs. ``videos/speech_text.py`` spells acronyms
+and symbols the way a narrator says them (PSR → "P S R", MinTRL → "min T R L", → → "to", · → pause,
+2024/25 → "twenty twenty four to twenty five", R27.8 → "rand 27.8", vcp-0.1 → "V C P zero point one")
+so nothing is read as punctuation or an initialism. The progress scenes were re-voiced on
+24 Dec 2026 and spliced into the finished MP4s and SRTs.
+
 Re-render one chapter (needs the optional `video` group, plus the local Kokoro models and tts cache
 under `data/cache`):
 

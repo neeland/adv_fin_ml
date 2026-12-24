@@ -151,3 +151,10 @@ def test_ch01_real_audit_numbers_match_the_data():
     code = (VIDEOS / "ch01.py").read_text()
     for piece in ("9,662,943", "29 Oct", "23.7%", "95.3%", "73.2%"):
         assert piece in code
+
+
+def test_narration_spells_symbols_and_acronyms_naturally():
+    assert say_as("PSR 0.965 → DSR 0.015 · PBO 0.42") == "P S R 0.965 to D S R 0.015, P B O 0.42"
+    assert "min T R L" in say_as("MinTRL and MinBTL") and "M C P" in say_as("over MCP")
+    assert "verify claim" in say_as("verify_claim") and "zero point one" in say_as("vcp-0.1")
+    assert "rand 27.8" in say_as("R27.8 billion")
