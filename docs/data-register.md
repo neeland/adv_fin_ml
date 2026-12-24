@@ -11,6 +11,7 @@ Every dataset the book runs on: where it comes from, on what terms, the code tha
 | **ken-french** · Ken French Data Library (equity factors and portfolios) | [Kenneth R. French, Dartmouth](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) · Public academic data; cite French (2024) | `afml.public.french` | `research/panel.csv` | 06_ensembles, 07_purged_cv | — |
 | **fred** · FRED macroeconomic series | [Federal Reserve Bank of St. Louis](https://fred.stlouisfed.org/) · Public; series of record | `afml.public.fred` | `research/panel.csv` | 07_purged_cv | — |
 | **numerai-v6** · Numerai v6.0 tournament data | [Numerai](https://numer.ai/) · Public tournament data, no employer or client data | `afml.public.numerai` | `research/panel.csv` | 07_purged_cv | — |
+| **capitalmarketsfraud** · CapitalMarketsFraud synthetic transfer graph (rings and money mules) | [dattaraj/CapitalMarketsFraud on Hugging Face, revision 0902dba6a03a3](https://huggingface.co/datasets/dattaraj/CapitalMarketsFraud) · Synthetic teaching data, no real people or accounts; dataset card terms | `afml.graph_fraud.load_fraud` | `docs/fraud-graph.md` | 19x_fraud_graph | `ch19-graph-fraud-relation` |
 
 ## Lineage
 
@@ -32,6 +33,9 @@ graph LR;
   D4["numerai-v6"];
   D4 --> L4["numerai()"];
   L4 --> A4_0["panel.csv"];
+  D5["capitalmarketsfraud"];
+  D5 --> L5["load_fraud()"];
+  L5 --> A5_0["fraud-graph.md"];
 ```
 
 ## Checksums
@@ -56,3 +60,4 @@ graph LR;
 | `research/panel.csv` | `d6dfc814ec14d475` |
 | `research/panel.csv` | `d6dfc814ec14d475` |
 | `research/panel.csv` | `d6dfc814ec14d475` |
+| `docs/fraud-graph.md` | `1b873ee9453403e2` |

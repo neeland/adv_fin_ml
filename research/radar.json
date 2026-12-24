@@ -9642,6 +9642,22 @@
    "abstract": "The authors examine the optimal combination of time-series (absolute) and cross-sectional (relative) momentum in a pure trend-following strategy. They show that the solution depends on two main inputs: (1) the signal (trend) strengths of and (2) the covariances between the different instruments in the investment universe. Time-series momentum leads to superior results when all instruments have similar trends and correlations are low. Conversely, cross-sectional momentum (relative momentum) is preferable in periods in which the correlations are high and the dispersion in the signals is large. The authors construct an (ex ante) optimal momentum portfolio and provide empirical evidence that an (ex ante) optimal dynamic allocation to absolute and relative trends outperforms (ex post) the pure time-series and cross-sectional strategies. Based on data for 59 futures covering all major asset classes between 2000 and 2018, they find that the average optimal allocation to time-series (cross-sectional) momentum is around 80% (20%). TOPICS:Statistical methods, portfolio construction, performance measurement Key Findings ▪ A trend follower should dynamically amend the allocation to time-series and cross-sectional trends to adapt to the changing market conditions. ▪ The ex ante optimal allocation to time-series and cross-sectional trends depends on the trend strengths of and the covariances between the instruments traded. ▪ The higher the trend dispersion and the correlation between the instruments the more a trend follower should weight cross-sectional trend bets ceteris paribus.",
    "citations": 5,
    "first_seen": "2026-12-24"
+  },
+  "arxiv:2411.05815": {
+   "id": "arxiv:2411.05815",
+   "title": "Graph Neural Networks for Financial Fraud Detection: A Review",
+   "authors": [
+    "Dawei Cheng",
+    "Yao Zou",
+    "Sheng Xiang",
+    "Changjun Jiang"
+   ],
+   "published": "2024-11-01",
+   "venue": "Frontiers of Computer Science 2025",
+   "url": "https://arxiv.org/abs/2411.05815",
+   "abstract": "The landscape of financial transactions has grown increasingly complex due to the expansion of global economic integration and advancements in information technology. This complexity poses greater challenges in detecting and managing financial fraud. This review explores the role of Graph Neural Networks (GNNs) in addressing these challenges by proposing a unified framework that categorizes existing GNN methodologies applied to financial fraud detection. Specifically, by examining a series of detailed research questions, this review delves into the suitability of GNNs for financial fraud detection, their deployment in real-world scenarios, and the design considerations that enhance their effectiveness. This review reveals that GNNs are exceptionally adept at capturing complex relational patterns and dynamics within financial networks, significantly outperforming traditional fraud detection methods. Unlike previous surveys that often overlook the specific potentials of GNNs or address them only superficially, our review provides a comprehensive, structured analysis, distinctly focusing on the multifaceted applications and deployments of GNNs in financial fraud detection. This review not only highlights the potential of GNNs to improve fraud detection mechanisms but also identifies current gaps and outlines future research directions to enhance their deployment in financial systems. Through a structured review of over 100 studies, this review paper contributes to the understanding of GNN applications in financial fraud detection, offering insights into their adaptability and potential integration strategies.",
+   "citations": null,
+   "first_seen": "2026-12-24"
   }
  },
  "citation_graph": {

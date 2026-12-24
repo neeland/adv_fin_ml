@@ -166,3 +166,25 @@
     signed trade count averages 0.827 ([0.796, 0.853]). Measured minus predicted volatility
     roughness is +0.328 ([+0.255, +0.390]) because 2*H0 - 3/2 turns negative (-0.235); by
     contrast, volume roughness H_volume = 0.114 matches H0 - 1/2 = 0.133 (gap -0.019, [-0.055, +0.014]).
+
+- id: ch19-graph-fraud-relation
+  chapter: "19"
+  source: arxiv:2411.05815
+  claim: Graph methods capture relational patterns in financial networks and significantly outperform traditional fraud detection.
+  quote: significantly outperforming traditional fraud detection methods
+  status: established
+  test: >-
+    Supported if, on the pinned CapitalMarketsFraud edge list with whole fraud schemes (rings, mule
+    clusters and customer communities; 68 groups) held out across 5 folds, adding graph features to
+    the row-only model raises PR-AUC by at least 0.10 and raises the share of fraud caught at the
+    top-5% alert budget by at least 20 percentage points. Mixed if only one holds; not supported
+    otherwise.
+  experiment: 19x_fraud_graph
+  verdict: supported
+  finding: >-
+    On 24,726 synthetic transfers (851 fraud, 3.4%) with whole schemes held out across 5 folds,
+    row-only HistGradientBoosting reaches PR-AUC 0.124 and catches 26.1% of fraud at the top-5%
+    alert budget. Adding graph features raises these to 0.974 and 98.5% (graph-only 0.971 and
+    99.3%); a placebo with shuffled graph features stays at 0.135 and 25.0%. This tests hand-built
+    graph features on a deliberately clear synthetic network, not a GNN, so it directs the
+    review's claim rather than being a verdict on GNN architectures.

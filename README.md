@@ -55,6 +55,7 @@ Notebooks ending in `x` test a claim from a recent paper on this data, with your
 | `14x_sharpe_inference` | How badly does assuming i.i.d. Normal returns distort Sharpe inference (MinTRL, power, oFDR)? | ch. 14 |
 | `18x_entropy_of_the_tape` | How random is the tape, trade by trade? | ch. 18 |
 | `19x_order_flow_memory` | Does one number explain order flow and volatility? | ch. 19 |
+| `19x_fraud_graph` | Is fraud a property of relationships? Graph features vs row-only on held-out schemes | ch. 19 |
 
 ```bash
 uv run python scripts/research.py               # what is new per chapter → docs/frontier.md (about 1 min, no keys)
@@ -148,6 +149,7 @@ docs/models.md            # pinned time-series foundation models (afml.models)
 docs/data-register.md     # dataset lineage with checksums (research/lineage.yml)
 docs/demo-audit.md        # real-data audit demo: PSR 0.965, DSR 0.015, verdict fail
 docs/citation-graph.md    # citation-graph discovery scored on the 8-paper gold list (3/8 vs 0/8)
+docs/fraud-graph.md       # graph features vs row-only fraud detection on held-out schemes
 src/afml/audit.py         # AFML Proof: PSR, DSR, MinTRL, MinBTL, PBO report (markdown + HTML)
 src/afml/trials.py        # append-only hash-chained trial ledger
 src/afml/recall.py        # BM25 over claims, trials, notebooks, docs, bug hunts

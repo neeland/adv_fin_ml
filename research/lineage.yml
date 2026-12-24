@@ -57,3 +57,13 @@ datasets:
     artefacts: [research/panel.csv]
     notebooks: [07_purged_cv]
     claims: []
+  - id: capitalmarketsfraud
+    title: "CapitalMarketsFraud synthetic transfer graph (rings and money mules)"
+    source: "dattaraj/CapitalMarketsFraud on Hugging Face, revision 0902dba6a03a3"
+    url: https://huggingface.co/datasets/dattaraj/CapitalMarketsFraud
+    terms: "Synthetic teaching data, no real people or accounts; dataset card terms"
+    loader: afml.graph_fraud.load_fraud
+    artefacts: [docs/fraud-graph.md]
+    notebooks: [19x_fraud_graph]
+    claims: [ch19-graph-fraud-relation]
+    note: "Pinned revision; role/kind/community columns are ground truth used only for held-out groups."

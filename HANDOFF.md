@@ -23,6 +23,17 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
   retrieval, 12 questions — not an LLM score).
 - **Still the real baton:** `scripts/publish_github_wiki.py` rebuilds the GitHub wiki from this repo.
 
+## Graph fraud experiment (branch feat/trust-layer)
+
+- Added `src/afml/graph_fraud.py`, `notebooks/19x_fraud_graph.py/.ipynb`, `tests/test_graph_fraud.py`,
+  dataset `capitalmarketsfraud` in `research/lineage.yml`, claim `ch19-graph-fraud-relation`
+  (arXiv:2411.05815, verdict supported), `docs/fraud-graph.md`.
+- Measured on 24,726 synthetic transfers (851 fraud), 68 scheme groups held out, 5 folds:
+  row-only PR-AUC 0.124 / recall@5% 26.1%; row+graph 0.974 / 98.5%; graph-only 0.971 / 99.3%;
+  shuffled-graph placebo 0.135 / 25.0%. Honest limits: synthetic, transductive graph features,
+  not a GNN.
+- Branch also pushed to origin (`feat/trust-layer`); nothing merged to main.
+
 ## Next after the trust layer
 
 1. Review and merge `feat/trust-layer` to `main`; add `uv run python -m afml check` to CI.

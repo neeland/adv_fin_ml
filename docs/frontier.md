@@ -380,6 +380,13 @@ Experiment: [`18x_entropy_of_the_tape`](../notebooks/18x_entropy_of_the_tape.ipy
 
 Experiment: [`19x_order_flow_memory`](../notebooks/19x_order_flow_memory.ipynb). Signed dollar flow is genuinely persistent in 30/31 symbol-months (plain slope 0.567 vs shuffled 0.515), yet its two-part H0 averages 0.633 (95% CI [0.602, 0.670]), below 0.75, while signed trade count averages 0.827 ([0.796, 0.853]). Measured minus predicted volatility roughness is +0.328 ([+0.255, +0.390]) because 2*H0 - 3/2 turns negative (-0.235); by contrast, volume roughness H_volume = 0.114 matches H0 - 1/2 = 0.133 (gap -0.019, [-0.055, +0.014]).
 
+**✅ Graph methods capture relational patterns in financial networks and significantly outperform traditional fraud detection.**  
+[Graph Neural Networks for Financial Fraud Detection: A Review](https://arxiv.org/abs/2411.05815) · Cheng et al. 2024 · *established*
+
+> significantly outperforming traditional fraud detection methods
+
+Experiment: [`19x_fraud_graph`](../notebooks/19x_fraud_graph.ipynb). On 24,726 synthetic transfers (851 fraud, 3.4%) with whole schemes held out across 5 folds, row-only HistGradientBoosting reaches PR-AUC 0.124 and catches 26.1% of fraud at the top-5% alert budget. Adding graph features raises these to 0.974 and 98.5% (graph-only 0.971 and 99.3%); a placebo with shuffled graph features stays at 0.135 and 25.0%. This tests hand-built graph features on a deliberately clear synthetic network, not a GNN, so it directs the review's claim rather than being a verdict on GNN architectures.
+
 | Reading queue | Venue | Cited |
 |---|---|---|
 | [Diffusive in plain sight: An inconspicuous law of market impact](https://arxiv.org/abs/2606.07059) · Bonart 2026 | arXiv preprint | – |
