@@ -1,0 +1,69 @@
+# Data and result register. Rendered into docs/data-register.md by `python -m afml register --write`.
+# Each dataset: where it comes from, on what terms, the loader that turns it into a DataFrame, the
+# committed artefacts it produced, the notebooks that use it and the claims that rest on it.
+
+datasets:
+  - id: doge-usdt-2022-10
+    title: "DOGE/USDT perpetual, October 2022 (Binance aggTrades)"
+    source: "Obliviongt/binance-futures-aggtrades (Hugging Face) · fallback data.binance.vision"
+    url: https://huggingface.co/datasets/Obliviongt/binance-futures-aggtrades
+    terms: "Public exchange trade data; data/ is never committed (rule 4)"
+    loader: afml.data.load_trades
+    artefacts: [research/results/*.csv]
+    notebooks: [01_data, 02a_bars, 02b_event_sampling, 03_labelling, 04_sample_weights,
+                05_fractional_differentiation, 06_ensembles, 07_purged_cv]
+    claims: [ch03-cusum-triple-barrier-wins, ch04-overlap-inflates-momentum,
+             ch05-roughness-is-an-artefact, ch11-leaky-oracle-passes,
+             ch14-sharpe-inference-pitfalls, ch18-randomness-grows-with-aggregation,
+             ch19-flow-persistence]
+    note: "Known defect: one pump day is missing from the published Hugging Face copy (notebook 01)."
+  - id: binance-panel-31
+    title: "Frozen 31 symbol-month panel of Binance perpetual aggTrades"
+    source: "research/panel.csv (chosen by rule before seeing any result, scripts/sweep.py)"
+    url: https://data.binance.vision/
+    terms: "Public exchange trade data"
+    loader: afml.data.load_trades
+    artefacts: [research/panel.csv, research/results/*.csv]
+    notebooks: ["*"]
+    claims: [ch03-cusum-triple-barrier-wins, ch03-no-basis-for-deployment,
+             ch04-overlap-inflates-momentum, ch05-roughness-is-an-artefact,
+             ch11-leaky-oracle-passes, ch14-sharpe-inference-pitfalls,
+             ch18-randomness-grows-with-aggregation, ch19-flow-persistence]
+    note: "Sweeps run through scripts/sweep.py; results written only by `sweep.py collect`."
+  - id: ken-french
+    title: "Ken French Data Library (equity factors and portfolios)"
+    source: "Kenneth R. French, Dartmouth"
+    url: https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html
+    terms: "Public academic data; cite French (2024)"
+    loader: afml.public.french
+    artefacts: [research/panel.csv]
+    notebooks: [06_ensembles, 07_purged_cv]
+    claims: []
+  - id: fred
+    title: "FRED macroeconomic series"
+    source: "Federal Reserve Bank of St. Louis"
+    url: https://fred.stlouisfed.org/
+    terms: "Public; series of record"
+    loader: afml.public.fred
+    artefacts: [research/panel.csv]
+    notebooks: [07_purged_cv]
+    claims: []
+  - id: numerai-v6
+    title: "Numerai v6.0 tournament data"
+    source: "Numerai"
+    url: https://numer.ai/
+    terms: "Public tournament data, no employer or client data"
+    loader: afml.public.numerai
+    artefacts: [research/panel.csv]
+    notebooks: [07_purged_cv]
+    claims: []
+  - id: capitalmarketsfraud
+    title: "CapitalMarketsFraud synthetic transfer graph (rings and money mules)"
+    source: "dattaraj/CapitalMarketsFraud on Hugging Face, revision 0902dba6a03a3"
+    url: https://huggingface.co/datasets/dattaraj/CapitalMarketsFraud
+    terms: "Synthetic teaching data, no real people or accounts; dataset card terms"
+    loader: afml.graph_fraud.load_fraud
+    artefacts: [docs/fraud-graph.md]
+    notebooks: [19x_fraud_graph]
+    claims: [ch19-graph-fraud-relation]
+    note: "Pinned revision; role/kind/community columns are ground truth used only for held-out groups."

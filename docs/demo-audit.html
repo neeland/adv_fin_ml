@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset='utf-8'><title>AFML Proof — demo audit</title><style>body{background:transparent;color:#1b1f24;font:15px/1.5 system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #d0d7de;padding:.4rem .5rem;text-align:left}code{background:rgba(127,127,127,.12);padding:.1em .3em;border-radius:4px}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:1.6rem}</style></head><body><h1>AFML Proof — demo audit</h1>
+<p><strong>Verdict: ❌ fail</strong> · AFML Proof 0.2.0 · 2026-12-24</p>
+<li><strong>returns:</strong> DOGE/USDT perpetual 2022-10, best of 48 rules (trend 50, hold 5), net of 10 bps fees</li>
+<li><strong>source:</strong> afml.data.load_trades → 3,000 dollar bars → afml.experiments.rule_search</li>
+<li><strong>trials:</strong> 48 rules (trend/reversal × 6 look-backs × 4 holds)</li>
+<li><strong>Returns:</strong> 3000 observations, per-observation Sharpe 0.0235 (≈ 0.37 annualised at 252 periods/year)</li>
+<li><strong>Trials declared:</strong> 48 · trial Sharpe dispersion 0.0229 principal</li>
+<li><strong>Autocorrelation (lag-1):</strong> -0.010 · <strong>skew</strong> 27.179 · <strong>excess kurtosis</strong> 1176.09</li>
+<h2>Headline numbers</h2>
+<table>
+<tr><th>Test</th><th>Value</th><th>Meaning</th><th>Reference</th></tr>
+<tr><td>PSR</td><td>0.965</td><td>P[true Sharpe &gt; 0], adjusted for skew, kurtosis, AR(1)</td><td>AFML 14.7.2; Bailey &amp; López de Prado (2012), SSRN 1821643</td></tr>
+<tr><td>DSR</td><td>0.015</td><td>P[true Sharpe &gt; best Sharpe luck would give after the search]</td><td>AFML 14.7.3; Bailey &amp; López de Prado (2014), SSRN 2460551</td></tr>
+<tr><td>MinTRL</td><td>2,488 obs</td><td>observations needed to trust Sharpe &gt; 0 at 95%</td><td>Bailey &amp; López de Prado (2012), SSRN 1821643</td></tr>
+<tr><td>MinBTL</td><td>5 obs</td><td>sample size below which the search alone can reach this Sharpe</td><td>AFML 11.5; Bailey et al. (2014), SSRN 2308659</td></tr>
+<tr><td>PBO</td><td>0.42</td><td>share of splits where the in-sample winner is below median out of sample</td><td>AFML 11.6, 12; Bailey et al. (2017), SSRN 2326253</td></tr>
+</table>
+<h2>Why this verdict</h2>
+<li>DSR 0.015 &lt; 0.95: not distinguishable from the best of 48 skill-less tries (expected max Sharpe 0.052 per observation)</li>
+<li>PBO 0.42 ≤ 0.5: the in-sample winner stays above the median out of sample more often than not</li>
+<h2>What this does not say</h2>
+<p>A pass says the track record is unlikely given the number of trials declared. It is not a forecast, not investment advice, and it is only as honest as the trial count: an undeclared search deflates nothing. Count every parameter, rule, feature and dataset you tried openly (AFML 11.5, 14.7).</p></body></html>

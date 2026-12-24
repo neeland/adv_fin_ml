@@ -17,12 +17,23 @@ Verdicts: ✅ supported here · ❌ not supported here · ⚖️ mixed · 🟡 n
 
 | Reading queue | Venue | Cited |
 |---|---|---|
-| [Algorithmic crypto trading using information-driven bars, triple barrier labeling and deep learning](https://doi.org/10.1186/s40854-025-00866-w) · Grądzki et al. 2025 | Financial Innovation | 8 |
+| [Algorithmic crypto trading using information-driven bars, triple barrier labeling and deep learning](https://doi.org/10.1186/s40854-025-00866-w) · Grądzki et al. 2025 | Financial Innovation | 10 |
 | [Event prediction within directional change framework using a CNN-LSTM model](https://doi.org/10.1007/s00521-022-07687-3) · Rostamian & O’Hara 2022 | Neural Computing and Applications | 95 |
 | [The Hidden Constant of Market Rhythms: How $1-1/e$ Defines Scaling in Intrinsic Time](https://arxiv.org/abs/2511.14408) · Houweling 2025 | arXiv preprint | 0 |
 | [Multi-objective genetic programming-based algorithmic trading, using directional changes and a modified sharpe ratio score for identifying optimal trading strategies](https://doi.org/10.1007/s10462-025-11390-9) · Long et al. 2026 | Artificial Intelligence Review | 4 |
 | [A genetic algorithm for the optimization of multi-threshold trading strategies in the directional changes paradigm](https://doi.org/10.1007/s10462-025-11419-z) · Salman et al. 2025 | Artificial Intelligence Review | 4 |
 | [Resolving Illiquidity Liveness Deadlocks and Spectral Indefiniteness in Asynchronous Cross-Market Quantitative Systems: Timeout-Bounded Subordinated Volume Clocks, Higham-Projected Hayashi-Yoshida Covariance, and Discrete Exchange Lot Quantization](https://doi.org/10.2139/ssrn.7684918) · Hashimoto 2026 | SSRN Electronic Journal | 0 |
+
+**Citation graph (connected to this chapter's seeds, not reviewed):**
+
+| Paper | Venue | Cites seeds | Cited by seeds |
+|---|---|---|---|
+| [The Theory of Intrinsic Time: A Primer](https://arxiv.org/abs/2406.07354) · Glattfelder & Olsen 2024 | RePEc: Research Papers in Economics | 0 | 1 |
+| [Instantaneous Volatility Seasonality of High-Frequency Markets in Directional-Change Intrinsic Time](https://doi.org/10.3390/jrfm12020054) · Petrov et al. 2019 | Journal of risk and financial management | 0 | 1 |
+| [Agent-based modelling in directional-change intrinsic time](https://doi.org/10.1080/14697688.2019.1669809) · Petrov et al. 2019 | Quantitative Finance | 0 | 1 |
+| [Robust inference for nondestructive one‐shot device testing under step‐stress model with exponential lifetimes](https://doi.org/10.1002/qre.3287) · Balakrishnan et al. 2023 | Quality and Reliability Engineering International | 0 | 1 |
+| [Intrinsic Time Directional-Change Methodology in Higher Dimensions](https://doi.org/10.2139/ssrn.3440628) · Petrov et al. 2019 | SSRN Electronic Journal | 0 | 1 |
+| [A Modern Paradigm for Algorithmic Trading](https://arxiv.org/abs/2501.06032) · Glattfelder et al. 2025 | RePEc: Research Papers in Economics | 0 | 1 |
 
 ## Chapter 3 · Labelling
 
@@ -46,10 +57,21 @@ Experiment: [`03x_bars_and_labels`](../notebooks/03x_bars_and_labels.ipynb). Eve
 |---|---|---|
 | [Bar construction, triple-barrier labelling and robust machine-learning prediction in cryptocurrency futures](https://doi.org/10.1080/23322039.2026.2749158) · Pindza & Mashele 2026 | Cogent Economics & Finance | 0 |
 | [Signal Refinement in Seasonal Bitcoin Trading: Evidence from a Meta-Labeling Framework](https://doi.org/10.21203/rs.3.rs-11658745/v1) · Sood & Bhushan 2026 | Research Square | 0 |
-| [Algorithmic crypto trading using information-driven bars, triple barrier labeling and deep learning](https://doi.org/10.1186/s40854-025-00866-w) · Grądzki et al. 2025 | Financial Innovation | 8 |
+| [Algorithmic crypto trading using information-driven bars, triple barrier labeling and deep learning](https://doi.org/10.1186/s40854-025-00866-w) · Grądzki et al. 2025 | Financial Innovation | 10 |
 | [Stock Price Prediction Using Triple Barrier Labeling and Raw OHLCV Data: Evidence from Korean Markets](https://arxiv.org/abs/2504.02249) · Kang 2025 | arXiv | 10 |
 | [Supervised Autoencoders with Fractionally Differentiated Features and Triple Barrier Labelling Enhance Predictions on Noisy Data](https://arxiv.org/abs/2411.12753) · Bieganowski & Ślepaczuk 2024 | RePEc: Research Papers in Economics | 4 |
 | [Enhanced Genetic-Algorithm-Driven Triple Barrier Labeling Method and Machine Learning Approach for Pair Trading Strategy in Cryptocurrency Markets](https://doi.org/10.3390/math12050780) · Fu et al. 2024 | Mathematics | 13 |
+
+**Citation graph (connected to this chapter's seeds, not reviewed):**
+
+| Paper | Venue | Cites seeds | Cited by seeds |
+|---|---|---|---|
+| [Bar construction, triple-barrier labelling and robust machine-learning prediction in cryptocurrency futures](https://doi.org/10.1080/23322039.2026.2749158) · Pindza & Mashele 2026 | Cogent Economics & Finance | 1 | 0 |
+| [Deep learning and NLP in cryptocurrency forecasting: Integrating financial, blockchain, and social media data](https://doi.org/10.1016/j.ijforecast.2025.02.007) · Gurgul et al. 2025 | International Journal of Forecasting | 0 | 2 |
+| [AI for Web3 ecosystems: A socio-technical conceptual framework](https://doi.org/10.1016/j.ijinfomgt.2026.103118) · Zhu et al. 2026 | International Journal of Information Management | 1 | 0 |
+| [Sample reconstruction and prediction of stock time series based on trend structure extraction](https://doi.org/10.1016/j.jfds.2026.100204) · Lyu et al. 2026 | The Journal of Finance and Data Science | 1 | 0 |
+| [A Frequency-Controlled Comparison of Tick- and Minute-Based Information Bars for Cryptocurrency Markets](https://arxiv.org/abs/2608.26158) · Fayyaz et al. 2026 | arXiv | 1 | 0 |
+| [Learnable Wavelet Transform with Quadrature Mirror Filters for Buy-Sell Trend Classification in the Brazilian Stock Market](https://doi.org/10.1007/978-3-032-39892-5_18) · Teodoro & Lima 2026 | Lecture Notes in Computer Science | 1 | 0 |
 
 ## Chapter 4 · Sample weights
 
@@ -71,6 +93,17 @@ Experiment: [`04x_overlapping_returns`](../notebooks/04x_overlapping_returns.ipy
 | [Real-Time Macro Information and Bond Return Predictability: A Weighted Group Deep Learning Approach](https://doi.org/10.1093/jjfinec/nbag023) · Fan et al. 2026 | Journal of Financial Econometrics | 6 |
 | [VibeVideoAgent: Closing the Perceptual Loop for Code-Driven Video Generation](https://arxiv.org/abs/2611.34237) · Zheng et al. 2026 | arXiv | 1 |
 
+**Citation graph (connected to this chapter's seeds, not reviewed):**
+
+| Paper | Venue | Cites seeds | Cited by seeds |
+|---|---|---|---|
+| [Scale-Dependent Dynamics in Equity Market Phase Space](https://doi.org/10.2139/ssrn.6380118) · Dean 2026 | SSRN Electronic Journal | 1 | 0 |
+| [Do Time-Series Foundation Models Forecast Index-Futures Returns? A Preregistered Evaluation of Models, Metrics, and Input Representations](https://arxiv.org/abs/2611.12141) · Upadhyay 2026 | arXiv | 1 | 0 |
+| [“Buy the rumor, sell the fact”: political narratives and stock prices in an emerging equity market](https://doi.org/10.1108/rbf-05-2026-0278) · Barros 2026 | Review of Behavioral Finance | 1 | 0 |
+| [Empirical Asset Pricing via Machine Learning](https://doi.org/10.1093/rfs/hhaa009) · Gu et al. 2020 | Review of Financial Studies | 0 | 1 |
+| [Factor Momentum and the Momentum Factor](https://doi.org/10.1111/jofi.13131) · Ehsani & Linnainmaa 2022 | The Journal of Finance | 0 | 1 |
+| [Time series momentum: Is it there?](https://doi.org/10.1016/j.jfineco.2019.08.004) · Huang et al. 2019 | Journal of Financial Economics | 0 | 1 |
+
 ## Chapter 5 · Fractional differentiation
 
 **From [quantresearch.org](https://quantresearch.org/):** **Slides:** [ORIE 5256 Lecture 3/10: Data Analysis](https://ssrn.com/abstract=3257419) | **Papers:** [Beyond Econometrics: A Roadmap Towards Financial Machine Learning (JFDS 2022)](https://ssrn.com/abstract=3365282)
@@ -88,8 +121,19 @@ Experiment: [`05x_rough_volatility`](../notebooks/05x_rough_volatility.ipynb). S
 | [(In)Efficient Market States and Rough Volatility Detected via Grunwald-Letnikov Fractional Derivative](https://arxiv.org/abs/2606.27932) · Angelini 2026 | arXiv | 1 |
 | [Long memory in forex markets: an empirical analysis](https://doi.org/10.1108/baj-02-2024-0007) · Kumar & Kumar 2026 | Business Analyst Journal | 2 |
 | [Reconciling Rough Volatility with Jumps](https://doi.org/10.1137/23m1558847) · Jaber & Carvalho 2024 | SIAM Journal on Financial Mathematics | 29 |
-| [Algorithmic Market Making Can Lead to Rough Volatility Through the Order Book](https://arxiv.org/abs/2611.24028) · Ramachandran 2026 | arXiv preprint | 0 |
+| [Algorithmic Market Making Can Lead to Rough Volatility Through the Order Book](https://arxiv.org/abs/2611.24028) · Ramachandran 2026 | arXiv | 0 |
 | [Rough Volatility: Fact or Artefact?](https://doi.org/10.1007/s13571-024-00322-2) · Cont & Das 2024 | Sankhya B | 71 |
+
+**Citation graph (connected to this chapter's seeds, not reviewed):**
+
+| Paper | Venue | Cites seeds | Cited by seeds |
+|---|---|---|---|
+| [Measuring the roughness of a signal](https://arxiv.org/abs/2610.05457) · Cont & Das 2026 | arXiv | 1 | 1 |
+| [Kolmogorov–Smirnov estimation of self-similarity in long-range dependent fractional processes](https://doi.org/10.1016/j.physd.2025.134697) · Angelini & Bianchi 2025 | Physica D: Nonlinear Phenomena | 1 | 1 |
+| [Pointwise Hurst Estimation via Scale Accumulation: A Noise-Robust Approach for Rough Volatility](https://arxiv.org/abs/2606.25771) · Petkevičius 2026 | arXiv | 1 | 0 |
+| [Convergence of Heavy‐Tailed Hawkes Processes and the Microstructure of Rough Volatility](https://doi.org/10.1111/mafi.70064) · Horst et al. 2026 | Mathematical Finance | 1 | 0 |
+| [Exact Differentiable Inference for Fractional Stochastic Volatility: ADavies–Harte-Reparameterized Hamiltonian Monte Carlo Posterior of the Hurst Index, with Application to the VN30 Frontier Index](https://doi.org/10.21203/rs.3.rs-10142167/v1) · Lam & Tran 2026 | Research Square | 1 | 0 |
+| [Reconciling Rough Volatility with Jumps](https://doi.org/10.1137/23m1558847) · Jaber & Carvalho 2024 | SIAM Journal on Financial Mathematics | 1 | 0 |
 
 ## Chapter 6 · Ensembles
 
@@ -176,6 +220,17 @@ Experiment: [`11x_leaky_oracle`](../notebooks/11x_leaky_oracle.ipynb). Across 31
 | [How Much Sharpe is Illusory? Quantifying Backtest Overfitting in Crypto Factor Strategies](https://doi.org/10.2139/ssrn.7350238) · Nefedov 2026 | SSRN Electronic Journal | 0 |
 | [Quantifying Backtest Overfitting from Information Leakage: A Walk-Forward and Embargo-Based Diagnostic Framework Applied to Deep Learning Return Forecasts](https://doi.org/10.2139/ssrn.7029819) · Mir & Shrestha 2026 | SSRN Electronic Journal | 0 |
 
+**Citation graph (connected to this chapter's seeds, not reviewed):**
+
+| Paper | Venue | Cites seeds | Cited by seeds |
+|---|---|---|---|
+| [FinRL-Meta: Market Environments and Benchmarks for Data-Driven Financial Reinforcement Learning](https://doi.org/10.52202/068431-0134) · Liu et al. 2022 | neural information processing systems | 1 | 1 |
+| [QFRS: quantitative finance reporting standards for forecasting, evaluation and trading claims](https://doi.org/10.1007/s10462-026-11664-w) · Khushi 2026 | Artificial Intelligence Review | 1 | 0 |
+| [Can a search hold its own bar? In-loop deflation and its exploits in autonomous strategy discovery](https://arxiv.org/abs/2611.14539) · Gençay 2026 | arXiv | 1 | 0 |
+| [Beyond the Final IC: Recording and Benchmarking the Process of LLM Alpha Mining with QBX](https://arxiv.org/abs/2612.10760) · Bai et al. 2026 | arXiv | 1 | 0 |
+| [Dynamic datasets and market environments for financial reinforcement learning](https://doi.org/10.1007/s10994-023-06511-w) · Liu et al. 2024 | Machine Learning | 1 | 0 |
+| [Multi-Agent Deep Reinforcement Learning With Progressive Negative Reward for Cryptocurrency Trading](https://doi.org/10.1109/access.2023.3289844) · Kumlungmak & Vateekul 2023 | IEEE Access | 1 | 0 |
+
 ## Chapter 12 · Backtesting through cross-validation
 
 **From [quantresearch.org](https://quantresearch.org/):** **Slides:** [ORIE 5256 Lecture 6/10: Backtesting II](https://ssrn.com/abstract=3261943) | **Videos:** [How Easy Is It to Overfit a Backtest? (Why Hold-Out Fails & PBO Fixes It, 2014)](https://youtu.be/7REU98IjHAw) | **Code:** [CSCV_1.py.txt (PBO via Monte Carlo)](https://quantresearch.org/CSCV_1.py.txt) · [CSCV_2.py.txt (PBO via Extreme Value Theory)](https://quantresearch.org/CSCV_2.py.txt) | **Papers:** [The Probability of Backtest Overfitting (CSCV)](https://ssrn.com/abstract=2326253) · [The Three Types of Backtests (JPM 2024)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4897573)
@@ -187,7 +242,7 @@ Experiment: [`11x_leaky_oracle`](../notebooks/11x_leaky_oracle.ipynb). Across 31
 | [Tail Dependence in Seismic Accumulation of Insured Portfolios: An Out-of-sample Backtest of Quantum Circuit Born Machines against the Gaussian Copula in the Mexican Market](https://doi.org/10.2139/ssrn.7057818) · Escandon 2026 | SSRN Electronic Journal | 0 |
 | [Equity Strategy Backtesting: Luck or Edge? The MinervaScore as a Statistical Robustness Grade](https://arxiv.org/abs/2608.23808) · Santoni et al. 2026 | arXiv preprint | 2 |
 | [2T-POT Hawkes model for left- and right-tail conditional quantile forecasts of financial log-returns: out-of-sample comparison of conditional EVT models](https://arxiv.org/abs/2202.01043) · Tomlinson et al. 2022 | Int. J. Forecast., 40(1), 324-347 (2024) | – |
-| [What survives honest evaluation? Leakage-safe, search-aware assessment of LLM-driven trading strategy discovery](https://arxiv.org/abs/2608.27734) · Gençay 2026 | arXiv preprint | 9 |
+| [What survives honest evaluation? Leakage-safe, search-aware assessment of LLM-driven trading strategy discovery](https://arxiv.org/abs/2608.27734) · Gençay 2026 | arXiv | 9 |
 
 ## Chapter 13 · Backtesting on synthetic data
 
@@ -215,12 +270,23 @@ Experiment: [`14x_sharpe_inference`](../notebooks/14x_sharpe_inference.ipynb). O
 
 | Reading queue | Venue | Cited |
 |---|---|---|
-| [The Deflated Sharpe Ratio: A Unified Framework for Search-Adjusted Performance Inference](https://doi.org/10.3905/jpm.2026.070) · Prado & Porcu 2026 | The Journal of Portfolio Management | 1 |
+| [The Deflated Sharpe Ratio: A Unified Framework for Search-Adjusted Performance Inference](https://doi.org/10.3905/jpm.2026.070) · Prado & Porcu 2026 | The Journal of Portfolio Management | 2 |
 | [Deflate by Bits, Not Trials: Why Query-Counted Deflated Sharpe Ratios Fail Under Adaptive Search, and a Sealed-Holdout Remedy](https://doi.org/10.2139/ssrn.7557458) · Sobti 2026 | SSRN Electronic Journal | 0 |
 | [CAST: A Cross-Asset State-Space Trading System for Drawdown Control in Stock Markets](https://arxiv.org/abs/2609.14205) · Peng et al. 2026 | arXiv preprint | – |
 | [Multi-Sensor Temporal Fusion Transformer for Stock Performance Prediction: An Adaptive Sharpe Ratio Approach](https://doi.org/10.3390/s25030976) · Yang et al. 2025 | Sensors | 90 |
 | [Sharpe Ratio Inference after Machine Learning](https://arxiv.org/abs/2611.29747) · Barendse & Cheng 2026 | SSRN Electronic Journal | 0 |
 | [Sharpe Ratio Inference: A New Standard for Decision Making and Reporting](https://doi.org/10.3905/jpm.2026.1.837) · Prado et al. 2026 | The Journal of Portfolio Management | 10 |
+
+**Citation graph (connected to this chapter's seeds, not reviewed):**
+
+| Paper | Venue | Cites seeds | Cited by seeds |
+|---|---|---|---|
+| [The Replacement Principle: When monitoring backfires in delegated portfolio management](https://doi.org/10.1016/j.finr.2026.100200) · Monga 2026 | Finance Research Open | 2 | 0 |
+| [The Deflated Sharpe Ratio: A Unified Framework for Search-Adjusted Performance Inference](https://doi.org/10.3905/jpm.2026.070) · Prado & Porcu 2026 | The Journal of Portfolio Management | 1 | 0 |
+| [Bayes is All You Need: Better Estimates of True Sharpe Ratios](https://doi.org/10.2139/ssrn.6300138) · Mulligan et al. 2026 | SSRN Electronic Journal | 1 | 0 |
+| [A Closed-Form Solution for Sharpe Ratio Inference under GARCH Returns](https://doi.org/10.2139/ssrn.6568702) · Prado et al. 2026 | SSRN Electronic Journal | 1 | 0 |
+| [A Causal Regime–Risk–Stability Framework for GTAA: A Modular Portfolio Construction Architecture](https://doi.org/10.3905/jfds.2026.026) · Bailer 2026 | The Journal of Financial Data Science | 1 | 0 |
+| [Rethinking portfolio risk: a taxonomy for asset management](https://doi.org/10.1057/s41260-026-00471-1) · Fabozzi & Prado 2026 | Journal of Asset Management | 1 | 0 |
 
 ## Chapter 15 · Strategy risk
 
@@ -255,11 +321,22 @@ Experiment: [`14x_sharpe_inference`](../notebooks/14x_sharpe_inference.ipynb). O
 | Reading queue | Venue | Cited |
 |---|---|---|
 | [Estimation of the variance function in structural break autoregressive models with non‐stationary and explosive segments](https://doi.org/10.1111/jtsa.12660) · Harvey et al. 2022 | Journal of Time Series Analysis | 8 |
-| [Testing and estimating structural breaks in time series and panel data in Stata](https://doi.org/10.1177/1536867x251365449) · Ditzen et al. 2025 | The Stata Journal: Promoting communications on statistics and Stata | 213 |
+| [Testing and estimating structural breaks in time series and panel data in Stata](https://doi.org/10.1177/1536867x251365449) · Ditzen et al. 2025 | The Stata Journal: Promoting communications on statistics and Stata | 219 |
 | [Multiple Structural Breaks in Interactive Effects Panel Data Models](https://doi.org/10.1002/jae.3097) · Ditzen et al. 2024 | Journal of Applied Econometrics | 83 |
 | [Geometric and Topological Analysis of Financial Market Structure: Evidence from Turkish Markets and the 2022–2023 Structural Break](https://doi.org/10.3390/axioms15010034) · Batrancea et al. 2026 | Axioms | 1 |
 | [Change-point detection with multiple similarity graphs](https://arxiv.org/abs/2612.01723) · Wu et al. 2026 | arXiv preprint | – |
 | [Structural Break Analysis of Financial Markets During Pandemics: Evidence from Stock Indices and Bitcoin](https://doi.org/10.58213/d5707g35) · Patel 2025 | Vidhyayana | 0 |
+
+**Citation graph (connected to this chapter's seeds, not reviewed):**
+
+| Paper | Venue | Cites seeds | Cited by seeds |
+|---|---|---|---|
+| [Deep learning-driven regime switching models for capturing structural breaks and volatility clustering in financial time series](https://doi.org/10.55670/fpll.futech.5.2.25) · Wang 2026 | Future Technology | 2 | 0 |
+| [Quantitative Analysis of Media Bias and Stock Price Dynamics: The 2020 Shock](https://arxiv.org/abs/2608.05899) · Verma et al. 2026 | arXiv | 2 | 0 |
+| [Asymmetric Foreign Financial Inflows and Economic Growth: The Moderating Role of Government Effectiveness](https://doi.org/10.17576/jem-2026-6002-1) · Unknown 2026 | Jurnal Ekonomi Malaysia | 2 | 0 |
+| [The Role of Digital Payments in Driving Regional Economic Growth: A Panel Data Analysis with Structural Break](https://arxiv.org/abs/2508.02119) · Badrawani et al. 2025 | arXiv | 2 | 0 |
+| [Interactive, Grouped and Non-separable Fixed Effects: A Practitioner's Guide to the New Panel Data Econometrics](https://doi.org/10.2139/ssrn.5365941) · Ditzen & Karavias 2025 | SSRN Electronic Journal | 2 | 0 |
+| [Time-varying effects of U.S. military expenditure on economic growth: a disaggregated data analysis](https://doi.org/10.1057/s41599-025-05770-3) · Hou et al. 2025 | Humanities and Social Sciences Communications | 2 | 0 |
 
 ## Chapter 18 · Entropy features
 
@@ -281,6 +358,17 @@ Experiment: [`18x_entropy_of_the_tape`](../notebooks/18x_entropy_of_the_tape.ipy
 | [Thermofluid-inspired Nonlinear Entropy Model of Financial Markets with Time-varying External Shocks](https://doi.org/10.9734/cjast/2026/v45i44688) · Fatunmbi et al. 2026 | Current Journal of Applied Science and Technology | 0 |
 | [Entropy Dynamics in Financial Systems: A Thermofluid Framework for Risk, Uncertainty, and Market Inefficiency](https://doi.org/10.9734/jemt/2026/v32i41414) · Fatunmbi et al. 2026 | Journal of Economics Management and Trade | 0 |
 
+**Citation graph (connected to this chapter's seeds, not reviewed):**
+
+| Paper | Venue | Cites seeds | Cited by seeds |
+|---|---|---|---|
+| [Pretrained Time-Series Foundation Models for Financial Return Forecasting](https://arxiv.org/abs/2606.27100) · Alonso & Franklin 2026 | arXiv | 2 | 1 |
+| [Forecast Collapse in Time-Series Foundation Models](https://arxiv.org/abs/2608.14106) · Wan et al. 2026 | arXiv | 2 | 1 |
+| [MOMENT: A Family of Open Time-series Foundation Models](https://arxiv.org/abs/2402.03885) · Goswami et al. 2024 | International Conference on Machine Learning | 2 | 1 |
+| [Moirai 2.0: When Less Is More for Time Series Forecasting](https://arxiv.org/abs/2511.11698) · Liu et al. 2025 | arXiv | 2 | 1 |
+| [Re(Visiting) Time Series Foundation Models in Finance](https://doi.org/10.2139/ssrn.5770562) · Rahimikia et al. 2025 | SSRN Electronic Journal | 2 | 1 |
+| [Time Series Foundation Models for Multivariate Financial Time Series Forecasting](https://doi.org/10.2139/ssrn.6085266) · Marconi 2026 | SSRN Electronic Journal | 2 | 1 |
+
 ## Chapter 19 · Microstructural features
 
 **From [quantresearch.org](https://quantresearch.org/):** **Slides:** [ORIE 5256 Lecture 8/10: Useful Financial Features](https://ssrn.com/abstract=3270269) · [Market Microstructure in the Age of Machine Learning (2018)](https://ssrn.com/abstract=3193702) | **Videos:** [Optimal Execution Horizon (2026)](https://youtu.be/GtmYvs2G6K8) · [The Microstructure of the Flash Crash (VPIN, with Easley & O'Hara)](https://youtu.be/IngpJ18AhWU) · [The VPIN Flow Toxicity Metric and Liquidity Crashes (with Easley & O'Hara)](https://youtu.be/0vPMZXGHMpc) · [What Is High Frequency Trading? (with Easley & O'Hara)](https://youtu.be/FGHbddeUBuQ) · [Macro Financial Flows: Stochastic Flow Diagrams (2014)](https://youtu.be/tikYPy7oW-U) | **Code:** [OEH.py.txt (Optimal Execution Horizon)](https://quantresearch.org/OEH.py.txt) | **Papers:** [VPIN: Volume-Synchronized Probability of Informed Trading](https://ssrn.com/abstract=1695596) · [VPIN Summary PDF (quantresearch.org)](https://quantresearch.org/VPIN.pdf) · [Bulk Volume Classification of Trading Activity (BVC)](https://ssrn.com/abstract=1989555) · [Optimal Execution Horizon (OEH)](https://ssrn.com/abstract=2038387) · [Microstructure in the Machine Age (RFS 2021)](https://ssrn.com/abstract=3345183)
@@ -292,6 +380,13 @@ Experiment: [`18x_entropy_of_the_tape`](../notebooks/18x_entropy_of_the_tape.ipy
 
 Experiment: [`19x_order_flow_memory`](../notebooks/19x_order_flow_memory.ipynb). Signed dollar flow is genuinely persistent in 30/31 symbol-months (plain slope 0.567 vs shuffled 0.515), yet its two-part H0 averages 0.633 (95% CI [0.602, 0.670]), below 0.75, while signed trade count averages 0.827 ([0.796, 0.853]). Measured minus predicted volatility roughness is +0.328 ([+0.255, +0.390]) because 2*H0 - 3/2 turns negative (-0.235); by contrast, volume roughness H_volume = 0.114 matches H0 - 1/2 = 0.133 (gap -0.019, [-0.055, +0.014]).
 
+**✅ Graph methods capture relational patterns in financial networks and significantly outperform traditional fraud detection.**  
+[Graph Neural Networks for Financial Fraud Detection: A Review](https://arxiv.org/abs/2411.05815) · Cheng et al. 2024 · *established*
+
+> significantly outperforming traditional fraud detection methods
+
+Experiment: [`19x_fraud_graph`](../notebooks/19x_fraud_graph.ipynb). On 24,726 synthetic transfers (851 fraud, 3.4%) with whole schemes held out across 5 folds, row-only HistGradientBoosting reaches PR-AUC 0.124 and catches 26.1% of fraud at the top-5% alert budget. Adding graph features raises these to 0.974 and 98.5% (graph-only 0.971 and 99.3%); a placebo with shuffled graph features stays at 0.135 and 25.0%. This tests hand-built graph features on a deliberately clear synthetic network, not a GNN, so it directs the review's claim rather than being a verdict on GNN architectures.
+
 | Reading queue | Venue | Cited |
 |---|---|---|
 | [Diffusive in plain sight: An inconspicuous law of market impact](https://arxiv.org/abs/2606.07059) · Bonart 2026 | arXiv preprint | – |
@@ -300,3 +395,14 @@ Experiment: [`19x_order_flow_memory`](../notebooks/19x_order_flow_memory.ipynb).
 | [The Missing Response Rule: How AI Informed Traders Misjudge Their Own Price Impact](https://arxiv.org/abs/2612.19340) · Li 2026 | arXiv preprint | – |
 | [The critical transaction cost in market impact games: a proof for convex decay kernels, and counterexamples](https://arxiv.org/abs/2612.01403) · Deep & Rachev 2026 | arXiv preprint | – |
 | [Detecting Liquidity Stress Before Crises: Order Flow Toxicity, VPIN, and Hidden Fragility in Modern Markets](https://doi.org/10.2139/ssrn.6301779) · Verma 2026 | SSRN Electronic Journal | 0 |
+
+**Citation graph (connected to this chapter's seeds, not reviewed):**
+
+| Paper | Venue | Cites seeds | Cited by seeds |
+|---|---|---|---|
+| [Diffusive Market Impact: A Consistent Microfoundation](https://arxiv.org/abs/2610.11691) · Bonart 2026 | arXiv | 2 | 1 |
+| [Market Impact Estimation via Causal Foundation Models](https://doi.org/10.1145/3858063.3858882) · Thumm & Chen 2026 | ACM International Conference on AI in Finance (ICAIF) | 2 | 0 |
+| [Empirical Confirmation of the Square-Root Law of Market Impact in a U.S. Large-Cap Equity](https://arxiv.org/abs/2606.24019) · Vasaikar 2026 | arXiv | 1 | 1 |
+| [How smooth is the drift of the mixed fractional Brownian motion?](https://doi.org/10.1214/26-ecp769) · Chigansky & Kleptsyna 2026 | Electronic Communications in Probability | 1 | 1 |
+| [Which Impact Models Survive Price Diffusivity? Stress-testing the Structural Constraint of Bonart (2026) in Simulation and Public Data](https://doi.org/10.2139/ssrn.6934578) · Lodhia 2026 | SSRN Electronic Journal | 1 | 1 |
+| [Strict Universality of the Square-Root Law in Price Impact across Stocks: A Complete Survey of the Tokyo Stock Exchange](https://doi.org/10.1103/65jz-81kv) · Sato & Kanazawa 2025 | Physical Review Letters | 0 | 2 |

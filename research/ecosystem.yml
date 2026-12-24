@@ -41,6 +41,26 @@ github:
       chapters: "16"
       role: "Convex, HRP, HERC, NCO, tail-risk and factor-model portfolio optimization"
   backtesting_and_research:
+    - repo: eslazarev/purged-cross-validation
+      url: https://github.com/eslazarev/purged-cross-validation
+      chapters: "07, 11, 12"
+      role: "scikit-learn-compatible purged, embargoed and combinatorial purged CV (reference for chapter 7)"
+    - repo: hudson-and-thames/meta-labeling
+      url: https://github.com/hudson-and-thames/meta-labeling
+      chapters: "03"
+      role: "Reference meta-labeling code from the authors' Journal of Financial Data Science papers"
+    - repo: yt-feng/VPIN
+      url: https://github.com/yt-feng/VPIN
+      chapters: "19"
+      role: "Volume-synchronised probability of informed trading (order-flow toxicity) reference"
+    - repo: hanxixuana/flowrisk
+      url: https://github.com/hanxixuana/flowrisk
+      chapters: "19"
+      role: "Measures of order-flow risk: VPIN, Kyle's lambda, order-flow imbalance"
+    - repo: tschm/pyhrp
+      url: https://github.com/tschm/pyhrp
+      chapters: "16"
+      role: "Cluster-based hierarchical risk parity on an inspectable tree"
     - repo: microsoft/qlib
       url: https://github.com/microsoft/qlib
       chapters: "01-16"
@@ -126,6 +146,10 @@ huggingface_models:
     url: https://huggingface.co/NeoQuasar/Kronos-base
     chapters: "05, 13, 18"
     role: "Financial K-line foundation model checkpoint (also NeoQuasar/Kronos-small) for synthetic/zero-shot tests"
+  - id: amazon/chronos-2
+    url: https://huggingface.co/amazon/chronos-2
+    chapters: "05, 13"
+    role: "Chronos-2 zero-shot probabilistic forecaster; pinned revision in afml.models (adapter wired)"
   - id: amazon/chronos-bolt-base
     url: https://huggingface.co/amazon/chronos-bolt-base
     chapters: "05, 13"
@@ -138,6 +162,26 @@ huggingface_models:
     url: https://huggingface.co/Salesforce/moirai-1.1-R-base
     chapters: "05, 13, 16"
     role: "Any-variate universal time-series foundation model for multivariate return/vol experiments"
+  - id: google/timesfm-2.5-200m-pytorch
+    url: https://huggingface.co/google/timesfm-2.5-200m-pytorch
+    chapters: "05, 13"
+    role: "TimesFM 2.5 (200M) patched-decoder forecaster; pinned in afml.models"
+  - id: google/timesfm-3.0-pytorch
+    url: https://huggingface.co/google/timesfm-3.0-pytorch
+    chapters: "05, 13"
+    role: "TimesFM 3.0; pinned in afml.models"
+  - id: Datadog/Toto-2.0-313m
+    url: https://huggingface.co/Datadog/Toto-2.0-313m
+    chapters: "05, 13"
+    role: "Toto-2 observability forecaster; pinned in afml.models"
+  - id: Salesforce/moirai-2.0-R-small
+    url: https://huggingface.co/Salesforce/moirai-2.0-R-small
+    chapters: "05, 13, 16"
+    role: "Moirai 2.0 universal forecaster; pinned in afml.models"
+  - id: ElKulako/cryptobert
+    url: https://huggingface.co/ElKulako/cryptobert
+    chapters: "03, 08"
+    role: "Crypto-domain BERT sentiment encoder for news features on crypto perpetuals"
   - id: ProsusAI/finbert
     url: https://huggingface.co/ProsusAI/finbert
     chapters: "03, 08"

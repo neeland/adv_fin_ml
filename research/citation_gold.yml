@@ -1,0 +1,22 @@
+# Known-relevant papers used to score discovery (scripts/measure_citation.py).
+# Written before the citation run: time-series foundation models and limit-order-book papers that
+# the chapters 17-19 reading queue should surface. None of them was in radar.json on 2026-12-18.
+# A gold paper counts as found if its id or (normalised) title appears in the top-k of a source.
+
+gold:
+  - id: arxiv:2502.18834
+    title: "FinTSB: A Comprehensive and Practical Benchmark for Financial Time Series Forecasting"
+  - id: arxiv:2606.27100
+    title: "Pretrained Time-Series Foundation Models for Financial Return Forecasting"
+  - id: arxiv:2511.18578
+    title: "Re(Visiting) Time Series Foundation Models in Finance"
+  - id: arxiv:2609.34507
+    title: "KiT: A Foundation Model for Financial Time-Series Forecasting using Diffusion Transformers"
+  - id: arxiv:2502.15757
+    title: "TLOB: A Novel Transformer Model with Dual Attention for Stock Price Trend Prediction"
+  - id: arxiv:1808.03668
+    title: "DeepLOB: Deep Convolutional Neural Networks for Limit Order Books"
+  - id: arxiv:2505.11163
+    title: "Foundation Time-Series AI Model for Realized Volatility Forecasting"
+  - id: arxiv:2610.28753
+    title: "Understanding the Inner Workings of a State-Space Foundation Model for Limit Order Books"

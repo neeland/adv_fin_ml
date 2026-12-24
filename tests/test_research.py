@@ -1,5 +1,6 @@
 """The research pipeline, offline: the quote check is what makes the claims trustworthy."""
 
+import json
 from datetime import date
 
 import pytest
@@ -128,3 +129,113 @@ def test_progress_tracker_and_hf_hub_scaffolding():
     for key in ("model", "model_type", "model_dtype", "model_link", "code_link",
                 "org", "testdata_leakage", "replication_code_available"):
         assert key in cfg and cfg[key]
+
+
+# ------------------------------------------------------------ citation graph
+
+
+def _fake_openalex():
+    """A tiny OpenAlex: two seeds, one paper citing both, one referenced by a seed."""
+    def work(pid, doi, title, date, cited=0):
+        return {"id": f"https://openalex.org/{pid}", "doi": f"https://doi.org/{doi}",
+                "title": title, "publication_date": date, "primary_location": {},
+                "authorships": [], "cited_by_count": cited, "abstract_inverted_index": {}}
+
+    db = {
+        "W1": work("W1", "10.1/seed-a", "Seed A on overlap", "2022-01-01"),
+        "W2": work("W2", "10.1/seed-b", "Seed B on barriers", "2022-02-01"),
+        "W3": work("W3", "10.48550/arXiv.2401.00001", "Shared citing paper", "2025-01-01", 9),
+        "W4": work("W4", "10.1/backward", "Backward reference", "2020-01-01"),
+        "W5": work("W5", "10.1/one-seed", "Citing one seed", "2024-01-01"),
+    }
+    by_doi = {w["doi"].removeprefix("https://doi.org/").lower(): w for w in db.values()}
+
+    def fetch(url: str) -> bytes:
+        from urllib.parse import parse_qs, urlparse
+
+        u = urlparse(url)
+        q = parse_qs(u.query)
+        if u.path.startswith("/works/https://doi.org/"):
+            doi = u.path.rsplit("https://doi.org/", 1)[1].lower()
+            if doi not in by_doi:
+                raise KeyError(doi)
+            return json.dumps({"id": by_doi[doi]["id"]}).encode()
+        if u.path == "/works/W1":
+            return json.dumps({"id": db["W1"]["id"],
+                               "referenced_works": [db["W4"]["id"]]}).encode()
+        if u.path == "/works/W2":
+            return json.dumps({"id": db["W2"]["id"], "referenced_works": []}).encode()
+        flt = q.get("filter", [""])[0]
+        if flt.startswith("cites:W1,"):
+            return json.dumps({"results": [db["W3"], db["W5"]]}).encode()
+        if flt.startswith("cites:W2,"):
+            return json.dumps({"results": [db["W3"]]}).encode()
+        if flt.startswith("openalex_id:"):
+            return json.dumps({"results": [db["W4"]]}).encode()
+        raise KeyError(url)
+
+    return fetch
+
+
+def test_openalex_id_resolves_doi_and_arxiv_ids():
+    fetch = _fake_openalex()
+    assert research.openalex_id("doi:10.1/seed-a", fetch) == "W1"
+    assert research.openalex_id("arxiv:2401.00001", fetch) == "W3"
+    assert research.openalex_id("unknown:1", fetch) is None
+    assert research.citing("arxiv:9999.99999", fetch=fetch) == []
+
+
+def test_citation_expand_ranks_shared_citations_first_and_skips_seeds():
+    store = {"papers": {}, "chapters": {}}
+    specs = {"07": {"title": "CV", "keywords": ["overlap"], "query": ""}}
+    research.citation_expand(store, {"07": ["doi:10.1/seed-a", "doi:10.1/seed-b"]},
+                             today=date(2026, 12, 27), fetch=_fake_openalex(),
+                             chapter_specs=specs)
+    rows = store["citation_graph"]["chapters"]["07"]
+    assert rows[0]["id"] == "arxiv:2401.00001" and rows[0]["cites_seeds"] == 2
+    assert rows[0]["score"] == 2.0
+    ids = {r["id"] for r in rows}
+    assert "arxiv:2401.00001" in ids and "doi:10.1/backward" in ids
+    assert "doi:10.1/seed-a" not in ids and "doi:10.1/seed-b" not in ids
+    assert store["papers"]["arxiv:2401.00001"]["first_seen"] == "2026-12-27"
+    assert store["citation_graph"]["seeds"]["07"] == ["doi:10.1/seed-a", "doi:10.1/seed-b"]
+
+
+def test_citation_expand_keeps_existing_first_seen_and_limits_to_top():
+    store = {"papers": {"arxiv:2401.00001": {"first_seen": "2026-01-01"}}, "chapters": {}}
+    research.citation_expand(store, {"07": ["doi:10.1/seed-a"]}, fetch=_fake_openalex(),
+                             today=date(2026, 12, 27), top=1)
+    rows = store["citation_graph"]["chapters"]["07"]
+    assert len(rows) == 1 and rows[0]["id"] == "arxiv:2401.00001"
+    assert store["papers"]["arxiv:2401.00001"]["first_seen"] == "2026-01-01"
+
+
+def test_citation_seeds_and_gold_are_well_formed():
+    spec = research.yaml.safe_load(research.CITATION_SEEDS.read_text())
+    assert spec["since"] >= 2018 and spec["max_pages"] >= 1
+    for ch, ids in spec["seeds"].items():
+        assert ch.isdigit() and len(ch) == 2 and ids
+        assert all(i.startswith(("arxiv:", "doi:", "openalex:")) for i in ids)
+    gold = research.yaml.safe_load(research.CITATION_GOLD.read_text())["gold"]
+    assert len(gold) >= 8
+    assert all(g["id"].startswith(("arxiv:", "doi:")) and g["title"] for g in gold)
+
+
+def test_measure_citation_recall_counts_id_and_title_hits():
+    import measure_citation
+
+    gold = [{"id": "arxiv:1", "title": "One paper about something"},
+            {"id": "arxiv:2", "title": "Another paper on something else"},
+            {"id": "arxiv:3", "title": "A missing paper entirely here"}]
+    store = {
+        "papers": {"arxiv:1": {"title": "One paper about something"},
+                   "doi:9": {"title": "Another paper on something else (journal)"}},
+        "chapters": {"01": [{"id": "arxiv:1", "score": 1}]},
+        "citation_graph": {"chapters": {"01": [{"id": "doi:9", "score": 1}]}},
+    }
+    res = measure_citation.evaluate(store, gold, k=25)
+    assert res["recall"]["keyword"] == pytest.approx(1 / 3)
+    assert res["recall"]["citation"] == pytest.approx(1 / 3)
+    assert res["recall"]["union"] == pytest.approx(2 / 3)
+    md = measure_citation.render(store, res)
+    assert "Recall@k" in md and "Another paper" in md

@@ -1,0 +1,67 @@
+# Agent teams ("foundries") that run a chapter of the book, borrowed from Benchling's Science
+# Foundries: each stage names the role, the skill or script it uses, what it must produce and the
+# gate that stops it moving on. Checked by tests/test_foundry.py so a renamed script or missing
+# skill breaks CI instead of the workflow.
+
+foundries:
+  - id: chapter
+    title: "One chapter, from paper to verdict to lesson"
+    stages:
+      - id: scout
+        role: "Finds the primary text, official code and post-2018 papers for the chapter."
+        uses: [scripts/research.py, scripts/measure_citation.py, .claude/skills/frontier-lesson/SKILL.md]
+        produces: "rows in research/radar.json (keyword + citation_graph), research/claims.yml and docs/frontier.md"
+        gate: "quote verified word for word against the abstract (scripts/research.py verify)"
+      - id: recall
+        role: "Checks the repo has not already settled or tried this question."
+        uses: [src/afml/recall.py, src/afml/trials.py]
+        produces: "a recall list of related claims, trials, notebooks and bug hunts"
+        gate: "no duplicate claim id; existing trials counted in n_trials"
+      - id: register-claim
+        role: "Writes the claim into research/claims.yml with a decision rule before any sweep."
+        uses: [src/afml/schema.py, research/claims.yml]
+        produces: "claim with source, verbatim quote, status, test and experiment"
+        gate: "python -m afml check (decision rule present; no finding before a verdict)"
+      - id: build-notebook
+        role: "Builds the NNx notebook in MSc report shape with theory, real data and a your-turn stub."
+        uses: [.claude/skills/frontier-lesson/SKILL.md, notebooks/04x_overlapping_returns.py]
+        produces: "notebooks/NNx_topic.py and paired .ipynb (outputs stripped)"
+        gate: "python -m afml check (seven sections, Predict first, placebo, claim named)"
+      - id: sweep
+        role: "Runs the experiment across the frozen 31 symbol-month panel through the work queue."
+        uses: [scripts/sweep.py]
+        produces: "research/results/NNx.csv and one trial per try in research/trials.jsonl"
+        gate: "python -m afml trials verify; results written only by sweep.py collect"
+      - id: audit
+        role: "Audits the headline series for selection bias and reviews the code for leakage."
+        uses: [.claude/skills/leakage-audit/SKILL.md, src/afml/audit.py, src/afml/stats.py]
+        produces: "DSR, PBO, MinTRL in the notebook and a report from `python -m afml audit`"
+        gate: "DSR and PBO reported with the trial count; findings survive purged CV and fees"
+      - id: verdict
+        role: "Writes the verdict and finding into claims.yml and regenerates the frontier report."
+        uses: [scripts/research.py, research/claims.yml]
+        produces: "verdict (supported/not supported/mixed), finding with interval, docs/frontier.md"
+        gate: "verdict matches measured result; no number in prose absent from the output cells"
+      - id: teach
+        role: "Turns the result into a short tutorial and comprehension check for the owner."
+        uses: [.claude/skills/socratic-tutor/SKILL.md, .claude/skills/check-my-work/SKILL.md]
+        produces: "mastery levels in docs/mastery.md; chapter slides in wiki/afml"
+        gate: "owner confirms the check; no your-turn answer given away unsolicited"
+  - id: product-audit
+    title: "Audit a reader's own backtest (AFML Proof)"
+    stages:
+      - id: intake
+        role: "Accepts a returns file, trial count or trial matrix and the code commit."
+        uses: [src/afml/audit.py, src/afml/trials.py]
+        produces: "audit inputs recorded with the report"
+        gate: "n_trials >= 2 when a search is declared; returns parse and have enough observations"
+      - id: compute
+        role: "Computes PSR, DSR, MinTRL, MinBTL and PBO, adjusting for AR(1) and non-Normality."
+        uses: [src/afml/stats.py, src/afml/audit.py]
+        produces: "Audit dataclass and a markdown/HTML report with references"
+        gate: "tests on synthetic known answers pass; report shows verdict and caveats"
+      - id: deliver
+        role: "Gives the verdict with its inputs, limitations and the next test to run."
+        uses: [src/afml/__main__.py]
+        produces: "report.md, report.html, exit code 0 pass / 1 fail / 2 input error"
+        gate: "a pass is labelled not an endorsement; undeclared trial count is undetermined"

@@ -55,9 +55,11 @@ Notebooks ending in `x` test a claim from a recent paper on this data, with your
 | `14x_sharpe_inference` | How badly does assuming i.i.d. Normal returns distort Sharpe inference (MinTRL, power, oFDR)? | ch. 14 |
 | `18x_entropy_of_the_tape` | How random is the tape, trade by trade? | ch. 18 |
 | `19x_order_flow_memory` | Does one number explain order flow and volatility? | ch. 19 |
+| `19x_fraud_graph` | Is fraud a property of relationships? Graph features vs row-only on held-out schemes | ch. 19 |
 
 ```bash
 uv run python scripts/research.py               # what is new per chapter → docs/frontier.md (about 1 min, no keys)
+uv run python scripts/research.py --offline --citation  # expand the citation graph from research/citation_seeds.yml
 uv run python scripts/sweep.py run --workers 3  # repeat every experiment on 31 symbol-months (about 3.4 GB of downloads)
 uv run python scripts/sweep.py collect          # freeze the results the notebooks read
 ```
@@ -93,6 +95,35 @@ your live notebook, and how to hand work between agents are in [`docs/tutor-setu
 Start with the two [bug hunts](exercises/bug_hunts/): real bugs this repo shipped, found by tests
 that know the answer. Which public data serves which chapter: [`docs/datasets.md`](docs/datasets.md).
 
+## AFML Proof: the trust layer and the audit product
+
+The repo ships an offline audit of a backtest for selection bias, plus the register that keeps its
+own claims honest. [docs/product.md](docs/product.md) is the product brief.
+
+```bash
+uv pip install -e .                       # gives the `afml` command (version 0.2.0)
+afml audit --returns my_returns.csv --trials 100 --out audit.md --html audit.html
+afml check                                # notebook, claim and trial-ledger contract (CI)
+afml recall "triple barrier"              # what the repo already knows before a new claim
+afml qa -k 3                              # score retrieval on research/questions.yml
+afml register && afml models && afml trials verify
+```
+
+| Piece | What it is | Doc |
+|---|---|---|
+| Trial ledger | append-only hash-chained record of every trial, seeded from the 31-symbol-month sweeps | [trust-layer.md](docs/trust-layer.md) |
+| Experiment contract | seven sections, `🧭 Predict first`, a comparator, a pre-registered claim | `afml check` |
+| Audit engine | PSR, DSR, MinTRL, MinBTL, PBO with references and caveats | [demo-audit.md](docs/demo-audit.md) |
+| Data register | five dataset chains: source, terms, loader, artefacts, notebooks, claims | [data-register.md](docs/data-register.md) |
+| Model hub | 8 foundation models pinned to Hugging Face commit SHAs (Chronos-2 adapter wired) | [models.md](docs/models.md) |
+| Recall + question bank | BM25 search over claims, trials, notebooks, docs, hunts; 12 scored questions | [product.md](docs/product.md) |
+| Agent foundries | named agent teams per workflow, checked in CI | [foundry.md](docs/foundry.md) |
+| Citation graph | seeds → OpenAlex citing + referenced works, ranked by seed links (3/8 gold vs 0/8 keyword radar) | [citation-graph.md](docs/citation-graph.md) |
+
+The demo on real data: the best of 48 rules on DOGE 2022-10 has PSR 0.965 but DSR 0.015, so the
+audit fails it after declaring the search. A pass is not an endorsement, and a hosted API, billing
+and accounts are **not built yet** ([product.md](docs/product.md)).
+
 ## Layout
 
 ```
@@ -111,6 +142,20 @@ docs/curriculum.md        # chapter → notebook → Audible PDF pages → conce
 docs/progress.md          # study progress tracker generated from docs/progress.yml via scripts/progress.py
 docs/quantresearch.md     # chapter → quantresearch.org ORIE 5256 slides, videos, code & post-AFML papers
 docs/ecosystem.md         # verified GitHub repos & Hugging Face datasets/models mapped to chapters
+docs/product.md           # AFML Proof: product brief, measured results, pricing, roadmap
+docs/trust-layer.md       # trial ledger, experiment contract, data register, model hub, recall, QA
+docs/foundry.md           # agent teams per workflow (research/foundries.yml)
+docs/models.md            # pinned time-series foundation models (afml.models)
+docs/data-register.md     # dataset lineage with checksums (research/lineage.yml)
+docs/demo-audit.md        # real-data audit demo: PSR 0.965, DSR 0.015, verdict fail
+docs/citation-graph.md    # citation-graph discovery scored on the 8-paper gold list (3/8 vs 0/8)
+docs/fraud-graph.md       # graph features vs row-only fraud detection on held-out schemes
+src/afml/audit.py         # AFML Proof: PSR, DSR, MinTRL, MinBTL, PBO report (markdown + HTML)
+src/afml/trials.py        # append-only hash-chained trial ledger
+src/afml/recall.py        # BM25 over claims, trials, notebooks, docs, bug hunts
+scripts/seed_trials.py    # seed research/trials.jsonl from research/results/*.csv
+scripts/demo_audit.py     # regenerate docs/demo-audit.md and .html from DOGE 2022-10
+scripts/measure_citation.py # score citation-graph discovery against research/citation_gold.yml
 ```
 
 ## Test

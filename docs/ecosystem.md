@@ -33,6 +33,11 @@ Curated, API-verified open-source repositories, datasets, and models (verified 2
 
 | Repository | AFML Ch. | Role |
 |---|---|---|
+| [`eslazarev/purged-cross-validation`](https://github.com/eslazarev/purged-cross-validation) | 07, 11, 12 | scikit-learn-compatible purged, embargoed and combinatorial purged CV (reference for chapter 7) |
+| [`hudson-and-thames/meta-labeling`](https://github.com/hudson-and-thames/meta-labeling) | 03 | Reference meta-labeling code from the authors' Journal of Financial Data Science papers |
+| [`yt-feng/VPIN`](https://github.com/yt-feng/VPIN) | 19 | Volume-synchronised probability of informed trading (order-flow toxicity) reference |
+| [`hanxixuana/flowrisk`](https://github.com/hanxixuana/flowrisk) | 19 | Measures of order-flow risk: VPIN, Kyle's lambda, order-flow imbalance |
+| [`tschm/pyhrp`](https://github.com/tschm/pyhrp) | 16 | Cluster-based hierarchical risk parity on an inspectable tree |
 | [`microsoft/qlib`](https://github.com/microsoft/qlib) | 01-16 | End-to-end AI quantitative research platform (factor workflows, rolling evaluation, benchmarks) |
 | [`stefan-jansen/machine-learning-for-trading`](https://github.com/stefan-jansen/machine-learning-for-trading) | 01-19 | Comprehensive Python ML-for-trading notebooks (3rd ed.), complementing AFML with applied pipelines |
 | [`nautechsystems/nautilus_trader`](https://github.com/nautechsystems/nautilus_trader) | 11, 19, 20 | Production-grade Rust/Python event-driven backtesting & live execution engine (parity with live fills) |
@@ -66,9 +71,15 @@ Curated, API-verified open-source repositories, datasets, and models (verified 2
 |---|---|---|
 | [`neelan/adv-fin-ml-baselines`](https://huggingface.co/neelan/adv-fin-ml-baselines) | 03, 06, 07 | This project's reproducible honest AFML baseline checkpoints (Ch. 3 meta-labeller & Ch. 6–7 purged-CV bagging vs. default RF) |
 | [`NeoQuasar/Kronos-base`](https://huggingface.co/NeoQuasar/Kronos-base) | 05, 13, 18 | Financial K-line foundation model checkpoint (also NeoQuasar/Kronos-small) for synthetic/zero-shot tests |
+| [`amazon/chronos-2`](https://huggingface.co/amazon/chronos-2) | 05, 13 | Chronos-2 zero-shot probabilistic forecaster; pinned revision in afml.models (adapter wired) |
 | [`amazon/chronos-bolt-base`](https://huggingface.co/amazon/chronos-bolt-base) | 05, 13 | Fast probabilistic zero-shot time-series forecaster (also amazon/chronos-t5-base) |
 | [`google/timesfm-2.0-500m-pytorch`](https://huggingface.co/google/timesfm-2.0-500m-pytorch) | 05, 13 | 500M-parameter patched-decoder time-series foundation model (PyTorch) |
 | [`Salesforce/moirai-1.1-R-base`](https://huggingface.co/Salesforce/moirai-1.1-R-base) | 05, 13, 16 | Any-variate universal time-series foundation model for multivariate return/vol experiments |
+| [`google/timesfm-2.5-200m-pytorch`](https://huggingface.co/google/timesfm-2.5-200m-pytorch) | 05, 13 | TimesFM 2.5 (200M) patched-decoder forecaster; pinned in afml.models |
+| [`google/timesfm-3.0-pytorch`](https://huggingface.co/google/timesfm-3.0-pytorch) | 05, 13 | TimesFM 3.0; pinned in afml.models |
+| [`Datadog/Toto-2.0-313m`](https://huggingface.co/Datadog/Toto-2.0-313m) | 05, 13 | Toto-2 observability forecaster; pinned in afml.models |
+| [`Salesforce/moirai-2.0-R-small`](https://huggingface.co/Salesforce/moirai-2.0-R-small) | 05, 13, 16 | Moirai 2.0 universal forecaster; pinned in afml.models |
+| [`ElKulako/cryptobert`](https://huggingface.co/ElKulako/cryptobert) | 03, 08 | Crypto-domain BERT sentiment encoder for news features on crypto perpetuals |
 | [`ProsusAI/finbert`](https://huggingface.co/ProsusAI/finbert) | 03, 08 | Financial-domain BERT sentiment encoder (also yiyanghkust/finbert-tone) for alternative-data features |
 
 ## Hugging Face project (`neelan/adv-fin-ml`)
