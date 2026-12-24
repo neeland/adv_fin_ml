@@ -127,6 +127,7 @@ and accounts are **not built yet** ([product.md](docs/product.md)).
 ## Layout
 
 ```
+videos/                   # narrated Manim lectures: ch02, ch03 and a closing progress scene per lecture
 notebooks/NN_topic.py     # source of truth (jupytext percent format, diffable)
 notebooks/NN_topic.ipynb  # paired notebook, outputs stripped; open this one
 notebooks/NNx_topic.*     # frontier experiments
@@ -153,6 +154,7 @@ docs/fraud-graph.md       # graph features vs row-only fraud detection on held-o
 src/afml/audit.py         # AFML Proof: PSR, DSR, MinTRL, MinBTL, PBO report (markdown + HTML)
 src/afml/trials.py        # append-only hash-chained trial ledger
 src/afml/recall.py        # BM25 over claims, trials, notebooks, docs, bug hunts
+videos/README.md          # lecture videos, including the Dec 2026 progress scene (trust, audit, fraud, verification)
 scripts/seed_trials.py    # seed research/trials.jsonl from research/results/*.csv
 scripts/demo_audit.py     # regenerate docs/demo-audit.md and .html from DOGE 2022-10
 scripts/measure_citation.py # score citation-graph discovery against research/citation_gold.yml

@@ -33,6 +33,17 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
   not a GNN.
 - Branch also pushed to origin (`feat/trust-layer`); nothing merged to main.
 
+## Video progress update (branch feat/videos-progress, merged to main)
+
+- Brought the video lecture machinery (`videos/`, tests/test_videos.py, scripts/wiki_figures.py,
+  scripts/check_slides.py, wiki/afml/chapters/ch02.md + ch03.md, pyproject `video` group) onto main.
+- Added closing progress scenes: `C19Progress` in ch02 and `C15Progress` in ch03. They cover the
+  trust layer, AFML Proof (PSR 0.965 → DSR 0.015, PBO 0.42), citation graph (3/8 vs 0/8), fraud
+  graph (row PR-AUC 0.124 → 0.974, recall@5% 26.1% → 98.5%, placebo 0.135), OpenVerify verification
+  layer (VCP, code-grounded checks, LLM verifier, fast verifier, harness, MCP + Lambda endpoint).
+- Rendered both new scenes at 1080p60 and appended them to `data/cache/video/ch02.mp4` (~39.1 min)
+  and `ch03.mp4` (~30.2 min), with merged `.srt` (751 and 570 cues). `tests/test_videos.py` passes.
+
 ## Next after the trust layer
 
 1. ~~Merge `feat/trust-layer` to `main`~~ done (`d896704`); CI runs `python -m afml check`.
