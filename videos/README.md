@@ -5,10 +5,11 @@ written to `data/cache/video/chNN.mp4` + `.srt` (large files stay out of git).
 
 | Chapter | Scenes | Length | Notes |
 |---|---|---|---|
+| ch01 · Financial ML as a Distinct Subject | C01–C10 (incl. **C10Progress**) | ~7.7 min | Sisyphus vs assembly line, pitfalls, multiple testing, concave lifecycle, real DOGE audit (`videos/data/ch01.json`), quantamental, progress scene |
 | ch02 · Financial Data Structures | C01–C18 + **C19Progress** | ~39 min | Follows `wiki/afml/chapters/ch02.md` and real panel data (`videos/data/ch02.json`) |
 | ch03 · Labelling | C01–C14 + **C15Progress** | ~30 min | Real path between barriers, placebo, meta-labeling |
 
-**Progress closing scene (Dec 2026).** Both lectures end with *What changed since this lecture was
+**Progress closing scene (Dec 2026).** All three lectures end with *What changed since this lecture was
 recorded*: the trust layer (30-trial hash-chained ledger, experiment contract, 5 dataset chains,
 8 pinned foundation models, 12-question retrieval bank), AFML Proof (best of 48 rules on DOGE
 2022-10: PSR 0.965 → DSR 0.015, PBO 0.42, verdict fail), discovery (citation graph 3/8 vs keyword
@@ -30,4 +31,5 @@ uv run python videos/render.py ch02            # whole chapter (~15 min)
 
 `tests/test_videos.py` checks scene order, that every scene is narrated, cue/animation agreement
 and pronunciation rules without rendering. The progress scene was rendered on 24 Dec 2026 and
-appended to both finished MP4s and SRTs in `data/cache/video/`.
+appended to both finished MP4s and SRTs in `data/cache/video/`; ch01 was rendered in full on
+24 Dec 2026 (7.7 min, 1080p60, 10 scenes).

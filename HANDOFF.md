@@ -43,6 +43,11 @@ The baton between agents (Claude Code, Antigravity) working on this repo. Rule 1
   layer (VCP, code-grounded checks, LLM verifier, fast verifier, harness, MCP + Lambda endpoint).
 - Rendered both new scenes at 1080p60 and appended them to `data/cache/video/ch02.mp4` (~39.1 min)
   and `ch03.mp4` (~30.2 min), with merged `.srt` (751 and 570 cues). `tests/test_videos.py` passes.
+- Added **Chapter 1 lecture** `videos/ch01.py` (10 scenes, 7.7 min, 1080p60) with real DOGE/USDT
+  October 2022 audit data (`videos/data/ch01.json`: 9,662,943 trades, 744 hours, 29 Oct missing,
+  23.7% shared ms, tick rule 95.3% moving / 73.2% flat): Sisyphus vs assembly line, Table 1.2
+  pitfalls, best-of-N multiple testing, concave allocation lifecycle, real data audit, quantamental,
+  check-yourself, and the progress closing scene. Rendered to `data/cache/video/ch01.mp4` (24 MB).
 
 ## Next after the trust layer
 

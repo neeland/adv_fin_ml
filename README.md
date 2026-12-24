@@ -127,7 +127,7 @@ and accounts are **not built yet** ([product.md](docs/product.md)).
 ## Layout
 
 ```
-videos/                   # narrated Manim lectures: ch02, ch03 and a closing progress scene per lecture
+videos/                   # narrated Manim lectures: ch01, ch02, ch03, each with a closing progress scene
 notebooks/NN_topic.py     # source of truth (jupytext percent format, diffable)
 notebooks/NN_topic.ipynb  # paired notebook, outputs stripped; open this one
 notebooks/NNx_topic.*     # frontier experiments

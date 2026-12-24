@@ -139,3 +139,15 @@ def test_dash_count_ignores_rounding_noise():
     counts = {len(lecture.SteadyDashes([0, 0, 0], [length + e, 0, 0]).submobjects)
               for e in (-1e-12, 0, 1e-12)}
     assert counts == {45}
+
+
+def test_ch01_real_audit_numbers_match_the_data():
+    data = json.loads((VIDEOS / "data" / "ch01.json").read_text())
+    assert data["raw_rows"] == 9_662_943 and data["hours"] == 744
+    assert data["missing_days"] == ["2022-10-29"] and len(data["missing_hours"]) == 24
+    assert abs(data["shared_ms"] - 0.2373) < 0.001
+    assert abs(data["tick_acc_moved"] - 0.9527) < 0.001
+    assert abs(data["tick_acc_flat"] - 0.7324) < 0.001
+    code = (VIDEOS / "ch01.py").read_text()
+    for piece in ("9,662,943", "29 Oct", "23.7%", "95.3%", "73.2%"):
+        assert piece in code
