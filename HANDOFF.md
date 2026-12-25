@@ -3,6 +3,18 @@
 The baton between agents (Claude Code, Antigravity) working on this repo. Rule 13 in
 [`AGENTS.md`](AGENTS.md): pull, read this, work on the branch below, update this before you stop.
 
+## Parked: lecture voice and slide quality (branch `feat/lecture-quality`, not merged)
+
+- Added `scripts/voice_check.py`: Whisper round trip on every narrated sentence (WER vs `say_as`), optional UTMOS.
+  ch01 baseline run: 90 sentences, WER 0.088, 17 above 0.15, but the scorer still counts spelled acronyms
+  ("M C P" vs "MCP") as errors: collapse spelled letters before trusting the number. UTMOS on cached WAVs ~4.5.
+- Findings to act on: published audio -22.5 LUFS (target -16, true peak -1.5); published video 720p at 70 kbps;
+  faxmachine-books `books/lectures/*.vtt` turned every comma into a full stop (bad SRT to VTT conversion);
+  ch01 C08 text spills out of its boxes; ch01 C09 "Notebook 01audit" has no gap; the progress scene is
+  triplicated (ch01 C10, ch02 C19, ch03 C15) and sparse; `_inspect` misses text spilling out of boxes.
+- Next: fix scorer, run ch02/ch03, fix pronunciations, add loudness mastering in render.py, shared
+  `videos/progress.py`, re-render, publish to faxmachine-books with a script that converts captions correctly.
+
 ## Now
 
 - **Branch:** `main` — merged `feat/trust-layer` at `d896704` and pushed (27 Dec 2026).
