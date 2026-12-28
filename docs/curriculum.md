@@ -7,6 +7,12 @@ Prado's primary lectures, code, videos, and post-2018 papers mapped in [`quantre
 
 Status: ✅ built and tested · 🟡 planned (ask an agent to build it with [`AGENTS.md`](../AGENTS.md))
 
+## Setup
+
+| # | Notebook | Ch. | Concepts | You implement | Status |
+|---|---|---|---|---|---|
+| 00 | `00_data_setup` | — | archive URL plan, parallel checksum-verified downloads, chunked zip → parquet, upload/download S3, Colab | (exercise) | ✅ |
+
 ## Part 1 · Data analysis
 
 | # | Notebook | Ch. | Audible PDF | Concepts | You implement | Status |
@@ -75,3 +81,4 @@ One claim from a recent paper, tested on the default month and then on a panel o
 | BTC, ETH, SOL, DOGE, WIF, PEPE, SHIB, BONK perpetuals | same | cross-asset work: 08 (importance across a universe), 16 (HRP), exercises |
 | 31 symbol-months of the same dataset (`research/panel.csv`) | same | the sweep behind every `x` notebook. Files come in **three schemas**, one with no header (and sometimes an embedded CSV header row); `data.standardise` handles them |
 | Missing day 2022-10-29 | `data.binance.vision` daily archive | exercise in `01_data` |
+| South African data and research | JSE, SARB, Stats SA, National Treasury, SARS, Luno, VALR, ASSA; SA papers (see the FaxMachine book shelf › Data for practice) | local-market and macro features; the SA market is small and concentrated, so start with one index or 20–50 shares |

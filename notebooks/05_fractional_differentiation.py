@@ -19,36 +19,33 @@
 # **AFML Chapter 5 (§5.1–5.7: The stationarity vs. memory dilemma, expanding vs. FFD windows, and minimum $d^*$)**
 #
 # ## 1 · Introduction
-# Supervised ML models require **stationary** features whose distribution does not drift away over time, which is why
-# practitioners routinely transform log-prices ($d = 0$) into first differences — log-returns ($d = 1$). Yet integer
-# differencing imposes complete **memory loss**: a log-return series forgets price levels, support/resistance regimes,
-# and slow mean-reverting dynamics.
 #
-# AFML Chapter 5 resolves this trade-off via **fixed-width window fractional differentiation (FFD)**, searching for the
-# smallest real order $d^* \in [0, 1]$ that passes an **Augmented Dickey–Fuller (ADF)** stationarity test while keeping
-# high correlation with the original log-price. This notebook implements and stress-tests FFD on real DOGE/USDT dollar
-# bars: **Section 2** derives the binomial weight recursion step by step; **Section 3** defines our hypotheses and
-# research questions; **Section 4** states the FFD algorithm; **Section 5** builds the series, verifies your
-# implementations, and prompts a prediction; **Section 6** traces the ADF-versus-memory trade-off (including its
-# structural-break caveat); **Section 7** lists follow-up exercises.
+# - Supervised ML models require **stationary** features whose distribution does not drift away over time.
+# - Practitioners routinely transform log-prices ($d = 0$) into first differences — log-returns ($d = 1$).
+# - Yet integer differencing imposes complete **memory loss**.
+# - A log-return series forgets price levels, support/resistance regimes, and slow mean-reverting dynamics.
+#
+# - AFML Chapter 5 resolves this trade-off via **fixed-width window fractional differentiation (FFD)**, searching for the smallest real order $d^* \in [0, 1]$ that passes an **Augmented Dickey–Fuller (ADF)** stationarity test while keeping high correlation with the original log-price.
+# - This notebook implements and stress-tests FFD on real DOGE/USDT dollar bars.
+# - **Section 2** derives the binomial weight recursion step by step; **Section 3** defines our hypotheses and research questions.
+# - **Section 4** states the FFD algorithm; **Section 5** builds the series, verifies your implementations, and prompts a prediction.
+# - **Section 6** traces the ADF-versus-memory trade-off (including its structural-break caveat).
+# - **Section 7** lists follow-up exercises.
 #
 # > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 5, §5.1–5.7, Snippets 5.1–5.4, Table 5.1 · Audible PDF pp. 46–56).** Companion slides:
 # > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
 # > Paper: [*Beyond Econometrics: A Roadmap Towards Financial Machine Learning* (JFDS 2022)](https://ssrn.com/abstract=3365282).
 #
 # ## 2 · Background
-# AFML §5.2–5.3 frames the **stationarity vs. memory dilemma**: supervised ML requires *stationary* features so unseen
-# observations map cleanly to labelled training regimes, yet memory supplies predictive power. Classical Box–Jenkins
-# ($d = 1$ returns) discards all level memory — which López de Prado suggests may have biased empirical finance toward
-# the Efficient Market Hypothesis — while Engle–Granger cointegration preserves memory only on fragile, scarce asset
-# pairs (§5.7). Using the **backshift operator** $B$ ($B x_t = x_{t-1}$), Hosking (1981) / AFML §5.4 derives
-# fractional differentiation of real order $d \ge 0$ via the generalised binomial series:
 #
-# Using the **backshift operator** $B$ ($B^k x_t = x_{t-k}$), Hosking (1981) and AFML §5.4 define fractional
-# differentiation of real order $d \ge 0$ via the generalised binomial expansion. We write the infinite series in
-# equation (2.1a), expand the first three terms explicitly in (2.1b), extract the exact ratio $w_k / w_{k-1}$ in (2.1c),
-# and truncate at $|w_k| < \tau$ to obtain the **Fixed-Width Window Fracdiff (FFD)** causal filter (§5.5.2, Snippet 5.3)
-# in (2.1d):
+# - AFML §5.2–5.3 frames the **stationarity vs. memory dilemma**: supervised ML requires *stationary* features so unseen observations map cleanly to labelled training regimes, yet memory supplies predictive power.
+# - Classical Box–Jenkins ($d = 1$ returns) discards all level memory — which López de Prado suggests may have biased empirical finance toward the Efficient Market Hypothesis.
+# - Engle–Granger cointegration preserves memory only on fragile, scarce asset pairs (§5.7).
+# - Using the **backshift operator** $B$ ($B x_t = x_{t-1}$), Hosking (1981) / AFML §5.4 derives fractional differentiation of real order $d \ge 0$ via the generalised binomial series:
+#
+# - Using the **backshift operator** $B$ ($B^k x_t = x_{t-k}$), Hosking (1981) and AFML §5.4 define fractional differentiation of real order $d \ge 0$ via the generalised binomial expansion.
+# - Write the infinite series in equation (2.1a), expand the first three terms explicitly in (2.1b), and extract the exact ratio $w_k / w_{k-1}$ in (2.1c).
+# - Truncate at $|w_k| < \tau$ to obtain the **Fixed-Width Window Fracdiff (FFD)** causal filter (§5.5.2, Snippet 5.3) in (2.1d):
 #
 # $$\begin{aligned}
 # (1 - B)^d &= \sum_{k=0}^{\infty} \binom{d}{k}(-B)^k = \sum_{k=0}^{\infty} w_k B^k \tag{2.1a} \\
@@ -57,9 +54,10 @@
 # \tilde x_t &= \sum_{k=0}^{K - 1} w_k\, x_{t - k}, \qquad K = \min\bigl\{k \ge 1 : |w_k| < \tau\bigr\} \quad (t \ge K - 1). \tag{2.1d}
 # \end{aligned}$$
 #
-# From equation (2.1c), integer orders $d \in \mathbb{Z}_{>0}$ terminate abruptly at $k = d$ ($w_k = 0\;\forall k > d$).
-# For non-integer $d$, $|w_k / w_{k-1}| < 1$ for all $k > d$, so weights decay algebraically to $0^-$ when
-# $d \in (0, 1)$ ($-1 < w_k < 0\;\forall k \ge 1$) and to $0^+$ when $d \in (1, 2)$ ($w_1 < -1$, $w_k > 0\;\forall k \ge 2$).
+# - From equation (2.1c), integer orders $d \in \mathbb{Z}_{>0}$ terminate abruptly at $k = d$ ($w_k = 0\;\forall k > d$).
+# - For non-integer $d$, $|w_k / w_{k-1}| < 1$ for all $k > d$.
+# - Weights decay algebraically to $0^-$ when $d \in (0, 1)$ ($-1 < w_k < 0\;\forall k \ge 1$).
+# - Weights decay algebraically to $0^+$ when $d \in (1, 2)$ ($w_1 < -1$, $w_k > 0\;\forall k \ge 2$).
 #
 # > **A note on why FFD beats expanding-window differencing (AFML §5.5.1–5.5.2, Snippets 5.2–5.3).** Expanding-window
 # > fractional differencing drops leading observations only when relative weight-loss
@@ -83,7 +81,9 @@
 # | **$d > 1$** (explosive / over-diff) | $w_1 < -1$, positive tail ($k\ge 2$) | Needed only for bubbles ($d^* > 1$) | Destroys signal & injects negative autocorrelation |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypotheses
+#
 # * **H1.** There exists an interior fractional order $d^* < 1$ at which FFD log-prices pass the 5% ADF stationarity
 #   test (`adf_stat < -2.86`) while preserving substantially higher correlation with raw log-prices than $d = 1$.
 # * **H2.** Because the standard ADF test assumes a single stable regime, passing ADF at a small $d^*$ on a series
@@ -91,6 +91,7 @@
 #   regime-invariant stationarity.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** How do the FFD weights $w_k$ decay across $d \in \{0, 0.25, 0.5, 0.75, 1.0\}$?
 # * **RQ 3.2** What is the smallest $d^* \in [0, 1]$ passing the 5% ADF critical value on DOGE/USDT dollar-bar
 #   log-prices, and how much correlation with $\log p_t$ survives at $d^*$ compared with $d = 1$?
@@ -99,6 +100,7 @@
 # $\log p_t$ at $d^*$ is indistinguishable from $d = 1$.
 #
 # ## 4 · Proposed method
+#
 # ```text
 # Algorithm 1 · Fixed-width window fractional differentiation (afml.fracdiff)
 # 1. ffd_weights(d, threshold):
@@ -117,7 +119,9 @@
 # ```
 #
 # ## 5 · Experimental method
+#
 # ### 5.1 Dollar-bar log-prices
+#
 # We construct 6,000 scale-free dollar bars and work on `logp = np.log(db["close"])`.
 
 # %%
@@ -137,9 +141,11 @@ print(f"{len(logp):,} dollar-bar log-prices")
 
 # %% [markdown]
 # ### 5.2 ✏️ Your turn: FFD weights and transform
-# Implement both functions from Algorithm 1:
-# * `my_ffd_weights(d, threshold)` returns the weights **oldest first**, stopping before the first $|w_k| < \tau$.
-# * `my_frac_diff_ffd(series, d, threshold)` drops the first `len(w) - 1` observations lacking a full window.
+#
+# - Implement both functions from Algorithm 1:
+# - `my_ffd_weights(d, threshold)` returns the weights **oldest first**.
+# - Stop before the first $|w_k| < \tau$.
+# - `my_frac_diff_ffd(series, d, threshold)` drops the first `len(w) - 1` observations lacking a full window.
 
 # %%
 def my_ffd_weights(d: float, threshold: float = 1e-4) -> np.ndarray:
@@ -155,6 +161,7 @@ check(my_frac_diff_ffd, fracdiff.frac_diff_ffd, logp, 0.4, 1e-4)
 
 # %% [markdown]
 # ### 5.3 🧭 Predict first
+#
 # Sweeping $d \in \{0.00, 0.05, \dots, 1.00\}$ on these dollar-bar log-prices, what will the **smallest stationary
 # $d^*$** (5% ADF critical value `-2.86`) be?
 
@@ -163,12 +170,15 @@ my_prediction = None  # ✏️ between 0 and 1, e.g. 0.5
 
 # %% [markdown]
 # ## 6 · Findings and discussion
+#
 # ### 6.1 Interpreting results
-# Read the dual-axis curve below by pairing the blue **ADF statistic** (crossing below the red `-2.86` 5% line means
-# stationarity is no longer rejected) with the orange **correlation with $\log p_t$** (higher means more level memory
-# preserved).
+#
+# - Read the dual-axis curve by pairing the blue **ADF statistic** with the orange **correlation with $\log p_t$**.
+# - Blue **ADF statistic**: crossing below the red `-2.86` 5% line means stationarity is no longer rejected.
+# - Orange **correlation with $\log p_t$**: higher means more level memory preserved.
 #
 # ### 6.2 Fractional weights interpolate smoothly between level memory and first differences
+#
 # > *RQ 3.1 How do the FFD weights $w_k$ decay across $d \in \{0, 0.25, 0.5, 0.75, 1.0\}$?*
 
 # %%
@@ -181,11 +191,13 @@ ax.set_title("FFD weights $w_k$")
 ax.legend()
 
 # %% [markdown]
-# At $d = 1$ the weights terminate immediately at $(1, -1)$ — an ordinary first difference with 1-bar memory. At
-# $d = 0.25$ or $0.5$, negative weights decay algebraically across dozens of lags so the transformed feature still
-# responds to where prices traded far back in the window.
+# - At $d = 1$ the weights terminate immediately at $(1, -1)$.
+# - This is an ordinary first difference with 1-bar memory.
+# - At $d = 0.25$ or $0.5$, negative weights decay algebraically across dozens of lags.
+# - The transformed feature still responds to where prices traded far back in the window.
 #
 # ### 6.3 An interior $d^* < 1$ clears the 5% ADF hurdle while preserving strong correlation with log-price
+#
 # > *RQ 3.2 What is the smallest $d^* \in [0, 1]$ passing the 5% ADF critical value on DOGE/USDT dollar-bar
 # > log-prices, and how much correlation with $\log p_t$ survives at $d^*$ compared with $d = 1$?*
 
@@ -213,12 +225,11 @@ logp.diff().plot(ax=ax[2], title="log returns (d = 1): stationary, no memory", l
 plt.tight_layout()
 
 # %% [markdown]
-# **Nuance and structural-break caveat (H2).** Compare the `corr` column at `d = d_star` versus `d = 1.0`: FFD retains
-# substantial level memory that log-returns erase completely. However, ADF assumes a **single regime** with constant
-# mean/variance; on the full default month (`DOGEUSDT 2022-10`), the late-October pump introduces a violent structural
-# break, and standard ADF has poor power and stability across breaks (and as notebook `05x_rough_volatility` shows,
-# additive noise can also distort memory diagnostics). Chapter 17 (`17_structural_breaks`) addresses explosive regimes
-# explicitly via SADF.
+# - **Nuance and structural-break caveat (H2).** Compare the `corr` column at `d = d_star` versus `d = 1.0`: FFD retains substantial level memory that log-returns erase completely.
+# - However, ADF assumes a **single regime** with constant mean/variance.
+# - On the full default month (`DOGEUSDT 2022-10`), the late-October pump introduces a violent structural break, and standard ADF has poor power and stability across breaks.
+# - As notebook `05x_rough_volatility` shows, additive noise can also distort memory diagnostics.
+# - Chapter 17 (`17_structural_breaks`) addresses explosive regimes explicitly via SADF.
 #
 # ### 6.4 Summary of findings
 #
@@ -232,6 +243,7 @@ plt.tight_layout()
 #   ADF's single-regime assumption (**RQ 3.2**).
 #
 # ## 7 · Future research and exercises
+#
 # 1. **Synthetic memory test & sinusoid recovery (AFML Ex 5.1, Ex 5.2, Ex 5.3).** Take a shifted sinusoid and cumsum
 #    it (creating a non-stationary series with strong memory). Compare min $d^*$ under expanding-window fracdiff
 #    ($\tau = 10^{-2}$) vs. FFD ($\tau = 10^{-5}$), then measure the sinusoidal $R^2$ preserved by FFD($d^*$) vs. $d=1$.

@@ -19,19 +19,20 @@
 # **Frontier experiment for AFML chapter 18 (Entropy features)**
 #
 # ## 1 · Introduction
-# Chapter 18 of López de Prado uses **Shannon entropy** to quantify how much exploitable structure sits inside a
-# stream of price changes: a maximally random tape is indistinguishable from a fair coin ($1$ bit per binary move),
-# whereas predictable patterns compress below $1$ bit.
-# [*Price predictability at ultra-high frequency: Entropy-based randomness test*](https://arxiv.org/abs/2312.16637)
-# (Shternshis & Marmi, 2023) studies how that structure behaves as trades are aggregated:
+#
+# - Chapter 18 of López de Prado uses **Shannon entropy** to quantify how much exploitable structure sits inside a stream of price changes.
+# - A maximally random tape is indistinguishable from a fair coin ($1$ bit per binary move).
+# - Predictable patterns compress below $1$ bit.
+# - [*Price predictability at ultra-high frequency: Entropy-based randomness test*](https://arxiv.org/abs/2312.16637) (Shternshis & Marmi, 2023) studies how that structure behaves as trades are aggregated:
 #
 # > "the degree of randomness grows with the increase of aggregation level in transaction time"
 #
-# This notebook tests whether trade-by-trade order vanishes under transaction-time aggregation on real Binance
-# perpetual ticks, and inspects the microstructural mechanisms driving any fine-scale predictability: **Section 2**
-# derives the plug-in entropy rate and its small-sample bias correction; **Section 3** defines our hypothesis and
-# research questions; **Section 4** sets up equal-length transaction-time sampling and a shuffle baseline;
-# **Sections 5–6** present findings on one month and across all 31 symbol-months; **Section 7** suggests extensions.
+# - Tests whether trade-by-trade order vanishes under transaction-time aggregation on real Binance perpetual ticks.
+# - Inspects microstructural mechanisms driving any fine-scale predictability.
+# - **Section 2** derives the plug-in entropy rate and its small-sample bias correction.
+# - **Section 3** defines our hypothesis and research questions.
+# - **Section 4** sets up equal-length transaction-time sampling and a shuffle baseline.
+# - **Sections 5–6** present findings on one month and across all 31 symbol-months; **Section 7** suggests extensions.
 #
 # > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 18 §18.2–18.8, Snippets 18.1–18.4 · Audible PDF pp. 167–179).** Companion slides:
 # > [ORIE 5256 Lecture 8/10 — Useful Financial Features](https://ssrn.com/abstract=3270269) ·
@@ -39,6 +40,7 @@
 # > Paper: [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
 #
 # ## 2 · Background
+#
 # Encode non-zero tick price changes as a binary message $m_1, \dots, m_n \in \{0, 1\}$ (`1` = up-move, `0` = down-move;
 # zero changes dropped, AFML 18.5.1). Measuring serial order proceeds in three steps:
 #
@@ -85,26 +87,31 @@
 # | **Reversal share** $P(m_t \ne m_{t-1})$ | $0.50$ | **$> 0.50$**: bid–ask bounce · **$< 0.50$**: same-direction order-book sweeps |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypothesis
+#
 # * **H1.** Price-sign predictability is genuinely positive at the single-trade level ($k = 1$) and decays towards
 #   zero as prices are sampled every $k \in \{1, 4, 16, 64, 256\}$ trades in transaction time.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** Does shuffle-corrected predictability fall from single-trade sampling ($k = 1$) to coarse
 #   transaction-time aggregation ($k = 256$)?
 # * **RQ 3.2** What microstructural mechanism creates the fine-scale predictability at $k = 1$ — bid–ask bounce
 #   (reversals $> 0.5$) or multi-level sweeps (reversals $< 0.5$) — and does it vary across assets?
 #
-# **Falsification rule** (frozen in `research/claims.yml` before the sweep): **H1**
-# (`ch18-randomness-grows-with-aggregation`) is **supported** if the 95% calendar-month cluster bootstrap interval for
-# `pred_1 - pred_256` lies strictly above zero, and **not supported** otherwise.
+# - **Falsification rule** (frozen in `research/claims.yml` before the sweep):
+# - **H1** (`ch18-randomness-grows-with-aggregation`) is **supported** if the 95% calendar-month cluster bootstrap interval for `pred_1 - pred_256` lies strictly above zero.
+# - **H1** is **not supported** otherwise.
 #
 # ## 4 · Method
+#
 # ### 4.1 Equal-length transaction-time sampling and finite-sample bias check
-# We subsample trade prices at every $k \in \{1, 4, 16, 64, 256\}$ trades, encode non-zero price signs, and match the
-# symbol count across all five levels to the coarsest level's length (taken across 20 evenly spaced contiguous chunks)
-# so sample size cannot confound the aggregation curve. First verify the finite-sample downward bias of $\hat H_4$ on
-# a true fair coin:
+#
+# - Subsample trade prices at every $k \in \{1, 4, 16, 64, 256\}$ trades.
+# - Encode non-zero price signs.
+# - Match symbol count across all five levels to the coarsest level's length (taken across 20 evenly spaced contiguous chunks), so sample size cannot confound the aggregation curve.
+# - First verify the finite-sample downward bias of $\hat H_4$ on a true fair coin:
 
 # %%
 # %matplotlib inline
@@ -125,6 +132,7 @@ print(
 
 # %% [markdown]
 # ### 🧭 Predict first
+#
 # Sample the price at **every trade** ($k = 1$) and keep only non-zero price changes. What **percentage** of price
 # changes reverse the direction of the previous change? (A fair coin gives 50.)
 
@@ -133,6 +141,7 @@ my_prediction = None  # ✏️ e.g. 50
 
 # %% [markdown]
 # ## 5 · Findings on one month
+#
 # > *RQ 3.1 & RQ 3.2 on the single loaded month: predictability and reversal share across aggregation levels
 # > $k \in \{1, 4, 16, 64, 256\}$.*
 
@@ -145,16 +154,15 @@ ax.set_xlabel("trades per sample")
 table.round(4)
 
 # %% [markdown]
-# Read the `predictability` and `reversal share` columns together:
-# * **Reversals above 0.50 (bid–ask bounce):** alternating buys at the ask and sells at the bid make the last-trade
-#   price hop back and forth across the spread.
-# * **Reversals below 0.50 (sweeps):** aggressive orders walking through multiple book levels print bursts of
-#   same-direction price changes within milliseconds.
+# - Read the `predictability` and `reversal share` columns together:
+# - **Reversals above 0.50 (bid–ask bounce):** alternating buys at the ask and sells at the bid make the last-trade price hop back and forth across the spread.
+# - **Reversals below 0.50 (sweeps):** aggressive orders walking through multiple book levels print bursts of same-direction price changes within milliseconds.
 #
 # Both create genuine short-horizon entropy drops, and neither is easy to monetise: capturing bounce requires resting
 # passively inside the spread (queue risk and adverse selection), while sweeps complete before a taker can react.
 #
 # ### ✏️ Your turn: plug-in block entropy
+#
 # Implement `my_block_entropy(msg, w)` from equation (2.1) in bits **per symbol**, using non-overlapping words of
 # length `w` and dropping any incomplete trailing symbols.
 
@@ -167,10 +175,13 @@ check(my_block_entropy, entropy.block_entropy, msg[:100_000])
 
 # %% [markdown]
 # ## 6 · Findings beyond one month
+#
 # ### 6.1 Interpreting the panel
-# The frozen panel (`research/results/18x.csv`) computes equal-length predictability, reversal share, and Spearman
-# rank correlation against aggregation level across 31 symbol-months (6 symbols, 23 calendar months), with 95%
-# calendar-month cluster bootstrap intervals.
+#
+# - Frozen panel: `research/results/18x.csv`.
+# - Computes equal-length predictability, reversal share, and Spearman rank correlation against aggregation level.
+# - Across 31 symbol-months (6 symbols, 23 calendar months).
+# - With 95% calendar-month cluster bootstrap intervals.
 
 # %%
 panel = experiments.panel("18x")
@@ -194,27 +205,25 @@ panel.groupby("symbol")[["pred_1", "pred_256", "flip_1", "flip_256"]].mean().rou
 
 # %% [markdown]
 # ### 6.2 Predictability decays monotonically to near-zero by every 256th trade in 31/31 symbol-months
+#
 # > *RQ 3.1 Does shuffle-corrected predictability fall from single-trade sampling ($k = 1$) to coarse transaction-time
 # > aggregation ($k = 256$)?*
 #
-# Yes, across **31/31 (100%)** symbol-months. Mean predictability falls steeply from **0.0789 bits/symbol** (95% CI
-# `[0.0520, 0.1121]`) at $k = 1$, to **0.0136** at $k = 4$, **0.0011** at $k = 16$, and **0.0002** (`[0.0001, 0.0003]`)
-# at $k = 256$. The difference `fine_minus_coarse` averages **+0.0787 bits/symbol** (`[0.0519, 0.1119]`), strictly
-# above zero in every month, with a mean Spearman rank correlation of **−0.8903** (`[−0.9286, −0.8517]`). By 256
-# trades, sign predictability is effectively zero across every asset.
+# - Across **31/31 (100%)** symbol-months.
+# - Mean predictability falls steeply from **0.0789 bits/symbol** (95% CI `[0.0520, 0.1121]`) at $k = 1$, to **0.0136** at $k = 4$, **0.0011** at $k = 16$, and **0.0002** (`[0.0001, 0.0003]`) at $k = 256$.
+# - The difference `fine_minus_coarse` averages **+0.0787 bits/symbol** (`[0.0519, 0.1119]`), strictly above zero in every month.
+# - Mean Spearman rank correlation: **−0.8903** (`[−0.9286, −0.8517]`).
+# - By 256 trades, sign predictability is effectively zero across every asset.
 #
 # ### 6.3 Fine-scale predictability is split evenly between bid–ask bounce (17/31) and sweeps (14/31)
+#
 # > *RQ 3.2 What microstructural mechanism creates the fine-scale predictability at $k = 1$ — bid–ask bounce or
 # > multi-level sweeps — and does it vary across assets?*
 #
-# **Nuance and cross-asset contrast.** Looking only at the pooled mean reversal share (`flip_1 = 0.5587`, CI
-# `[0.4961, 0.6150]`) hides a striking regime split across symbols:
-# * **Bid–ask bounce (`flip_1 > 0.5`) in 17/31 months:** most extreme in `SOLUSDT`, where four out of five price
-#   changes reverse (`flip_1 = 0.7999`) and single-trade predictability reaches **0.2358 bits/symbol** (followed by
-#   `DOGEUSDT` at `flip_1 = 0.5918` and `WIFUSDT` at `0.5544`).
-# * **Order-book sweeps (`flip_1 < 0.5`) in 14/31 months:** dominant in tick-granular meme contracts like
-#   `1000BONKUSDT` (`flip_1 = 0.3901`, `pred_1 = 0.0542`) and `1000SHIBUSDT` (`flip_1 = 0.4642`, `pred_1 = 0.0311`),
-#   while `1000PEPEUSDT` sits nearly neutral (`flip_1 = 0.5179`, `pred_1 = 0.0054`).
+# - **Nuance and cross-asset contrast.** Pooled mean reversal share (`flip_1 = 0.5587`, CI `[0.4961, 0.6150]`) hides a striking regime split across symbols.
+# - **Bid–ask bounce (`flip_1 > 0.5`) in 17/31 months:** most extreme in `SOLUSDT`, where four out of five price changes reverse (`flip_1 = 0.7999`) and single-trade predictability reaches **0.2358 bits/symbol** (followed by `DOGEUSDT` at `flip_1 = 0.5918` and `WIFUSDT` at `0.5544`).
+# - **Order-book sweeps (`flip_1 < 0.5`) in 14/31 months:** dominant in tick-granular meme contracts like `1000BONKUSDT` (`flip_1 = 0.3901`, `pred_1 = 0.0542`) and `1000SHIBUSDT` (`flip_1 = 0.4642`, `pred_1 = 0.0311`).
+# - `1000PEPEUSDT` sits nearly neutral (`flip_1 = 0.5179`, `pred_1 = 0.0054`).
 #
 # Despite those opposite microstructural regimes at $k = 1$, both converge to a fair coin by $k = 256$
 # (`flip_256 = 0.4979`, CI `[0.4950, 0.5003]`).
@@ -233,6 +242,7 @@ panel.groupby("symbol")[["pred_1", "pred_256", "flip_1", "flip_256"]].mean().rou
 # * **Overall claim verdict (`ch18-randomness-grows-with-aggregation` in `research/claims.yml`):** **Supported**.
 #
 # ## 7 · Future research and exercises
+#
 # 1. **Kontoyiannis LZ estimator & encoding comparison (AFML §18.4–18.5, Ex 18.1, Ex 18.2).** Implement the
 #    Kontoyiannis match-length estimator (`Snippets 18.3–18.4`, reversing the message for trailing-bit sensitivity)
 #    and compare plug-in vs. Kontoyiannis ($n=100$) across **binary**, **10-letter quantile**, and **$1\sigma$ sigma**

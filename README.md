@@ -15,6 +15,10 @@ uv sync                      # Python 3.12 env with JupyterLab
 uv run jupyter lab notebooks/
 ```
 
+Start with `00_data_setup` (or open it in Colab): it plans archive URLs, downloads them in parallel with
+checksum verification, converts zips to parquet in bounded memory, and can mirror the tree to or from S3
+(`afml.bulk`).
+
 The first notebook downloads 204 MB from Hugging Face into `data/raw/` (cached; never committed).
 If Hugging Face is blocked on your network, the loader falls back to the upstream source, Binance's own
 public market-data server (`data.binance.vision`, checksum-verified), and warns you: that file is the

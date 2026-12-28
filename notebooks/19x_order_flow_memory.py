@@ -19,11 +19,11 @@
 # **Frontier experiment for AFML chapter 19 (Microstructural features)**
 #
 # ## 1 · Introduction
-# Chapter 19 of López de Prado extracts information from **signed order flow**: institutional meta-orders are sliced
-# into streams of smaller child trades, so buy trades follow buys and cumulative signed flow exhibits long memory.
-# [*A unified theory of order flow, market impact, and volatility*](https://arxiv.org/abs/2601.23172)
-# (Muhle-Karbe et al., 2026) proposes a single scaling exponent $H_0$ governing signed order flow that simultaneously
-# pins down the roughness of trading volume and volatility:
+#
+# - Chapter 19 of López de Prado extracts information from **signed order flow**.
+# - Institutional meta-orders are sliced into streams of smaller child trades, so buy trades follow buys and cumulative signed flow exhibits long memory.
+# - [*A unified theory of order flow, market impact, and volatility*](https://arxiv.org/abs/2601.23172) (Muhle-Karbe et al., 2026) proposes a single scaling exponent $H_0$ governing signed order flow.
+# - $H_0$ simultaneously pins down the roughness of trading volume and volatility:
 #
 # > "The analysis of signed order flow data yields an estimate $H_0 \approx 3/4$."
 #
@@ -45,9 +45,10 @@
 # > Paper: [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
 #
 # ## 2 · Background
-# Let $q_t = \sum_{i \in \text{min } t} \text{side}_i \cdot \text{dollar}_i$ be the **signed dollar flow** in minute
-# $t$ and $X_t = \sum_{s \le t} q_s$ its cumulative process. Suppose $X_t$ is the sum of an uncorrelated noise flow
-# (random walk, scaling as $\Delta$) and a persistent meta-order component with Hurst exponent $H_0 > \tfrac{1}{2}$:
+#
+# - Let $q_t = \sum_{i \in \text{min } t} \text{side}_i \cdot \text{dollar}_i$ be the **signed dollar flow** in minute $t$.
+# - $X_t = \sum_{s \le t} q_s$ is its cumulative process.
+# - Suppose $X_t$ is the sum of an uncorrelated noise flow (random walk, scaling as $\Delta$) and a persistent meta-order component with Hurst exponent $H_0 > \tfrac{1}{2}$:
 #
 # 1. **Two-part structure function:**
 #
@@ -59,9 +60,9 @@
 #
 # $$H_{\text{volume}} = H_0 - \frac{1}{2}, \qquad H_{\text{volatility}} = 2H_0 - \frac{3}{2}. \tag{2.2}$$
 #
-# Notice the knife-edge sensitivity in equation (2.2): at $H_0 = 0.75$, the theory predicts $H_{\text{volume}} = 0.25$
-# and $H_{\text{volatility}} = 0$ (logarithmic / near-zero rough volatility); whenever $H_0 < 0.75$, the formula
-# $2H_0 - \tfrac{3}{2}$ turns **negative**.
+# - Knife-edge sensitivity in equation (2.2).
+# - At $H_0 = 0.75$, theory predicts $H_{\text{volume}} = 0.25$ and $H_{\text{volatility}} = 0$ (logarithmic / near-zero rough volatility).
+# - Whenever $H_0 < 0.75$, the formula $2H_0 - \tfrac{3}{2}$ turns **negative**.
 #
 # > **A note on estimator identification.** Fitting equation (2.1) by non-negative least squares (`mixed_hurst`) is
 # > **unidentified when $b = 0$**: on a pure random walk (shuffled flow), any $H_0$ fits equally well with $b \approx 0$,
@@ -93,27 +94,32 @@
 # | **Volume & vol gaps** | Measured $H$ minus eq. (2.2) prediction | Whether one $H_0$ quantitatively unifies volume and volatility |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypothesis
+#
 # * **H1.** Signed dollar order flow on Binance perpetuals is genuinely persistent with $H_0 \approx 0.75$, and the
 #   scaling relation $H_{\text{volatility}} = 2H_0 - \tfrac{3}{2}$ matches the measured Hurst exponent of 5-minute
 #   log realised variance.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** Is cumulative signed dollar flow genuinely persistent relative to shuffled flow, and does its two-part
 #   exponent $H_0$ centre near $3/4$ (and how does it compare with signed trade count $H_{0,\text{count}}$)?
 # * **RQ 3.2** Does $2H_0 - \tfrac{3}{2}$ match measured volatility roughness $H_{\text{volatility}}$ (and does
 #   $H_0 - \tfrac{1}{2}$ match volume roughness $H_{\text{volume}}$)?
 #
-# **Falsification rule** (frozen in `research/claims.yml` before the sweep): **H1** (`ch19-flow-persistence`) is
-# **supported** if the 95% calendar-month cluster interval for `H0` (signed dollars) covers `0.75` **and** the interval
-# for `H_volatility - (2*H0 - 1.5)` covers `0`; **mixed** if only one of the two holds; and **not supported** if
-# neither holds.
+# - **Falsification rule** frozen in `research/claims.yml` before the sweep.
+# - **H1** (`ch19-flow-persistence`) is **supported** if the 95% calendar-month cluster interval for `H0` (signed dollars) covers `0.75` **and** the interval for `H_volatility - (2*H0 - 1.5)` covers `0`.
+# - It is **mixed** if only one of the two holds.
+# - It is **not supported** if neither holds.
 #
 # ## 4 · Method
+#
 # ### 4.1 Minute-level signed flow
-# We aggregate cleaned trades onto a complete 1-minute UTC grid (filling silent minutes with `0.0`), tracking both
-# signed dollar volume (`side * dollar`) and signed trade count (`side`), and evaluate structure functions over lags
-# $\Delta \in \{1, 2, 4, 8, 16, 32, 64, 128, 256\}$ minutes.
+#
+# - Aggregate cleaned trades onto a complete 1-minute UTC grid, filling silent minutes with `0.0`.
+# - Track both signed dollar volume (`side * dollar`) and signed trade count (`side`).
+# - Evaluate structure functions over lags $\Delta \in \{1, 2, 4, 8, 16, 32, 64, 128, 256\}$ minutes.
 
 # %%
 # %matplotlib inline
@@ -131,6 +137,7 @@ flow = experiments.minute_flow(trades)
 
 # %% [markdown]
 # ### 🧭 Predict first
+#
 # Estimate $H_0$ from signed **dollars** per minute on this month using the two-part fit (equation 2.1). A random walk
 # has $H = 0.50$; the paper's benchmark is $0.75$. What is your number?
 
@@ -139,6 +146,7 @@ my_prediction = None  # ✏️ between 0.5 and 1
 
 # %% [markdown]
 # ## 5 · Findings on one month
+#
 # > *RQ 3.1 & RQ 3.2 on the single loaded month: normalised structure functions for signed dollars, signed trade count,
 # > and shuffled flow, followed by the estimator identification diagnostic.*
 
@@ -158,14 +166,16 @@ ax.legend()
 pd.Series(result).round(3)
 
 # %% [markdown]
-# On this normalised plot a random walk is **flat** (the shuffled placebo), while persistent order flow slopes
-# **upward**. Notice also how signed dollars and signed trade count can diverge: counting trades weights every fill
-# equally, whereas a handful of whale trades or liquidation cascades dominate signed dollars.
+# - On this normalised plot, a random walk is **flat** (the shuffled placebo).
+# - Persistent order flow slopes **upward**.
+# - Signed dollars and signed trade count can diverge.
+# - Counting trades weights every fill equally; a handful of whale trades or liquidation cascades dominate signed dollars.
 #
 # ### Can this estimator say "no"? (Identification placebo)
-# Look at `H0_shuffled` in the series above: running the two-part fit on *shuffled* flow — which has zero memory —
-# does **not** return `0.5`. Comparing 20 shuffles under the two-part fit versus the plain log–log slope shows why
-# `persistent` (plain slope beating all 20 shuffles) is an indispensable gate:
+#
+# - `H0_shuffled` in the series above: the two-part fit on *shuffled* flow — which has zero memory — does **not** return `0.5`.
+# - Compare 20 shuffles under the two-part fit versus the plain log–log slope.
+# - `persistent` (plain slope beating all 20 shuffles) is an indispensable gate:
 
 # %%
 shuffles = [np.cumsum(rng.permutation(flow["signed"])) for _ in range(20)]
@@ -179,6 +189,7 @@ for a, (name, f) in zip(ax, (("two-part fit", roughness.mixed_hurst), ("plain sl
 
 # %% [markdown]
 # ### ✏️ Your turn: the structure function
+#
 # Implement `my_structure_function(x, lags)`: return the array of mean squared lag differences
 # $m(\Delta) = \text{mean}((x_{t+\Delta} - x_t)^2)$ for each lag in `lags`, ignoring pairs with a missing value.
 
@@ -191,10 +202,13 @@ check(my_structure_function, roughness.structure_function, flow["signed"].cumsum
 
 # %% [markdown]
 # ## 6 · Findings beyond one month
+#
 # ### 6.1 Interpreting the panel
-# The frozen panel (`research/results/19x.csv`) estimates $H_0$, $H_{0,\text{count}}$, the identification guard
-# (`persistent`), and both scaling predictions from equation (2.2) across 31 symbol-months (6 symbols, 23 calendar
-# months), with 95% calendar-month cluster bootstrap intervals.
+#
+# - Frozen panel: `research/results/19x.csv`.
+# - Estimates $H_0$, $H_{0,\text{count}}$, the identification guard (`persistent`), and both scaling predictions from equation (2.2).
+# - Covers 31 symbol-months (6 symbols, 23 calendar months).
+# - Uses 95% calendar-month cluster bootstrap intervals.
 
 # %%
 panel = experiments.panel("19x")
@@ -217,38 +231,37 @@ panel[panel["persistent"] == 0][["symbol", "month", "H0", "H0_count", "plain", "
 
 # %% [markdown]
 # ### 6.2 Signed dollar flow is genuinely persistent (30/31), but its $H_0$ sits at 0.633 — below 3/4
+#
 # > *RQ 3.1 Is cumulative signed dollar flow genuinely persistent relative to shuffled flow, and does its two-part
 # > exponent $H_0$ centre near $3/4$ (and how does it compare with signed trade count $H_{0,\text{count}}$)?*
 #
-# First, order-flow persistence itself is unambiguous: the plain log–log slope clears all 20 shuffles in
-# **30/31 (96.8%)** symbol-months (`plain = 0.567 [0.556, 0.576]` vs `plain_shuffled = 0.515 [0.510, 0.520]`; only
-# `DOGEUSDT 2022-02` misses the 20-shuffle bar at `0.560` vs `0.549`). That proves the two-part fit is measuring real
-# memory rather than the unidentified noise artefact (`H0_shuffled = 0.893 [0.869, 0.915]`).
+# - Order-flow persistence is unambiguous: the plain log–log slope clears all 20 shuffles in **30/31 (96.8%)** symbol-months.
+# - Results: `plain = 0.567 [0.556, 0.576]` vs `plain_shuffled = 0.515 [0.510, 0.520]`; only `DOGEUSDT 2022-02` misses the 20-shuffle bar at `0.560` vs `0.549`.
+# - This proves the two-part fit measures real memory rather than the unidentified noise artefact (`H0_shuffled = 0.893 [0.869, 0.915]`).
 #
 # However, the quantitative claim $H_0 \approx 0.75$ fails on signed dollars: mean `H0` is **0.633** (95% CI
 # `[0.602, 0.670]`), well below `0.75`, reaching `≥ 0.75` in only **5/31 (16.1%)** symbol-months.
 #
-# **Nuance: dollars versus trade count.** Compare `H0` (`0.633`) with `H0_count` (**0.827**, CI `[0.796, 0.853]`):
-# signed **trade count** is consistently *more* persistent than $3/4$ across every single symbol (symbol means
-# `0.735` to `0.854`), whereas signed **dollars** are consistently *less* persistent (symbol means `0.540` to `0.707`).
-# On crypto perpetuals, heavy-tailed whale fills and liquidation prints add large, short-lived variance bursts to
-# dollar flow that pull its exponent downward relative to order-splitting in trade counts — and the paper's $0.75$
-# benchmark sits right in between the two definitions.
+# - **Nuance: dollars versus trade count.** Compare `H0` (`0.633`) with `H0_count` (**0.827**, CI `[0.796, 0.853]`):
+# - Signed **trade count** is consistently *more* persistent than $3/4$ across every single symbol (symbol means `0.735` to `0.854`).
+# - Signed **dollars** are consistently *less* persistent (symbol means `0.540` to `0.707`).
+# - On crypto perpetuals, heavy-tailed whale fills and liquidation prints add large, short-lived variance bursts to dollar flow that pull its exponent downward relative to order-splitting in trade counts.
+# - The paper's $0.75$ benchmark sits right in between the two definitions.
 #
 # ### 6.3 The volatility relation $2H_0 - 3/2$ fails, while the volume relation $H_0 - 1/2$ holds
+#
 # > *RQ 3.2 Does $2H_0 - \tfrac{3}{2}$ match measured volatility roughness $H_{\text{volatility}}$ (and does
 # > $H_0 - \tfrac{1}{2}$ match volume roughness $H_{\text{volume}}$)?*
 #
-# Because signed-dollar $H_0 = 0.633 < 0.75$, the predicted volatility exponent $2H_0 - \tfrac{3}{2}$ turns strongly
-# **negative** at **−0.235** (`[−0.296, −0.160]`), whereas measured volatility roughness is **+0.093**
-# (`[0.086, 0.102]`). The resulting `volatility_gap` is **+0.328** (`[+0.255, +0.390]`, positive in 93.5% of months),
-# far from zero. Note two confounding factors linking back to earlier notebooks: (a) notebook `05x` showed that
-# measured `H_volatility ≈ 0.093` is heavily contaminated by realised-variance estimation noise, and (b) had we used
-# `H0_count = 0.827`, $2H_{0,\text{count}} - 1.5 \approx +0.154$ would lie much closer to `0.093`.
+# - Signed-dollar $H_0 = 0.633 < 0.75$ predicts volatility exponent $2H_0 - \tfrac{3}{2}$.
+# - Predicted exponent turns strongly **negative** at **−0.235** (`[−0.296, −0.160]`), whereas measured volatility roughness is **+0.093** (`[0.086, 0.102]`).
+# - Resulting `volatility_gap` is **+0.328** (`[+0.255, +0.390]`, positive in 93.5% of months), far from zero.
+# - Confounding factor (a), linking back to earlier notebooks: notebook `05x` showed measured `H_volatility ≈ 0.093` is heavily contaminated by realised-variance estimation noise.
+# - Confounding factor (b): using `H0_count = 0.827`, $2H_{0,\text{count}} - 1.5 \approx +0.154$ would lie much closer to `0.093`.
 #
-# Remarkably, the companion **volume scaling** prediction does agree with the data: measured `H_volume` is **0.114**
-# (`[0.107, 0.123]`) versus predicted `H0 - 0.5 = 0.133` (`[0.102, 0.170]`), giving `volume_gap = −0.019`
-# (`[−0.055, +0.014]`, covering zero!).
+# - Companion **volume scaling** prediction agrees with the data.
+# - Measured `H_volume` is **0.114** (`[0.107, 0.123]`) versus predicted `H0 - 0.5 = 0.133` (`[0.102, 0.170]`).
+# - Giving `volume_gap = −0.019` (`[−0.055, +0.014]`, covering zero!).
 #
 # ### 6.4 Summary of findings
 #
@@ -265,6 +278,7 @@ panel[panel["persistent"] == 0][["symbol", "month", "H0", "H0_count", "plain", "
 #   flow in this crypto perpetual panel (neither pre-committed interval holds).
 #
 # ## 7 · Future research and exercises
+#
 # 1. **1st & 2nd gen liquidity suite (AFML Ex 19.2, Ex 19.4–19.7).** On DOGE/USDT dollar bars, estimate **Roll's spread**,
 #    **Corwin–Schultz spread** (`Snippet 19.1`), and **Kyle / Amihud / Hasbrouck's $\lambda$** (extracting both $\hat\lambda$
 #    and its regression $t$-value, §19.4). Also regress next-minute return $r_{t+1}$ on $q_t$ to separate contemporaneous

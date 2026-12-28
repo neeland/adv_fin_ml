@@ -19,18 +19,18 @@
 # **AFML Chapter 7 (§7.1–7.5: Why k-fold fails in finance, purging, post-test embargo, `PurgedKFold`, and scikit-learn CV bugs)**
 #
 # ## 1 · Introduction
-# Standard $k$-fold cross-validation assumes rows are independent draws. In financial time series, labels span
-# multi-bar intervals $[t_{j,0}, t_{j,1}]$ and features rely on trailing rolling windows. Shuffling rows before
-# splitting places near-duplicate overlapping neighbours on both sides of the train/test boundary, letting a tree
-# model score high accuracy purely by **memorising the test period**.
 #
-# AFML Chapter 7 repairs $k$-fold CV with three strict rules: **never shuffle**, **purge** every training label whose
-# span overlaps the test fold, and **embargo** training labels immediately following the test fold. This notebook
-# benchmarks all four CV variants on the same random forest and overlapping 50-bar DOGE/USDT labels: **Section 2**
-# derives the exact purging and embargo set conditions; **Section 3** defines our hypotheses and research questions;
-# **Section 4** states the `PurgedKFold` algorithm; **Section 5** builds the dataset, verifies your splitter
-# implementation, and prompts a prediction; **Section 6** compares all four CV scores and visualises the excised
-# boundary regions; **Section 7** lists follow-up exercises.
+# - Standard $k$-fold cross-validation assumes rows are independent draws.
+# - Financial labels span multi-bar intervals $[t_{j,0}, t_{j,1}]$ and features rely on trailing rolling windows.
+# - Shuffling rows before splitting places near-duplicate overlapping neighbours on both sides of the train/test boundary.
+# - A tree model can score high accuracy purely by **memorising the test period**.
+#
+# - AFML Chapter 7 repairs $k$-fold CV with three strict rules: **never shuffle**, **purge** every training label whose span overlaps the test fold, and **embargo** training labels immediately following the test fold.
+# - This notebook benchmarks all four CV variants on the same random forest and overlapping 50-bar DOGE/USDT labels.
+# - **Section 2** derives the exact purging and embargo set conditions; **Section 3** defines our hypotheses and research questions.
+# - **Section 4** states the `PurgedKFold` algorithm.
+# - **Section 5** builds the dataset, verifies your splitter implementation, and prompts a prediction; **Section 6** compares all four CV scores and visualises the excised boundary regions.
+# - **Section 7** lists follow-up exercises.
 #
 # > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 7, §7.1–7.5, Snippets 7.1–7.4 · Audible PDF pp. 62–67).** Companion slides:
 # > [ORIE 5256 Lecture 4/10 — Modelling](https://ssrn.com/abstract=3257420) ·
@@ -38,6 +38,7 @@
 # > Paper: [*The Three Types of Backtests* (JPM 2024)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4897573).
 #
 # ## 2 · Background
+#
 # AFML §7.2–7.3 distinguishes two distinct reasons standard $k$-fold cross-validation breaks down in finance:
 # (1) **train/test leakage** (addressed in Chapter 7), where *jointly* correlated features ($X_t \approx X_{t+1}$) and
 # overlapping labels ($Y_t \approx Y_{t+1}$) let a classifier memorise test outcomes even from completely irrelevant
@@ -82,7 +83,9 @@
 # | **`purged + 2% embargo` (§7.4.2–7.4.3)** | No | Yes (eq. 2.1) | Yes ($2\%$) | Defensible leakage-controlled CV |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypotheses
+#
 # * **H1.** Shuffled 5-fold CV massively overstates out-of-sample accuracy on overlapping 50-bar labels relative to
 #   chronological purged-and-embargoed CV.
 # * **H2.** Moving from contiguous $k$-fold to purged + embargoed CV removes a clean, bounded slice of overlapping and
@@ -90,6 +93,7 @@
 #   essential for methodological validity.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** By how much does `k-fold, shuffled` inflate CV accuracy over `purged + 2% embargo`, and how close is
 #   `k-fold, contiguous` to `purged + 2% embargo` at a 50-bar horizon?
 # * **RQ 3.2** Exactly how many observations are purged versus embargoed around an interior test fold, and where do
@@ -98,6 +102,7 @@
 # **Falsification criteria:** **H1** is falsified if `k-fold, shuffled` agrees closely with `purged + 2% embargo`.
 #
 # ## 4 · Proposed method
+#
 # ```text
 # Algorithm 1 · PurgedKFold with embargo (AFML 7.4, afml.cv.PurgedKFold)
 # Input: label end times t1 (indexed by start times t0), n_splits K, embargo_pct h
@@ -112,7 +117,9 @@
 # ```
 #
 # ## 5 · Experimental method
+#
 # ### 5.1 Overlapping 50-bar dataset
+#
 # We use the exact same 6,000 dollar bars and 50-bar labels every 2 bars as notebook `06_ensembles`, evaluated with one
 # fixed `RandomForestClassifier(300, random_state=0)`.
 
@@ -142,6 +149,7 @@ print(f"{len(y):,} labels, each spanning 50 bars, one every 2 bars")
 
 # %% [markdown]
 # ### 5.2 ✏️ Your turn: purged k-fold splitter
+#
 # Implement a generator `my_purged_splits(t1, n_splits, embargo_pct)` following Algorithm 1, yielding `(train_idx, test_idx)`
 # with the same contiguous test folds as `np.array_split(np.arange(n), n_splits)`. Compare against `cv.PurgedKFold`.
 
@@ -161,6 +169,7 @@ except NotImplementedError:
 
 # %% [markdown]
 # ### 5.3 🧭 Predict first
+#
 # On these 50-bar overlapping labels, by how many **percentage points** will `k-fold, shuffled` accuracy overshoot
 # `purged + 2% embargo` accuracy for the exact same random forest?
 
@@ -169,11 +178,14 @@ my_prediction = None  # ✏️ e.g. 10
 
 # %% [markdown]
 # ## 6 · Findings and discussion
+#
 # ### 6.1 Interpreting results
+#
 # Every row of the table evaluates the **identical** random forest on the **identical** feature matrix `X` and labels
 # `y` — only the validation split changes. Any accuracy gap is pure **leakage illusion**.
 #
 # ### 6.2 Shuffled k-fold manufactures a huge mirage of accuracy; contiguous folds remove most of it
+#
 # > *RQ 3.1 By how much does `k-fold, shuffled` inflate CV accuracy over `purged + 2% embargo`, and how close is
 # > `k-fold, contiguous` to `purged + 2% embargo` at a 50-bar horizon?*
 
@@ -193,14 +205,14 @@ ax = scores.mean().plot.barh(xerr=scores.std(), title="CV accuracy (mean ± fold
 ax.axvline(max(y.mean(), 1 - y.mean()), color="crimson", ls="--")
 
 # %% [markdown]
-# **Candid nuance.** Shuffled $k$-fold reports a dramatic edge that neither the purged schemes nor live trading will
-# ever deliver, because shuffling scatters near-duplicate neighbours into both train and test. Switching to contiguous
-# folds eliminates the bulk of that leak immediately. At a 50-bar horizon across ~3,000 labels, the boundary strip
-# straddling each fold edge is only a few percent of the training set, so purging and embargo shift the mean score
-# modestly here — yet that boundary leak grows rapidly at longer horizons (exercise 2), and purged + embargoed CV is
-# the only scheme defensible in a research audit.
+# - **Candid nuance.** Shuffled $k$-fold reports a dramatic edge that neither the purged schemes nor live trading will ever deliver, because shuffling scatters near-duplicate neighbours into both train and test.
+# - Switching to contiguous folds eliminates the bulk of that leak immediately.
+# - At a 50-bar horizon across ~3,000 labels, the boundary strip straddling each fold edge is only a few percent of the training set, so purging and embargo shift the mean score modestly here.
+# - Yet that boundary leak grows rapidly at longer horizons (exercise 2).
+# - Purged + embargoed CV is the only scheme defensible in a research audit.
 #
 # ### 6.3 Purging excises both fold boundaries; embargo shields the post-test trailing window
+#
 # > *RQ 3.2 Exactly how many observations are purged versus embargoed around an interior test fold, and where do they
 # > sit along the timeline?*
 
@@ -223,9 +235,11 @@ ax.legend(ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.4))
 print(f"fold {fold}: {len(test)} test, {len(train)} train, {len(purged) - len(emb)} purged, {len(emb)} embargoed")
 
 # %% [markdown]
-# The timeline diagram confirms the exact geometry of Algorithm 1: crimson **purged** labels appear immediately
-# *before* the test fold (whose forward spans bleed across $t_{\text{lo}}$), while purple **embargoed** labels sit
-# strictly *after* $t_{\text{hi}}$ to buffer trailing-feature memory.
+# - Timeline diagram confirms the exact geometry of Algorithm 1.
+# - Crimson **purged** labels appear immediately *before* the test fold.
+# - Their forward spans bleed across $t_{\text{lo}}$.
+# - Purple **embargoed** labels sit strictly *after* $t_{\text{hi}}$.
+# - They buffer trailing-feature memory.
 #
 # ### 6.4 Summary of findings
 #
@@ -240,6 +254,7 @@ print(f"fold {fold}: {len(test)} test, {len(train)} train, {len(purged) - len(em
 #   while embargo guards trailing-feature overlap after exit (**RQ 3.2**).
 #
 # ## 7 · Future research and exercises
+#
 # 1. **10-fold shuffled vs. purged benchmark & $k \to T$ leakage diagnostic (AFML §7.4.1, Ex 7.1–7.3).** Sweep
 #    $K \in \{3, 5, 10, 20, 40\}$ for both `KFold(K, shuffle=False)` and `PurgedKFold(K, t1, embargo_pct=0.02)`. Does
 #    unpurged accuracy keep climbing as $K$ grows while purged accuracy plateaus?

@@ -40,6 +40,23 @@ AFML has no text chapter, but sentiment from earnings calls is a common next pro
 Before using text with prices, apply the [leakage audit](../.claude/skills/leakage-audit/SKILL.md):
 a call held after the close belongs to the next day's bar.
 
+## Setup at scale (local or S3)
+
+`00_data_setup` is the first notebook: it builds a list of archive URLs (`afml.bulk.binance_urls`), downloads
+them in parallel with SHA-256 checks (`afml.bulk.download_many`), converts the CSV inside each zip to parquet in
+bounded memory (`afml.bulk.zip_csv_to_parquet`), and uploads or downloads the tree to S3 with boto3
+(`afml.bulk.upload_tree` / `download_tree`). It opens directly in Colab and runs offline in smoke mode.
+
+## South Africa: local sources (Dec 2026)
+
+The course numbers use Binance and US sources, but a South African reader can run the same methods on local data:
+JSE historical data (the only real JSE order book; academic fee waiver), SARB Online Statistical Query and
+Quarterly Bulletin zips, Stats SA time series and ISIbalo microdata, National Treasury budget tables, SARS tax
+statistics, Luno and VALR APIs for ZAR crypto markets, ASSA mortality tables and the South African Actuarial
+Journal. Local research: SARB working papers, ERSA working papers, and JSE machine-learning papers such as Page,
+Seetharam & Auret (2026) on the South African factor zoo (DOI 10.61351/mf.v4i3.606) and Muir (2025) on JSE return
+forecasting. Full descriptions, terms and scale are on the FaxMachine book shelf Data page.
+
 ## Considered and left out (Dec 2026 audit)
 
 - **quantdata.us**: paid subscription, personal-use licence.

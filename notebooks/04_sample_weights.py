@@ -19,29 +19,29 @@
 # **AFML Chapter 4 (§4.1–4.8: Concurrency, average uniqueness, sequential bootstrap, return attribution, time decay, and class weights)**
 #
 # ## 1 · Introduction
-# Standard machine learning algorithms assume observations are **independent and identically distributed (IID)**. In
-# finance, label $i$ spans an interval $[t_{i,0}, t_{i,1}]$ across many bars. Whenever two spans overlap, both labels
-# share underlying bar returns, so $N$ rows contain far fewer than $N$ independent pieces of information (see also
-# notebook `04x_overlapping_returns`, which measures how severely overlap inflates momentum $t$-statistics).
 #
-# AFML Chapter 4 quantifies bar-level overlap and converts it into **sample weights** and a **sequential bootstrap**.
-# This notebook builds and tests the full Chapter 4 toolkit on real DOGE/USDT dollar bars: **Section 2** derives
-# concurrency, average uniqueness, return attribution, and time decay; **Section 3** states our hypotheses and research
-# questions; **Section 4** presents the indicator-matrix and sequential-bootstrap algorithms; **Section 5** runs a
-# hand-verifiable toy check, tests your implementations, and asks for a prediction; **Section 6** evaluates overlap on
-# CUSUM versus dense labels, compares standard versus sequential bootstrap, and inspects return/time-decay weights;
-# **Section 7** provides follow-up exercises.
+# - Standard machine learning algorithms assume observations are **independent and identically distributed (IID)**.
+# - In finance, label $i$ spans an interval $[t_{i,0}, t_{i,1}]$ across many bars.
+# - Whenever two spans overlap, both labels share underlying bar returns, so $N$ rows contain far fewer than $N$ independent pieces of information.
+# - See also notebook `04x_overlapping_returns`, which measures how severely overlap inflates momentum $t$-statistics.
+#
+# - AFML Chapter 4 quantifies bar-level overlap and converts it into **sample weights** and a **sequential bootstrap**.
+# - This notebook builds and tests the full Chapter 4 toolkit on real DOGE/USDT dollar bars; **Section 2** derives concurrency, average uniqueness, return attribution, and time decay.
+# - **Section 3** states our hypotheses and research questions; **Section 4** presents the indicator-matrix and sequential-bootstrap algorithms.
+# - **Section 5** runs a hand-verifiable toy check, tests your implementations, and asks for a prediction.
+# - **Section 6** evaluates overlap on CUSUM versus dense labels, compares standard versus sequential bootstrap, and inspects return/time-decay weights.
+# - **Section 7** provides follow-up exercises.
 #
 # > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 4, §4.1–4.8, Snippets 4.1–4.11 · Audible PDF pp. 35–45).** Companion slides:
 # > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
 # > Overview: [Uniqueness Weighting & Sequential Bootstrap](https://quantresearch.org/Innovations.htm).
 #
 # ## 2 · Background
-# AFML §4.2 likens overlapping financial labels to spilling blood from each patient tube into neighbouring tubes:
-# because label $i$ spans $[t_{i,0}, t_{i,1}]$, forcing strictly non-overlapping labels ($t_{i,1} \le t_{i+1,0}$) would
-# waste most of the tape and break path-dependent barriers. Instead, AFML quantifies overlap via the binary
-# **indicator matrix** $\mathbf{1}_{t,i} \in \{0, 1\}$ (equal to $1$ whenever bar $t$ lies inside label $i$'s span,
-# length $T_i = \sum_t \mathbf{1}_{t,i}$) and builds four remedies:
+#
+# - AFML §4.2 likens overlapping financial labels to spilling blood from each patient tube into neighbouring tubes.
+# - Label $i$ spans $[t_{i,0}, t_{i,1}]$; forcing strictly non-overlapping labels ($t_{i,1} \le t_{i+1,0}$) would waste most of the tape and break path-dependent barriers.
+# - AFML quantifies overlap via the binary **indicator matrix** $\mathbf{1}_{t,i} \in \{0, 1\}$ (equal to $1$ whenever bar $t$ lies inside label $i$'s span, length $T_i = \sum_t \mathbf{1}_{t,i}$).
+# - AFML builds four remedies:
 #
 # 1. **Bar concurrency $c_t$ (§4.3, Snippet 4.1 `mpNumCoEvents`):** the number of active labels sharing bar $t$:
 #
@@ -63,9 +63,9 @@
 #
 # $$b = \begin{cases} \dfrac{1 - c_{\text{decay}}}{S} & c_{\text{decay}} \in [0, 1] \\[6pt] \dfrac{1}{(c_{\text{decay}} + 1)S} & c_{\text{decay}} \in (-1, 0), \end{cases} \qquad a = 1 - bS. \tag{2.4}$$
 #
-#    Decaying by *cumulative uniqueness* rather than calendar time prevents bursts of redundant overlapping labels from
-#    erasing recent history too quickly; setting $c_{\text{decay}} \in (-1, 0)$ zeroes out the oldest $|c_{\text{decay}}|$
-#    fraction of unique information entirely.
+# - Decay by *cumulative uniqueness*, not calendar time.
+# - This prevents bursts of redundant overlapping labels from erasing recent history too quickly.
+# - Setting $c_{\text{decay}} \in (-1, 0)$ zeroes out the oldest $|c_{\text{decay}}|$ fraction of unique information entirely.
 #
 # > **A note on why standard bootstrap oversamples overlaps (AFML §4.5) and why using `t1` does not leak (§4.4).**
 # > Under i.i.d. draws from $N$ rows, expected distinct draws are $(1 - e^{-1})N \approx 0.632 N$. When only $K \ll N$
@@ -88,13 +88,16 @@
 # | **Time decay (§4.7) & class weights (§4.8)** | Decay in cumulative $\bar u$; class scaling | Old regimes & rare-class imbalance distorting fits |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypotheses
+#
 # * **H1.** Event-sampled CUSUM triple-barrier labels retain much higher average uniqueness than densely sampled
 #   fixed-horizon labels, whose effective sample size collapses to a tiny fraction of their row count.
 # * **H2.** Drawing bootstrap samples sequentially in proportion to marginal uniqueness yields systematically higher
 #   in-bag uniqueness than the standard i.i.d. bootstrap.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** How high is bar concurrency $c_t$ and average uniqueness $\bar u_i$ on CUSUM triple-barrier labels
 #   compared with densely sampled 50-bar labels?
 # * **RQ 3.2** By how much does AFML's **sequential bootstrap** raise average sample uniqueness across 100 Monte Carlo
@@ -102,11 +105,12 @@
 # * **RQ 3.3** How differently do uniqueness weights, return-attribution weights, and cumulative-uniqueness time decay
 #   concentrate weight across the month?
 #
-# **Falsification criteria:** **H1** is falsified if dense 50-bar labels have mean uniqueness comparable to CUSUM
-# labels. **H2** is falsified if the sequential bootstrap's mean sample uniqueness does not exceed the standard
-# bootstrap's across 100 draws.
+# - **Falsification criteria:**
+# - **H1** is falsified if dense 50-bar labels have mean uniqueness comparable to CUSUM labels.
+# - **H2** is falsified if the sequential bootstrap's mean sample uniqueness does not exceed the standard bootstrap's across 100 draws.
 #
 # ## 4 · Proposed method
+#
 # ```text
 # Algorithm 1 · Sequential bootstrap (AFML 4.5.2, afml.weights.sequential_bootstrap)
 # Input: binary indicator matrix ind (T bars x N labels), draw count n_samples
@@ -120,7 +124,9 @@
 # ```
 #
 # ## 5 · Experimental method
+#
 # ### 5.1 Real labels and hand-verifiable toy example
+#
 # Build 6,000 scale-free dollar bars, sample $1.5\sigma$ CUSUM triple-barrier labels (`t1` = first-touch exit), and
 # first verify concurrency and uniqueness on a 3-label, 6-bar toy matrix you can compute by hand.
 
@@ -152,6 +158,7 @@ print("ū_i:", weights.average_uniqueness(toy_idx, toy).round(3).tolist(), "  (b
 
 # %% [markdown]
 # ### 5.2 ✏️ Your turn: concurrency and average uniqueness
+#
 # Implement `my_num_concurrent(bar_index, t1)` (equation 2.1) and `my_average_uniqueness(bar_index, t1)` (equation 2.2),
 # where `t1` is indexed by label start and valued with label end (both inclusive bar timestamps).
 
@@ -169,6 +176,7 @@ check(my_average_uniqueness, weights.average_uniqueness, close.index, t1)
 
 # %% [markdown]
 # ### 5.3 🧭 Predict first
+#
 # Now imagine dropping CUSUM and instead placing a **50-bar fixed-horizon label on every second bar** (`close.index[::2]`).
 # What will the **mean average uniqueness** $\bar u \in (0, 1]$ of those dense labels be?
 
@@ -177,11 +185,14 @@ my_prediction = None  # ✏️ between 0 and 1, e.g. 0.25
 
 # %% [markdown]
 # ## 6 · Findings and discussion
+#
 # ### 6.1 Interpreting results
+#
 # Compare $\bar u$ across sparse event-sampled labels versus dense overlapping labels, then verify how much uniqueness
 # the sequential bootstrap recovers inside a 150-label slice.
 #
 # ### 6.2 CUSUM sampling preserves uniqueness; dense 50-bar labelling collapses effective sample size
+#
 # > *RQ 3.1 How high is bar concurrency $c_t$ and average uniqueness $\bar u_i$ on CUSUM triple-barrier labels compared
 # > with densely sampled 50-bar labels?*
 
@@ -204,6 +215,7 @@ print(f"dense labels: mean uniqueness {u_dense.mean():.3f} → {len(dense):,} ro
 # down near $2 / 51 \approx 0.04$: thousands of rows carry only a tiny fraction of independent observations.
 #
 # ### 6.3 Sequential bootstrap lifts in-bag uniqueness cleanly above standard bootstrap
+#
 # > *RQ 3.2 By how much does AFML's sequential bootstrap raise average sample uniqueness across 100 Monte Carlo draws
 # > relative to standard uniform bootstrap sampling?*
 
@@ -219,11 +231,12 @@ mc.plot.hist(bins=30, alpha=0.6, title="average uniqueness of bootstrap samples 
 mc.describe().T
 
 # %% [markdown]
-# Because the sequential bootstrap penalises every candidate label that shares bars with already-drawn labels, the
-# entire Monte Carlo distribution shifts upward. **Nuance:** exact sequential bootstrap costs $O(n^2 T)$, which is
-# why notebook `06_ensembles` also tests AFML's fast approximation (`max_samples = u_bar`).
+# - Sequential bootstrap penalises every candidate label sharing bars with already-drawn labels, so the entire Monte Carlo distribution shifts upward.
+# - **Nuance:** exact sequential bootstrap costs $O(n^2 T)$.
+# - Notebook `06_ensembles` therefore also tests AFML's fast approximation (`max_samples = u_bar`).
 #
 # ### ✏️ Your turn: sequential bootstrap
+#
 # Implement `my_sequential_bootstrap(ind, n_samples, rng)` following Algorithm 1. Because draws are stochastic, the
 # check verifies that your mean sample uniqueness over 50 draws matches the reference distribution within `0.02`.
 
@@ -241,6 +254,7 @@ except NotImplementedError:
 
 # %% [markdown]
 # ### 6.4 Return attribution concentrates weight in volatile moves; time decay scales by cumulative uniqueness
+#
 # > *RQ 3.3 How differently do uniqueness weights, return-attribution weights, and cumulative-uniqueness time decay
 # > concentrate weight across the month?*
 
@@ -258,9 +272,10 @@ ax[1].set_xlabel("label (oldest → newest)")
 plt.tight_layout()
 
 # %% [markdown]
-# **Candid trade-off.** Return-attribution weights spike sharply during big price swings (especially the late-October
-# pump on the full month). Whether that is desirable is a modelling choice: it instructs the classifier to prioritise
-# high-return bars, at the risk of overfitting one dominant regime event.
+# - **Candid trade-off.** Return-attribution weights spike sharply during big price swings (especially the late-October pump on the full month).
+# - Whether that is desirable is a modelling choice.
+# - It instructs the classifier to prioritise high-return bars.
+# - At the risk of overfitting one dominant regime event.
 #
 # ### 6.5 Summary of findings
 #
@@ -276,6 +291,7 @@ plt.tight_layout()
 #   (**RQ 3.3**).
 #
 # ## 7 · Future research and exercises
+#
 # 1. **Concurrency vs. volatility & AR(1) memory of uniqueness (AFML Ex 4.1, Ex 4.2).** Scatterplot bar concurrency
 #    $c_t$ against trailing EWM volatility (`vol`) on DOGE/USDT, then compute the lag-1 AR(1) autocorrelation and
 #    $t$-statistic of $\bar u_i$. Why is uniqueness itself strongly serially correlated?

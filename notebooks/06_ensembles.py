@@ -19,17 +19,18 @@
 # **AFML Chapter 6 (§6.1–6.7: Bias–variance–noise, correlated bagging, Condorcet accuracy, RF remedies, bagging vs. boosting, and scalability)**
 #
 # ## 1 · Introduction
-# Bagging (Bootstrap Aggregating) is designed to slash the variance of high-variance base learners such as deep
-# decision trees. Yet AFML Chapter 6 warns that a **default random forest** applied to overlapping financial labels
-# quietly fails on two fronts: its trees become **highly correlated** (because overlapping labels put near-identical
-# stretches into every bootstrap bag), and its **out-of-bag (OOB) accuracy** becomes severely **inflated** (because an
-# "unseen" out-of-bag row shares its 50-bar return window with neighbouring in-bag rows).
 #
-# This notebook runs a controlled 4-model experiment on deliberately overlapping 50-bar DOGE/USDT labels: **Section 2**
-# derives the correlated-bagging variance identity step by step; **Section 3** defines our hypotheses and research
-# questions; **Section 4** lays out AFML's three random-forest remedies; **Section 5** constructs the leaky dataset
-# and asks for a prediction; **Section 6** compares OOB claims against purged-CV reality; **Section 7** sets follow-up
-# ensemble exercises.
+# - Bagging (Bootstrap Aggregating) is designed to slash the variance of high-variance base learners such as deep decision trees.
+# - AFML Chapter 6 warns that a **default random forest** applied to overlapping financial labels quietly fails on two fronts:
+# - Its trees become **highly correlated** because overlapping labels put near-identical stretches into every bootstrap bag.
+# - Its **out-of-bag (OOB) accuracy** becomes severely **inflated** because an "unseen" out-of-bag row shares its 50-bar return window with neighbouring in-bag rows.
+#
+# - Controlled 4-model experiment on deliberately overlapping 50-bar DOGE/USDT labels.
+# - **Section 2** derives the correlated-bagging variance identity step by step; **Section 3** defines our hypotheses and research questions.
+# - **Section 4** lays out AFML's three random-forest remedies.
+# - **Section 5** constructs the leaky dataset and asks for a prediction.
+# - **Section 6** compares OOB claims against purged-CV reality.
+# - **Section 7** sets follow-up ensemble exercises.
 #
 # > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 6, §6.1–6.7, Snippets 6.1–6.2 · Audible PDF pp. 56–61).** Companion slides:
 # > [ORIE 5256 Lecture 4/10 — Modelling](https://ssrn.com/abstract=3257420) ·
@@ -38,9 +39,10 @@
 # > [*Three Quant Lessons from COVID-19*](https://youtu.be/zQ_rL6DjWEU).
 #
 # ## 2 · Background
-# AFML §6.2 decomposes expected squared prediction error for $y = f(\mathbf{x}) + \varepsilon$
-# ($\mathbb{E}[\varepsilon] = 0$, $\mathbb{V}[\varepsilon] = \sigma_\varepsilon^2$) into **three sources of error** —
-# squared bias, estimator variance, and irreducible noise:
+#
+# - AFML §6.2 decomposes expected squared prediction error for $y = f(\mathbf{x}) + \varepsilon$.
+# - Uses $\mathbb{E}[\varepsilon] = 0$ and $\mathbb{V}[\varepsilon] = \sigma_\varepsilon^2$.
+# - **three sources of error** — squared bias, estimator variance, irreducible noise:
 #
 # $$\mathbb{E}\!\left[\bigl(y - \hat f(\mathbf{x})\bigr)^2\right]
 #   = \underbrace{\bigl(\mathbb{E}[\hat f(\mathbf{x})] - f(\mathbf{x})\bigr)^2}_{\text{Bias}^2}
@@ -62,13 +64,14 @@
 #   &\xrightarrow{N \to \infty} \bar\rho\,\bar\sigma^2. \tag{2.2d}
 # \end{aligned}$$
 #
-# Equation (2.2d) reveals the fundamental limit of bagging in finance: adding more trees *cannot* push ensemble
-# variance below $\bar\rho\,\bar\sigma^2$, so when overlapping labels drive $\bar\rho \to 1$, bagging stops reducing
-# variance altogether (§6.3.3).
+# - Equation (2.2d) reveals the fundamental limit of bagging in finance.
+# - Adding more trees *cannot* push ensemble variance below $\bar\rho\,\bar\sigma^2$.
+# - When overlapping labels drive $\bar\rho \to 1$, bagging stops reducing variance altogether (§6.3.3).
 #
-# Complementarily, **Condorcet's Jury Theorem** (§6.3.2, Snippet 6.1) analyses $N$ *independent* $k$-class classifiers
-# voting by plurality with individual accuracy $p$. Writing $X \sim \operatorname{Binomial}(N, p)$ for the number of
-# correct votes, the probability of exceeding the necessary plurality threshold $N/k$ is:
+# - **Condorcet's Jury Theorem** (§6.3.2, Snippet 6.1) analyses $N$ *independent* $k$-class classifiers voting by plurality with individual accuracy $p$.
+# - Write $X \sim \operatorname{Binomial}(N, p)$ for the number of correct votes.
+# - The necessary plurality threshold is $N/k$.
+# - The probability of exceeding the necessary plurality threshold $N/k$ is:
 #
 # $$\mathbb{P}\!\left[X > \frac{N}{k}\right] = 1 - \sum_{i=0}^{\lfloor N/k \rfloor}\binom{N}{i}\, p^i (1 - p)^{N - i}. \tag{2.3}$$
 #
@@ -99,13 +102,16 @@
 # | **Bagged trees, `max_samples=ū`, `max_features=1`** | $1$ | $\bar u\,N$ | `min_weight_fraction_leaf=0.05` | Remedy 3: combined uniqueness + diversity |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypotheses
+#
 # * **H1.** On densely overlapping 50-bar labels ($\bar u \ll 1$), a default random forest reports an OOB accuracy far
 #   above its true out-of-sample accuracy measured by purged 5-fold CV.
 # * **H2.** Restricting `max_samples = u_bar` (matching Chapter 4's average uniqueness) and regularising tree diversity
 #   shrinks the OOB-versus-purged-CV gap, bringing internal diagnostics back into agreement with out-of-sample reality.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** How large is the gap between reported `OOB accuracy` and `purged CV accuracy` for a default random
 #   forest on 50-bar labels sampled every 2 bars?
 # * **RQ 3.2** How do AFML's three remedies (`max_features=1`, `max_samples=u_bar`, and combined leaf regularisation)
@@ -116,6 +122,7 @@
 # default RF.
 #
 # ## 4 · Proposed method
+#
 # ```text
 # Algorithm 1 · Uniqueness-aware bagged ensemble (AFML 6.5)
 # 1. Compute average uniqueness u_bar = mean(average_uniqueness(close.index, t1)) in (0, 1].
@@ -125,7 +132,9 @@
 # ```
 #
 # ## 5 · Experimental method
+#
 # ### 5.1 Deliberately overlapping dataset
+#
 # We construct 6,000 dollar bars and place a **50-bar directional label on every second bar** (`close.index[::2]`),
 # intentionally creating heavy overlap ($\bar u \ll 1$) so the OOB pathology is clearly visible.
 
@@ -155,6 +164,7 @@ print(f"{len(y):,} labels, average uniqueness {u_bar:.3f}: about {u_bar * len(y)
 
 # %% [markdown]
 # ### 5.2 🧭 Predict first
+#
 # Fit `RandomForestClassifier(300, oob_score=True)` on these heavily overlapping 50-bar labels. By how many **percentage
 # points** will its reported `OOB accuracy` overshoot its honest `purged CV accuracy`?
 
@@ -163,12 +173,15 @@ my_prediction = None  # ✏️ e.g. 5
 
 # %% [markdown]
 # ## 6 · Findings and discussion
+#
 # ### 6.1 Interpreting results
-# Compare the two bars for each model side by side against the dashed crimson majority-class baseline: a wide gap
-# between `OOB accuracy` and `purged CV accuracy` diagnoses overlap memorisation, while `purged CV neg log-loss`
-# (closer to `0`, or above `-ln(2) ≈ -0.693`) measures probability calibration.
+#
+# - Compare the two bars for each model side by side against the dashed crimson majority-class baseline.
+# - A wide gap between `OOB accuracy` and `purged CV accuracy` diagnoses overlap memorisation.
+# - `purged CV neg log-loss` (closer to `0`, or above `-ln(2) ≈ -0.693`) measures probability calibration.
 #
 # ### 6.2 Default random-forest OOB accuracy is heavily inflated; `max_samples = u_bar` narrows the gap
+#
 # > *RQ 3.1 How large is the gap between reported `OOB accuracy` and `purged CV accuracy` for a default random forest?*
 # > *RQ 3.2 How do AFML's three remedies affect OOB calibration and true purged-CV performance?*
 
@@ -227,6 +240,7 @@ ax.legend(loc="lower right")
 #   reality (**RQ 3.2**).
 #
 # ## 7 · Future research and exercises
+#
 # 1. **Measure $\bar\rho$ & Condorcet curve directly (AFML §6.3.1–6.3.2, Snippet 6.1).** Extract individual tree
 #    out-of-sample probabilities across the 300 estimators in each ensemble and compute their mean pairwise correlation
 #    $\bar\rho$ (eq. 2.2), then plot Condorcet bagging accuracy (eq. 2.3) for $p = 0.52, k = 2$ as $N$ grows from $1$

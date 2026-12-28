@@ -19,32 +19,30 @@
 # **AFML Chapter 2 (§2.5: Sampling features — downsampling vs. event-based sampling and the symmetric CUSUM filter)**
 #
 # ## 1 · Introduction
-# Notebook `02a_bars` decided how to *summarise* the trade tape into bars. A distinct design choice in AFML §2.5 is
-# **when to ask a model for a prediction**. Generating a training row on every bar produces heavily overlapping,
-# near-duplicate samples (quantified in notebook `04_sample_weights` and `04x_overlapping_returns`) and floods the
-# classifier with quiet sideways noise. AFML contrasts mechanical **downsampling** (§2.5.1: `linspace` or uniform
-# random draws, which discard informative bursts at random) with **event-based sampling** (§2.5.2), where observations
-# are only passed to an ML model when a structural event occurs (such as a CUSUM shift, structural break in Ch. 17, or
-# entropy drop in Ch. 18).
 #
-# AFML §2.5.2.1 applies a **symmetric CUSUM filter** (Snippet 2.4, `getTEvents`) so the model fires only after a
-# meaningful cumulative move has occurred — using CUSUM purely for *event sampling*, not as a standalone filter trading
-# rule (unlike Fama & Blume 1966 or Lam & Yam 1997). This notebook contrasts constant versus volatility-scaled
-# thresholds on real DOGE/USDT dollar bars: **Section 2** derives the CUSUM recursion and compares it with naive
-# downsampling and Bollinger-band triggers; **Section 3** defines our hypothesis and research questions; **Section 4**
-# states the exact algorithm; **Section 5** builds the bars, tests your implementation, and sets a prediction;
-# **Section 6** evaluates regime stability and directional event placement; **Section 7** outlines follow-up exercises
-# including AFML Ex 2.4–2.5.
+# - Notebook `02a_bars` decided how to *summarise* the trade tape into bars.
+# - Distinct design choice in AFML §2.5: **when to ask a model for a prediction**.
+# - Generating a training row on every bar produces heavily overlapping, near-duplicate samples (quantified in notebook `04_sample_weights` and `04x_overlapping_returns`) and floods the classifier with quiet sideways noise.
+# - AFML contrasts mechanical **downsampling** (§2.5.1: `linspace` or uniform random draws, which discard informative bursts at random) with **event-based sampling** (§2.5.2).
+# - Event-based sampling passes observations to an ML model only when a structural event occurs (such as a CUSUM shift, structural break in Ch. 17, or entropy drop in Ch. 18).
+#
+# - AFML §2.5.2.1 applies a **symmetric CUSUM filter** (Snippet 2.4, `getTEvents`) so the model fires only after a meaningful cumulative move has occurred.
+# - CUSUM is used purely for *event sampling*, not as a standalone filter trading rule (unlike Fama & Blume 1966 or Lam & Yam 1997).
+# - This notebook contrasts constant versus volatility-scaled thresholds on real DOGE/USDT dollar bars.
+# - **Section 2** derives the CUSUM recursion and compares it with naive downsampling and Bollinger-band triggers; **Section 3** defines our hypothesis and research questions; **Section 4** states the exact algorithm.
+# - **Section 5** builds the bars, tests your implementation, and sets a prediction; **Section 6** evaluates regime stability and directional event placement.
+# - **Section 7** outlines follow-up exercises including AFML Ex 2.4–2.5.
 #
 # > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 2, §2.5, Snippet 2.4 · Audible PDF pp. 23–25).** Companion slides:
 # > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
 # > Paper: [*Microstructure in the Machine Age* (RFS 2021)](https://ssrn.com/abstract=3345183).
 #
 # ## 2 · Background
-# Let $r_t = y_t - \mathbb{E}_{t-1}[y_t]$ be the innovation at bar $t$ (with random-walk expectation
-# $\mathbb{E}_{t-1}[y_t] = y_{t-1}$, so $r_t = \log(p_t / p_{t-1})$ on log-prices) and $h_t > 0$ a (possibly
-# time-varying) threshold. The **symmetric CUSUM filter** (§2.5.2.1, Snippet 2.4) tracks cumulative upward and downward
-# excursions from the last reset in three steps:
+#
+# - Let $r_t = y_t - \mathbb{E}_{t-1}[y_t]$ be the innovation at bar $t$.
+# - With random-walk expectation $\mathbb{E}_{t-1}[y_t] = y_{t-1}$, so $r_t = \log(p_t / p_{t-1})$ on log-prices.
+# - Let $h_t > 0$ be a (possibly time-varying) threshold.
+# - The **symmetric CUSUM filter** (§2.5.2.1, Snippet 2.4) tracks cumulative upward and downward excursions from the last reset in three steps:
 #
 # 1. **Accumulate signed excursions** clipped at zero so opposing moves do not drift away indefinitely:
 #
@@ -71,12 +69,15 @@
 # | **Volatility-scaled CUSUM** | $h_t = k\,\hat\sigma_t$ (trailing EWM vol) | Adapts step size to local volatility, keeping event counts per bar steadier |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypothesis
+#
 # * **H1.** A fixed CUSUM threshold concentrates events disproportionately into high-volatility bursts, whereas scaling
 #   the threshold by trailing volatility ($h_t = 2\,\hat\sigma_t$) stabilises the event rate across regimes while
 #   cleanly marking directional swings.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** How does the daily event count of a fixed threshold ($h = 2\,\operatorname{median}(\hat\sigma)$) compare
 #   with a dynamic volatility-scaled threshold ($h_t = 2\,\hat\sigma_t$) across quiet and active days?
 # * **RQ 3.2** Visually and structurally, do signed CUSUM events (`return_side=True`) land at genuine local swings
@@ -86,6 +87,7 @@
 # in event counts than $h_t = 2\,\hat\sigma_t$, or if dynamic CUSUM fires repeatedly inside flat price ranges.
 #
 # ## 4 · Proposed method
+#
 # ```text
 # Algorithm 1 · Symmetric CUSUM filter (afml.filters.cusum_filter)
 # Input: close prices p_0..p_{T-1}, threshold h (scalar or causal Series h_t)
@@ -99,7 +101,9 @@
 # ```
 #
 # ## 5 · Experimental method
+#
 # ### 5.1 Dollar bars and trailing volatility
+#
 # We build 6,000 scale-free dollar bars from cleaned trades, estimate causal volatility `vol = labeling.ewm_vol(close, span=100)`,
 # and set the fixed baseline to `h_fixed = 2 * vol.median()`.
 
@@ -121,6 +125,7 @@ print(f"{len(db):,} dollar bars, median EWM vol = {vol.median():.5f}, h_fixed = 
 
 # %% [markdown]
 # ### 5.2 ✏️ Your turn: the symmetric CUSUM filter
+#
 # Implement `my_cusum_filter(close, h)` for a constant scalar `h` (Algorithm 1), returning a `DatetimeIndex` of event
 # times. Use log-returns and start both sums at zero on the first bar.
 
@@ -133,6 +138,7 @@ check(my_cusum_filter, filters.cusum_filter, close, h_fixed)
 
 # %% [markdown]
 # ### 5.3 🧭 Predict first
+#
 # With dynamic threshold $h_t = 2\,\hat\sigma_t$, roughly what **percentage** of dollar bars will trigger a CUSUM event?
 # (For a standard random walk, a $2\sigma$ excursion takes on the order of $2^2 = 4$ to $20$ steps depending on resets.)
 
@@ -141,12 +147,16 @@ my_prediction = None  # ✏️ e.g. 15
 
 # %% [markdown]
 # ## 6 · Findings and discussion
+#
 # ### 6.1 Interpreting results
-# Compare both the **total event count** and the **daily spread** (standard deviation and coefficient of variation of
-# events per day) between fixed and dynamic thresholds. Because dollar bars already accelerate during bursts, fixed
-# $h$ compounds bar-rate surges with larger per-bar moves.
+#
+# - Compare **total event count** between fixed and dynamic thresholds.
+# - Compare **daily spread** between fixed and dynamic thresholds: standard deviation and coefficient of variation of events per day.
+# - Dollar bars already accelerate during bursts.
+# - Fixed $h$ compounds bar-rate surges with larger per-bar moves.
 #
 # ### 6.2 Dynamic volatility scaling damps regime spikes relative to a fixed threshold
+#
 # > *RQ 3.1 How does the daily event count of a fixed threshold ($h = 2\,\operatorname{median}(\hat\sigma)$) compare
 # > with a dynamic volatility-scaled threshold ($h_t = 2\,\hat\sigma_t$) across quiet and active days?*
 
@@ -165,12 +175,14 @@ print(f"fixed h={h_fixed:.4f}: {len(ev_fixed):,} events ({100 * len(ev_fixed) / 
 counts.describe().loc[["mean", "std", "min", "max"]].round(1)
 
 # %% [markdown]
-# Inspect the daily curve and summary table: a fixed threshold goes nearly silent in quiet regimes and surges when
-# volatility expands, whereas $h_t = 2\,\hat\sigma_t$ adapts its hurdle automatically. **Nuance:** because our input
-# series is already in dollar-bar time, a surge in dollar volume still raises *calendar-day* event counts for both
-# filters — dynamic scaling stabilises events **per bar**, not necessarily per calendar day during a 10× volume spike.
+# - Inspect the daily curve and summary table.
+# - A fixed threshold goes nearly silent in quiet regimes and surges when volatility expands.
+# - $h_t = 2\,\hat\sigma_t$ adapts its hurdle automatically.
+# - **Nuance:** because our input series is already in dollar-bar time, a surge in dollar volume still raises *calendar-day* event counts for both filters.
+# - Dynamic scaling stabilises events **per bar**, not necessarily per calendar day during a 10× volume spike.
 #
 # ### 6.3 Signed CUSUM breaks cleanly mark directional swings without duplicate hovers
+#
 # > *RQ 3.2 Visually and structurally, do signed CUSUM events (`return_side=True`) land at genuine local swings without
 # > repeated firing during flat hovers?*
 
@@ -184,9 +196,9 @@ ax.scatter(s.index[s > 0], window.reindex(s.index[s > 0]), marker="^", color="se
 ax.scatter(s.index[s < 0], window.reindex(s.index[s < 0]), marker="v", color="crimson", zorder=3)
 
 # %% [markdown]
-# `return_side=True` simultaneously gives the break direction (`+1` upward, `-1` downward). That supplies a simple,
-# high-recall **primary model** ("bet on breakout continuation") that notebook `03_labelling` hands to a secondary
-# meta-labelling classifier.
+# - `return_side=True` simultaneously gives the break direction (`+1` upward, `-1` downward).
+# - This supplies a simple, high-recall **primary model** ("bet on breakout continuation").
+# - Notebook `03_labelling` hands that **primary model** to a secondary meta-labelling classifier.
 #
 # ### 6.4 Summary of findings
 #
@@ -200,6 +212,7 @@ ax.scatter(s.index[s < 0], window.reindex(s.index[s < 0]), marker="v", color="cr
 # * **6.3** Signed CUSUM events isolate non-redundant directional breaks ready for triple-barrier labelling (**RQ 3.2**).
 #
 # ## 7 · Future research and exercises
+#
 # 1. **CUSUM vs. Bollinger bands & absolute returns (AFML Ex 2.4, Ex 2.5).** On these dollar bars, compare event
 #    counts and rolling-std heteroskedasticity across (a) Bollinger-band breakouts ($\pm 5\%$ around rolling mean),
 #    (b) signed-return CUSUM ($h = 0.05$), and (c) absolute-return CUSUM ($h = 0.05$). Which reduces heteroskedasticity

@@ -19,27 +19,28 @@
 # **Frontier experiment for AFML chapter 5 (Fractionally differentiated features)**
 #
 # ## 1 · Introduction
-# Chapter 5 of López de Prado introduces **fractional differentiation** to balance stationarity against memory. In
-# quantitative finance, the liveliest modern debate about memory concerns volatility: empirical studies repeatedly
-# measure a **Hurst exponent** $H \approx 0.1$ for log realised volatility, concluding that volatility paths are far
-# rougher than Brownian motion ($H = \tfrac{1}{2}$).
-# [*Rough Volatility: Fact or Artefact?*](https://doi.org/10.1007/s13571-024-00322-2) (Cont & Das, 2024) challenges
-# that conclusion:
+#
+# - Chapter 5 of López de Prado introduces **fractional differentiation** to balance stationarity against memory.
+# - In quantitative finance, the liveliest modern debate about memory concerns volatility.
+# - Empirical studies repeatedly measure a **Hurst exponent** $H \approx 0.1$ for log realised volatility, concluding that volatility paths are far rougher than Brownian motion ($H = \tfrac{1}{2}$).
+# - [*Rough Volatility: Fact or Artefact?*](https://doi.org/10.1007/s13571-024-00322-2) (Cont & Das, 2024) challenges that conclusion:
 #
 # > "the origin of the roughness observed in realized volatility time series lies in the estimation error rather than
 # > the volatility process itself"
 #
-# This notebook builds a **smooth-volatility twin** matched to real cryptocurrency perpetual trades to separate true
-# path roughness from measurement noise: **Section 2** derives why estimation error flattens the structure function;
-# **Section 3** states our hypothesis, research questions, and frozen decision rule; **Section 4** calibrates the
-# matched Ornstein–Uhlenbeck twin; **Sections 5–6** present single-month and 31-symbol-month findings; **Section 7**
-# outlines follow-up diagnostics.
+# - Builds a **smooth-volatility twin** matched to real cryptocurrency perpetual trades to separate true path roughness from measurement noise.
+# - **Section 2** derives why estimation error flattens the structure function.
+# - **Section 3** states our hypothesis, research questions, and frozen decision rule.
+# - **Section 4** calibrates the matched Ornstein–Uhlenbeck twin.
+# - **Sections 5–6** present single-month and 31-symbol-month findings.
+# - **Section 7** outlines follow-up diagnostics.
 #
 # > **From [quantresearch.org](https://quantresearch.org/) & AFML (Snippets 5.1–5.4 · Audible PDF pp. 46–56).** Companion slides:
 # > [ORIE 5256 Lecture 3/10 — Data Analysis](https://ssrn.com/abstract=3257419) ·
 # > Paper: [*Beyond Econometrics: A Roadmap Towards Financial Machine Learning* (JFDS 2022)](https://ssrn.com/abstract=3365282).
 #
 # ## 2 · Background
+#
 # For a process $X_t$, the **second-order structure function** at lag $\Delta$ is
 #
 # $$m(\Delta) = \mathbb{E}\!\left[(X_{t+\Delta} - X_t)^2\right] \propto \Delta^{2H}. \tag{2.1}$$
@@ -47,12 +48,11 @@
 # Taking logarithms gives a straight line with slope $2H$: $H = \tfrac{1}{2}$ corresponds to ordinary diffusion
 # (Brownian / Ornstein–Uhlenbeck at short lags), $H > \tfrac{1}{2}$ is persistent, and $H < \tfrac{1}{2}$ is **rough**.
 #
-# Crucially, you never observe spot variance $\sigma_t^2$. You observe **realised variance** $RV_t$, the sum of $M$
-# noisy squared intraday returns inside a window. Writing the log-estimation error as $\varepsilon_t$ (approximately
-# independent across disjoint windows with $\mathbb{E}[\varepsilon_t] = 0$ and $\mathbb{V}[\varepsilon_t] = \sigma_\varepsilon^2$),
-# we begin with the measurement model in equation (2.2a), take lag-$\Delta$ increments in (2.2b), expand the squared
-# increment expectation in (2.2c), and drop vanishing cross-covariances for $\Delta \ge 1$ to obtain the observed
-# structure function in (2.2d):
+# - You never observe spot variance $\sigma_t^2$.
+# - You observe **realised variance** $RV_t$, the sum of $M$ noisy squared intraday returns inside a window.
+# - Writing the log-estimation error as $\varepsilon_t$ (approximately independent across disjoint windows with $\mathbb{E}[\varepsilon_t] = 0$ and $\mathbb{V}[\varepsilon_t] = \sigma_\varepsilon^2$).
+# - Begin with the measurement model in equation (2.2a), take lag-$\Delta$ increments in (2.2b), and expand the squared increment expectation in (2.2c).
+# - Drop vanishing cross-covariances for $\Delta \ge 1$ to obtain the observed structure function in (2.2d):
 #
 # $$\begin{aligned}
 # \log RV_t &= \log\sigma_t^2 + \varepsilon_t, \tag{2.2a} \\
@@ -62,9 +62,10 @@
 # &= m_\sigma(\Delta) + 2\,\mathbb{V}[\varepsilon]. \tag{2.2d}
 # \end{aligned}$$
 #
-# Because $2\,\mathbb{V}[\varepsilon]$ is a **positive constant that does not shrink as $\Delta \to 0$**, it lifts the
-# left end of the log–log plot, flattens the slope, and pulls the estimated $\hat H$ down towards zero even when
-# $\log\sigma_t^2$ is perfectly smooth ($H = \tfrac{1}{2}$).
+# - $2\,\mathbb{V}[\varepsilon]$ is a **positive constant that does not shrink as $\Delta \to 0$**.
+# - It lifts the left end of the log–log plot.
+# - It flattens the slope.
+# - It pulls the estimated $\hat H$ down towards zero even when $\log\sigma_t^2$ is perfectly smooth ($H = \tfrac{1}{2}$).
 #
 # > **A note on linking AFML Chapter 5 ($d$) to the Hurst exponent ($H$) and calibrating the twin.** In fractional
 # > integration (Hosking 1981, AFML §5.3–5.4), a fractional Brownian increment with Hurst exponent $H$ has memory
@@ -83,11 +84,14 @@
 # | **Twin: realised** ($\log RV_t^{\text{sim}}$) | $0.50$ (OU diffusion) | $M=30$ Gaussian returns per window | How much roughness estimation error alone creates |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypothesis
+#
 # * **H1.** Realised-variance estimation error from $M = 30$ intraday returns per 5-minute window is sufficient to make
 #   a genuinely smooth volatility diffusion ($H = \tfrac{1}{2}$) appear as rough as real cryptocurrency volatility.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** When a matched smooth Ornstein–Uhlenbeck volatility process ($H = \tfrac{1}{2}$) is measured through
 #   5-minute realised variance of 10-second returns, does it produce a rough Hurst estimate ($\hat H_{\text{realised}} < 0.4$)?
 # * **RQ 3.2** Does the smooth twin account for **all** of the roughness observed in real data, or is the real data
@@ -99,7 +103,9 @@
 # yet the real data's interval sits strictly below the twin's; and **not supported** if the smooth twin stays smooth.
 #
 # ## 4 · Method
+#
 # ### 4.1 Realised variance and matched OU twin
+#
 # We sample last trade prices on a 10-second grid (`step_s=10`), sum squared log-returns into 5-minute windows
 # (`window_s=300`, $M=30$ returns per window), and compute $\hat H$ over lags $\Delta \in \{1, 2, 3, 4, 6, 8, 12\}$.
 
@@ -121,12 +127,14 @@ print(f"{log_rv.notna().sum():,} windows, H = {H_data:.3f}")
 
 # %% [markdown]
 # ### 4.2 The smooth-volatility placebo
-# The measured $H$ above is rough, just as the rough-volatility literature reports. Now we simulate a **twin market**
-# whose true log-variance follows a smooth Ornstein–Uhlenbeck diffusion ($H = \tfrac{1}{2}$), matched to this month's
-# slow autocovariance decay ($\kappa, \text{sd}$), and measure its 5-minute realised variance from 30 Gaussian returns
-# per window.
+#
+# - The measured $H$ above is rough, just as the rough-volatility literature reports.
+# - Simulate a **twin market** whose true log-variance follows a smooth Ornstein–Uhlenbeck diffusion ($H = \tfrac{1}{2}$).
+# - Match it to this month's slow autocovariance decay ($\kappa, \text{sd}$).
+# - Measure its 5-minute realised variance from 30 Gaussian returns per window.
 #
 # ### 🧭 Predict first
+#
 # What $H$ will you measure from the smooth twin's *realised* variance?
 
 # %%
@@ -134,6 +142,7 @@ my_prediction = None  # ✏️ between 0 and 0.5
 
 # %% [markdown]
 # ## 5 · Findings on one month
+#
 # > *RQ 3.1 & RQ 3.2 on the single loaded month: comparing the structure functions of real data, the smooth twin's
 # > realised variance, and the smooth twin's true spot variance.*
 
@@ -152,14 +161,11 @@ ax.legend()
 pd.Series(twin).round(3)
 
 # %% [markdown]
-# Notice two things on the log–log plot above:
-# 1. **Slopes:** the twin's true spot volatility stays near the $H \approx \tfrac{1}{2}$ we built in (bent slightly
-#    down by mean reversion over 12 lags), whereas its *realised* volatility is sharply rough. Nobody put roughness in
-#    the twin — thirty squared returns per window did.
-# 2. **Heights:** although the twin matches the slow swings, the real data curve sits well above the twin at short
-#    lags. Real 10-second crypto returns have fat tails and jumps, inflating $\mathbb{V}[\varepsilon]$ above Gaussian
-#    sampling noise. Thus the twin proves that a low $\hat H$ is **not sufficient evidence** of rough volatility, while
-#    leaving open whether the remaining gap is genuine roughness or non-Gaussian measurement noise.
+# - **Slopes:** on the log–log plot above, the twin's true spot volatility stays near the $H \approx \tfrac{1}{2}$ we built in (bent slightly down by mean reversion over 12 lags), whereas its *realised* volatility is sharply rough.
+# - Nobody put roughness in the twin — thirty squared returns per window did.
+# - **Heights:** although the twin matches the slow swings, the real data curve sits well above the twin at short lags.
+# - Real 10-second crypto returns have fat tails and jumps, inflating $\mathbb{V}[\varepsilon]$ above Gaussian sampling noise.
+# - Thus the twin proves that a low $\hat H$ is **not sufficient evidence** of rough volatility, while leaving open whether the remaining gap is genuine roughness or non-Gaussian measurement noise.
 #
 # If estimation error drives the low slope, increasing $M$ (returns per window) in the smooth twin must lift $\hat H$:
 
@@ -176,6 +182,7 @@ pd.Series(
 # noise faster than finer sampling shrinks $\mathbb{V}[\varepsilon]$ (exercise 1).
 #
 # ### ✏️ Your turn: the Hurst exponent
+#
 # Implement `my_hurst(x, lags)` from equation (2.1): half the linear regression slope of $\log m(\Delta)$ on
 # $\log\Delta$, ignoring missing windows (`np.nanmean`).
 
@@ -188,7 +195,9 @@ check(my_hurst, roughness.hurst, log_rv)
 
 # %% [markdown]
 # ## 6 · Findings beyond one month
+#
 # ### 6.1 Interpreting the panel
+#
 # The frozen panel (`research/results/05x.csv`) runs the real-data measurement and 20-draw matched OU twin on all 31
 # symbol-months (6 symbols, 23 calendar months). Confidence intervals are 95% calendar-month cluster bootstrap CIs.
 
@@ -209,28 +218,27 @@ panel.groupby("symbol")[["H_data", "H_realised", "data_minus_twin"]].mean().roun
 
 # %% [markdown]
 # ### 6.2 Smooth volatility looks rough in 31/31 symbol-months once estimated from 30 returns
+#
 # > *RQ 3.1 When a matched smooth Ornstein–Uhlenbeck volatility process ($H = \tfrac{1}{2}$) is measured through
 # > 5-minute realised variance of 10-second returns, does it produce a rough Hurst estimate ($\hat H_{\text{realised}} < 0.4$)?*
 #
-# Yes, unconditionally. Across all **31/31** symbol-months, the twin's true spot volatility has
-# $H_{\text{spot}} = \mathbf{0.486}$ (95% CI `[0.485, 0.488]`), yet estimating it from thirty 10-second returns collapses
-# the measured Hurst exponent to $H_{\text{realised}} = \mathbf{0.113}$ (`[0.105, 0.121]`, range `0.052` to `0.157`).
-# Estimation error alone accounts for nearly 95% of the apparent drop from $H = 0.50$ down to the empirical
-# $H_{\text{data}} = \mathbf{0.093}$ (`[0.086, 0.102]`).
+# - Yes, unconditionally: across all **31/31** symbol-months, the twin's true spot volatility has $H_{\text{spot}} = \mathbf{0.486}$ (95% CI `[0.485, 0.488]`).
+# - Estimating it from thirty 10-second returns collapses the measured Hurst exponent to $H_{\text{realised}} = \mathbf{0.113}$ (`[0.105, 0.121]`, range `0.052` to `0.157`).
+# - Estimation error alone accounts for nearly 95% of the apparent drop from $H = 0.50$ down to the empirical $H_{\text{data}} = \mathbf{0.093}$ (`[0.086, 0.102]`).
 #
 # ### 6.3 Real crypto data remains slightly rougher than the Gaussian twin by 0.020 on average
+#
 # > *RQ 3.2 Does the smooth twin account for all of the roughness observed in real data, or is the real data
 # > measurably rougher still ($\hat H_{\text{data}} - \hat H_{\text{realised}} < 0$)?*
 #
 # Under our pre-committed rule, the Gaussian smooth twin falls just short of explaining 100% of the measured roughness:
 # `data_minus_twin` averages **−0.020** (95% CI `[−0.031, −0.007]`), with the entire interval below zero.
 #
-# **Nuance and disagreeing cases.** The residual gap is tiny (`0.020`) and highly heterogeneous across assets. In
-# **8/31 (25.8%)** symbol-months, the smooth Gaussian twin is already **at least as rough as the real data**
-# (`data_minus_twin >= 0`), and on `DOGEUSDT` (`+0.005`) and `1000PEPEUSDT` (`+0.005`) the mean gap is positive.
-# Conversely, `SOLUSDT` (`−0.040`), `1000SHIBUSDT` (`−0.035`), and `1000BONKUSDT` (`−0.029`) sit slightly rougher than
-# their Gaussian twins. As Section 5 noted, our twin assumes Gaussian intraday returns; heavy-tailed crypto returns
-# inflate $\mathbb{V}[\varepsilon]$ further and could easily close that remaining `0.020` gap (exercise 3).
+# - **Nuance and disagreeing cases.** Residual gap is tiny (`0.020`) and highly heterogeneous across assets.
+# - In **8/31 (25.8%)** symbol-months, the smooth Gaussian twin is already **at least as rough as the real data** (`data_minus_twin >= 0`).
+# - On `DOGEUSDT` (`+0.005`) and `1000PEPEUSDT` (`+0.005`), the mean gap is positive.
+# - Conversely, `SOLUSDT` (`−0.040`), `1000SHIBUSDT` (`−0.035`), and `1000BONKUSDT` (`−0.029`) sit slightly rougher than their Gaussian twins.
+# - As Section 5 noted, our twin assumes Gaussian intraday returns; heavy-tailed crypto returns inflate $\mathbb{V}[\varepsilon]$ further and could easily close that remaining `0.020` gap (exercise 3).
 #
 # ### 6.4 Summary of findings
 #
@@ -247,6 +255,7 @@ panel.groupby("symbol")[["H_data", "H_realised", "data_minus_twin"]].mean().roun
 #   generates almost all of the apparent roughness, while a small `-0.020` residual remains against a Gaussian twin.
 #
 # ## 7 · Future research and exercises
+#
 # 1. **Volatility signature.** Recompute $H_{\text{data}}$ on the real trades with `step_s` in `{2, 5, 10, 30, 60}` and
 #    `window_s=300` fixed. Does $H_{\text{data}}$ rise monotonically like the twin's, or turn over due to bid–ask bounce?
 # 2. **A genuinely rough twin.** Simulate fractional log-volatility with $H = 0.1$ and the same $M = 30$ return noise.

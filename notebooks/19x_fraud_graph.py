@@ -18,32 +18,27 @@
 #
 # **Frontier experiment for AFML chapter 19 (microstructural features)**
 #
-# A transfer can look ordinary row by row (amount, hour, account age) and still be one edge of a
-# circular ring or a money-mule fan. This notebook compares a row-only classifier with the same
-# classifier given graph features, holding out whole fraud schemes, on the pinned synthetic
-# `dattaraj/CapitalMarketsFraud` edge list (24,726 transfers, 2,500 accounts, 3.4% fraud).
-# The claim is `ch19-graph-fraud-relation` in `research/claims.yml`.
+# - A transfer can look ordinary row by row (amount, hour, account age) and still be one edge of a circular ring or a money-mule fan.
+# - This notebook compares a row-only classifier with the same classifier given graph features.
+# - It holds out whole fraud schemes.
+# - It uses the pinned synthetic `dattaraj/CapitalMarketsFraud` edge list (24,726 transfers, 2,500 accounts, 3.4% fraud).
+# - The claim is `ch19-graph-fraud-relation` in `research/claims.yml`.
 
 # %% [markdown]
 # ## 1 · Introduction
 #
-# Rao (2026) tested fraud detection on this dataset: a row-only XGBoost reached PR-AUC 0.16 and
-# caught 21% of unseen fraud at the alert budget, while hand-built graph features reached 0.97
-# and 91%. The review by Li et al. (2024, arXiv:2411.05815) claims graph methods significantly
-# outperform traditional fraud detection. This notebook asks whether a simple, transparent set of
-# graph features (degrees, PageRank, cycle membership, reciprocity, repeat pairs) carries that gain
-# here, with the schemes held out.
+# - Rao (2026) tested fraud detection on this dataset: a row-only XGBoost reached PR-AUC 0.16 and caught 21% of unseen fraud at the alert budget.
+# - Hand-built graph features reached 0.97 and 91%.
+# - The review by Li et al. (2024, arXiv:2411.05815) claims graph methods significantly outperform traditional fraud detection.
+# - This notebook asks whether a simple, transparent set of graph features (degrees, PageRank, cycle membership, reciprocity, repeat pairs) carries that gain here, with the schemes held out.
 
 # %% [markdown]
 # ## 2 · Background
 #
-# A transfer network is a directed graph on accounts. Circular rings are directed cycles; money
-# mules are fan-in/fan-out stars. Row features see neither. Graph features summarise the
-# neighbourhood: for each transfer, the sender's and receiver's degree, unique counterparties,
-# PageRank, strongly connected component size, whether both ends lie in one SCC, whether a reverse
-# transfer exists, how often the pair has transacted and how the amount compares with the sender's
-# average. Because the ring/mule roles and communities are ground truth, they are used only to
-# define held-out groups, never as model features.
+# - A transfer network is a directed graph on accounts; circular rings are directed cycles and money mules are fan-in/fan-out stars.
+# - Row features see neither.
+# - For each transfer, graph features summarise the neighbourhood: sender's and receiver's degree, unique counterparties, PageRank, strongly connected component size, whether both ends lie in one SCC, whether a reverse transfer exists, how often the pair has transacted, and how the amount compares with the sender's average.
+# - Because ring/mule roles and communities are ground truth, they are used only to define held-out groups, never as model features.
 
 # %% [markdown]
 # ## 3 · Hypotheses and research questions
@@ -71,9 +66,10 @@
 # %% [markdown]
 # ### 🧭 Predict first
 #
-# Before running, write your guess: will the row-only model already separate fraud, because rings
-# and mules move unusual amounts? Or will the held-out schemes be invisible to row features and
-# only the graph arms catch them? The placebo tells you whether any gain is really graph structure.
+# - Before running, write your guess.
+# - Will the row-only model already separate fraud, because rings and mules move unusual amounts?
+# - Or will the held-out schemes be invisible to row features and only the graph arms catch them?
+# - The placebo tells you whether any gain is really graph structure.
 
 # %%
 
@@ -96,20 +92,18 @@ print("groups held out:", res["groups"])
 # %% [markdown]
 # ## 5 · Findings on the dataset
 #
-# The table above is the measured result. Read the row-only arm against the row+graph arm: the
-# claim is supported only if PR-AUC rises by at least 0.10 and recall@5% by at least 20 points.
-# Read the placebo row as the control: if shuffled graph features matched the real ones, the gain
-# would be a fitting artefact rather than network information.
+# - The table above is the measured result.
+# - Compare the row-only arm against the row+graph arm: claim supported only if PR-AUC rises by at least 0.10 and recall@5% by at least 20 points.
+# - Read the placebo row as the control: if shuffled graph features matched the real ones, the gain would be a fitting artefact rather than network information.
 
 # %% [markdown]
 # ## 6 · Findings beyond one data set
 #
-# This data set is synthetic and its fraud signal is deliberately clear; real transaction graphs
-# have dense background activity and weaker separation, so the headline gain here is an upper
-# bound on what graph features will buy in production. The transferable method is the evaluation:
-# hold out whole schemes, score at a fixed alert budget, and include a shuffled-graph placebo.
-# A GNN hybrid (GraphSAGE embeddings into the tabular model) is the next comparison; hand-built
-# features win when the schemes are known, GNNs when they are not.
+# - Data set is synthetic; fraud signal is deliberately clear.
+# - Real transaction graphs have dense background activity and weaker separation, so the headline gain here is an upper bound on what graph features will buy in production.
+# - Transferable method is the evaluation: hold out whole schemes, score at a fixed alert budget, and include a shuffled-graph placebo.
+# - Next comparison: a GNN hybrid (GraphSAGE embeddings into the tabular model).
+# - Hand-built features win when the schemes are known; GNNs when they are not.
 
 # %% [markdown]
 # ## 7 · Future research and exercises

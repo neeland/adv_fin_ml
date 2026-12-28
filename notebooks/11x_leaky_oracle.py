@@ -19,6 +19,7 @@
 # **Frontier experiment for AFML chapters 11, 12 and 14 (Backtest dangers, CSCV/PBO and backtest statistics)**
 #
 # ## 1 · Introduction
+#
 # Chapters 11, 12 and 14 of López de Prado build the canonical statistical defence against **selection bias under
 # multiple testing**: try enough strategy variants and one will look remarkable by chance, so you must deflate its
 # Sharpe ratio (**DSR**) and measure its **probability of backtest overfitting (PBO)**. Yet statistical guards inspect
@@ -29,11 +30,12 @@
 # > "a deliberately leaky oracle posting a Sharpe ratio of 35 survives Deflated Sharpe and
 # > probability-of-backtest-overfitting testing completely"
 #
-# This notebook tests that blind spot on real Binance perpetual dollar bars by injecting the simplest real-world
-# pandas bug (one missing `.shift(1)`) into an otherwise honest 48-rule search: **Section 2** derives PSR, DSR, and
-# PBO step by step; **Section 3** defines our hypothesis, research questions, and frozen decision rule; **Section 4**
-# constructs the honest search and the single-bar leak; **Sections 5–6** present findings on one month and across all
-# 31 symbol-months; **Section 7** outlines code-level leakage audits and exercises.
+# - Tests blind spot on real Binance perpetual dollar bars by injecting simplest real-world pandas bug (one missing `.shift(1)`) into an otherwise honest 48-rule search.
+# - **Section 2** derives PSR, DSR, and PBO step by step.
+# - **Section 3** defines our hypothesis, research questions, and frozen decision rule.
+# - **Section 4** constructs the honest search and the single-bar leak.
+# - **Sections 5–6** present findings on one month and across all 31 symbol-months.
+# - **Section 7** outlines code-level leakage audits and exercises.
 #
 # > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 11 §11.2–11.6, Snippet 11.1; Ch. 12 §12.2–12.5 · Audible PDF pp. 94–99).** Companion slides:
 # > [ORIE 5256 Lecture 5/10 — Backtesting I](https://ssrn.com/abstract=3257497) ·
@@ -49,6 +51,7 @@
 # > [*The Deflated Sharpe Ratio* (JPM 2026)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7198158).
 #
 # ## 2 · Background
+#
 # All Sharpe ratios here are **per bar** ($\widehat{SR} = \bar r / s_r$ with `ddof=1`), matching the sample length $T$.
 # Accounting for non-normality and multiple trials proceeds in three steps:
 #
@@ -71,11 +74,10 @@
 #
 # $$\text{PBO} = \phi = \int_{-\infty}^{0} f(\lambda)\,d\lambda = P(\bar\omega_c \le 0.5). \tag{2.3}$$
 #
-#    Complementarily, **CPCV (§12.4)** partitions $T$ observations into $N$ sequential groups and tests all
-#    $\binom{N}{k}$ splits of $k$ test groups (with purging and embargo), stitching forecasts into
-#    $\varphi[N, k] = \frac{k}{N}\binom{N}{k} = \binom{N-1}{k-1}$ complete backtest paths (eliminating walk-forward's
-#    single-path overfitting and warm-up loss $\frac{T+3t_0}{4T}$, §12.2.1) and cutting path-mean Sharpe variance to
-#    $\sigma^2[\bar y] = \sigma^2(\bar\rho + \frac{1-\bar\rho}{\varphi})$ (§12.5).
+# - **CPCV (§12.4)** partitions $T$ observations into $N$ sequential groups and tests all $\binom{N}{k}$ splits of $k$ test groups (with purging and embargo).
+# - It stitches forecasts into $\varphi[N, k] = \frac{k}{N}\binom{N}{k} = \binom{N-1}{k-1}$ complete backtest paths.
+# - It eliminates walk-forward's single-path overfitting and warm-up loss $\frac{T+3t_0}{4T}$ (§12.2.1).
+# - It cuts path-mean Sharpe variance to $\sigma^2[\bar y] = \sigma^2(\bar\rho + \frac{1-\bar\rho}{\varphi})$ (§12.5).
 #
 # > **A note on AFML's Seven Sins (§11.2), Marcos's Second Law (Snippet 11.1), and what return-matrix statistics cannot see.**
 # > AFML §11.2 catalogues Luo et al.'s **Seven Sins of Quantitative Investing**: (1) survivorship bias, (2) **look-ahead
@@ -94,25 +96,31 @@
 # | **Delay / future-perturbation audit** | Strategy code on shifted/altered future | N/A | **Yes** |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypothesis
+#
 # * **H1.** Standard overfitting defences (**DSR** and **PBO**) successfully reject spurious winners from an honest
 #   48-rule search, yet fail completely to flag a single-bar look-ahead bug (`delay=0`), which only collapses under a
 #   code-level delay check.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** How often does a single-bar leaky oracle (`delay=0`) win the 49-trial search and simultaneously pass
 #   both `DSR > 0.95` and `PBO < 0.05` across symbol-months, compared with honest 48-rule searches?
 # * **RQ 3.2** What happens to the oracle's Sharpe ratio as soon as the signal is delayed by one bar (`delay=1`)?
 #
-# **Falsification rule** (frozen in `research/claims.yml` before the sweep): **H1** (`ch11-leaky-oracle-passes`) is
-# **supported** if the leaky winner achieves `DSR > 0.95` and `PBO < 0.05` in at least 90% of symbol-months, **mixed**
-# if only one of the two holds in ≥ 90%, and **not supported** otherwise.
+# - **Falsification rule** (frozen in `research/claims.yml` before the sweep): **H1** (`ch11-leaky-oracle-passes`) is **supported** if the leaky winner achieves `DSR > 0.95` and `PBO < 0.05` in at least 90% of symbol-months.
+# - **mixed** if only one of the two holds in ≥ 90%.
+# - **not supported** otherwise.
 #
 # ## 4 · Method
+#
 # ### 4.1 Honest 48-rule search
-# On 3,000 dollar bars per month, we build 48 honest rules (`delay=1`: position formed at bar $t$ earns bar $t+1$):
-# trend or reversal, 6 look-backs $k \in \{1, 2, 5, 10, 20, 50\}$, and 4 holding windows $h \in \{1, 5, 20, 50\}$,
-# scored both before and after Binance's 5 bps per-side taker fee.
+#
+# - On 3,000 dollar bars per month, build 48 honest rules:
+# - `delay=1`: position formed at bar $t$ earns bar $t+1$.
+# - Trend or reversal, 6 look-backs $k \in \{1, 2, 5, 10, 20, 50\}$, and 4 holding windows $h \in \{1, 5, 20, 50\}$.
+# - Scored both before and after Binance's 5 bps per-side taker fee.
 
 # %%
 # %matplotlib inline
@@ -139,10 +147,12 @@ ax.legend();
 # `dsr` charges for having searched 48 rules.
 #
 # ### 4.2 Injecting one off-by-one bug (`delay=0`)
+#
 # Now add a 49th trial identical to `trend 1, hold 1` after fees, except `delay=0`: in pandas, one missing `.shift(1)`
 # lets the position earn the return of the very bar that generated its signal.
 #
 # ### 🧭 Predict first
+#
 # The search now holds 49 trials (48 honest after fees + 1 leaky oracle). What **DSR** (between 0 and 1) will the
 # winning rule receive?
 
@@ -151,6 +161,7 @@ my_prediction = None  # ✏️ between 0 and 1
 
 # %% [markdown]
 # ## 5 · Findings on one month
+#
 # > *RQ 3.1 & RQ 3.2 on the single loaded month: how DSR and PBO judge the leaky winner, and what a delay audit reveals.*
 
 # %%
@@ -160,9 +171,10 @@ compare_prediction(my_prediction, verdict["dsr"])
 pd.Series(verdict)
 
 # %% [markdown]
-# Notice `luck` alongside `dsr` and `pbo`: the oracle's huge Sharpe inflates the cross-trial spread $\sigma_{SR}$,
-# raising `luck`, yet the oracle still clears it effortlessly and posts zero PBO across all 252 CSCV splits because
-# look-ahead bias works equally well in every block.
+# - Notice `luck` alongside `dsr` and `pbo`: the oracle's huge Sharpe inflates the cross-trial spread $\sigma_{SR}$, raising `luck`.
+# - Yet the oracle still clears it effortlessly.
+# - The oracle posts zero PBO across all 252 CSCV splits.
+# - Because look-ahead bias works equally well in every block.
 #
 # Now run the **code-level delay audit** (shifting the signal by $d \in \{0, 1, 2, 3\}$ bars):
 
@@ -177,6 +189,7 @@ pd.Series(
 # once taker fees are paid — after a single-bar shift is a look-ahead bug until proven otherwise.
 #
 # ### ✏️ Your turn: the Probabilistic Sharpe Ratio
+#
 # Implement `my_psr(returns, benchmark)` from equation (2.1), with per-bar `SR` using `ddof=1`, skewness $\gamma_3$,
 # and *non-excess* kurtosis $\gamma_4$ (`fisher=False`).
 
@@ -189,10 +202,12 @@ check(my_psr, stats.psr, trials["before fees"].iloc[:, 0], 0.01)
 
 # %% [markdown]
 # ## 6 · Findings beyond one month
+#
 # ### 6.1 Interpreting the panel
-# The frozen panel (`research/results/11x.csv`) repeats all three searches (`gross` before fees, `honest` after fees,
-# and `leaky` after fees + oracle) on 31 symbol-months (6 symbols, 23 calendar months), with 95% calendar-month
-# cluster bootstrap intervals.
+#
+# - Frozen panel (`research/results/11x.csv`) repeats all three searches (`gross` before fees, `honest` after fees, and `leaky` after fees + oracle)
+# - 31 symbol-months (6 symbols, 23 calendar months)
+# - 95% calendar-month cluster bootstrap intervals
 
 # %%
 panel = experiments.panel("11x")
@@ -213,31 +228,34 @@ panel[panel["honest_pbo"] < 0.05][["symbol", "month", "honest_sharpe", "honest_d
 
 # %% [markdown]
 # ### 6.2 The leaky oracle passes both DSR and PBO in 31/31 (100%) symbol-months
+#
 # > *RQ 3.1 How often does a single-bar leaky oracle (`delay=0`) win the 49-trial search and simultaneously pass both
 # > `DSR > 0.95` and `PBO < 0.05` across symbol-months, compared with honest 48-rule searches?*
 #
-# The leaky oracle wins the 49-trial search in **31/31 (100%)** symbol-months and passes **both** overfitting tests in
-# **31/31 (100%)** symbol-months — clearing the pre-committed 90% threshold with zero exceptions. Across the entire
-# panel, its minimum DSR is **0.999936** (mean `1.000`, CI `[1.000, 1.000]`) and its maximum PBO is **0.000** (mean
-# `0.000`, CI `[0.000, 0.000]`).
+# - Leaky oracle wins the 49-trial search in **31/31 (100%)** symbol-months.
+# - Passes **both** overfitting tests in **31/31 (100%)** symbol-months.
+# - Clears the pre-committed 90% threshold with zero exceptions.
+# - Across the entire panel, minimum DSR is **0.999936** (mean `1.000`, CI `[1.000, 1.000]`).
+# - Maximum PBO is **0.000** (mean `0.000`, CI `[0.000, 0.000]`).
 #
-# By contrast, DSR and PBO do their intended job on the 48 honest rules: **0/31 (0%)** honest net-of-fee winners and
-# **0/31 (0%)** gross winners pass `DSR > 0.95` (mean `honest_dsr = 0.020`, CI `[0.009, 0.034]`; mean
-# `gross_dsr = 0.406`, CI `[0.367, 0.447]`).
+# - By contrast, DSR and PBO do their intended job on the 48 honest rules.
+# - **0/31 (0%)** honest net-of-fee winners pass `DSR > 0.95`.
+# - **0/31 (0%)** gross winners pass `DSR > 0.95`.
+# - Mean `honest_dsr = 0.020`, CI `[0.009, 0.034]`.
+# - Mean `gross_dsr = 0.406`, CI `[0.367, 0.447]`.
 #
-# **Nuance and disagreeing cases.** PBO alone shows a single false pass on an honest search (**1/31 = 3%**,
-# `SOLUSDT 2026-04`, `honest_pbo = 0.0119`), yet DSR catches it immediately (`honest_dsr = 0.0000`,
-# `honest_sharpe = 0.0130`): one low-turnover rule consistently beat 47 noisier fee-burning rules across blocks
-# without clearing statistical luck. Using DSR and PBO together eliminates honest false passes (**0/31**), while
-# remaining 100% blind to look-ahead leakage (**31/31**).
+# - **Nuance and disagreeing cases.**
+# - PBO alone shows a single false pass on an honest search (**1/31 = 3%**, `SOLUSDT 2026-04`, `honest_pbo = 0.0119`).
+# - Yet DSR catches it immediately (`honest_dsr = 0.0000`, `honest_sharpe = 0.0130`): one low-turnover rule consistently beat 47 noisier fee-burning rules across blocks without clearing statistical luck.
+# - Using DSR and PBO together eliminates honest false passes (**0/31**), while remaining 100% blind to look-ahead leakage (**31/31**).
 #
 # ### 6.3 Fixing the one-bar delay turns the oracle from Sharpe +1.047 to −0.121
+#
 # > *RQ 3.2 What happens to the oracle's Sharpe ratio as soon as the signal is delayed by one bar (`delay=1`)?*
 #
-# With `delay=0`, the oracle posts a mean per-bar Sharpe of **+1.047** (95% CI `[+0.984, +1.096]`, positive in 100%
-# of months). Shifting its signal by a single bar (`delay=1`) immediately collapses its Sharpe to **−0.121**
-# (`[−0.141, −0.099]`, positive in **0%** of months). A one-line execution-delay check detects the bug in 31/31 months
-# where both DSR and PBO failed completely.
+# - With `delay=0`, the oracle posts a mean per-bar Sharpe of **+1.047** (95% CI `[+0.984, +1.096]`, positive in 100% of months).
+# - Shifting its signal by a single bar (`delay=1`) immediately collapses its Sharpe to **−0.121** (`[−0.141, −0.099]`, positive in **0%** of months).
+# - A one-line execution-delay check detects the bug in 31/31 months where both DSR and PBO failed completely.
 #
 # ### 6.4 Summary of findings
 #
@@ -253,6 +271,7 @@ panel[panel["honest_pbo"] < 0.05][["symbol", "month", "honest_sharpe", "honest_d
 # * **Overall claim verdict (`ch11-leaky-oracle-passes` in `research/claims.yml`):** **Supported**.
 #
 # ## 7 · Future research and exercises
+#
 # 1. **Diagnosing the Seven Sins & walk-backward symmetry (AFML Ex 11.1, Ex 11.2, Ex 12.1).** Why does trading at the
 #    same bar close used to compute the signal (Ex 11.2) correspond directly to `delay=0` here? Reverse the time order
 #    of `close` and rerun a walk-forward momentum rule (Ex 12.1): what does a sharp forward-vs-reversed Sharpe flip

@@ -19,22 +19,22 @@
 # **Frontier experiment for AFML chapter 14 (Backtest statistics: PSR, MinTRL, DSR, power, and Bayesian FDR)**
 #
 # ## 1 · Introduction
-# Chapter 14 of López de Prado introduced the **Probabilistic Sharpe Ratio (PSR)** and **Deflated Sharpe Ratio (DSR)**
-# to correct Sharpe ratio inference for skewness, kurtosis, and multiple testing. Eight years later, López de Prado,
-# Lipton & Zoonekynd published a comprehensive update on [quantresearch.org](https://quantresearch.org/):
-# [*Sharpe Ratio Inference: A New Standard for Decision Making and Reporting*](https://doi.org/10.3905/jpm.2026.1.837)
-# (Journal of Portfolio Management, 52(6), 2026; SSRN 5520741), diagnosing five recurring mistakes — chief among them:
+#
+# - Chapter 14 of López de Prado introduced the **Probabilistic Sharpe Ratio (PSR)** and **Deflated Sharpe Ratio (DSR)** to correct Sharpe ratio inference for skewness, kurtosis, and multiple testing.
+# - Eight years later, López de Prado, Lipton & Zoonekynd published a comprehensive update on [quantresearch.org](https://quantresearch.org/): [*Sharpe Ratio Inference: A New Standard for Decision Making and Reporting*](https://doi.org/10.3905/jpm.2026.1.837) (Journal of Portfolio Management, 52(6), 2026; SSRN 5520741).
+# - It diagnoses five recurring mistakes — chief among them:
 #
 # > "biased inference caused by wrongly assuming independent and identically distributed Normal returns"
 #
 # alongside ignoring **minimum track record length (MinTRL)**, **statistical power ($1 - \beta$)**, **effective trial
 # count ($N_{\text{eff}}$)**, and **Bayesian False Discovery Rate (oFDR)**.
 #
-# This notebook implements and tests the 2026 standard on real Binance perpetual futures trades: **Section 2** derives
-# the jointly non-Normal and AR(1) autocorrelated Sharpe variance formula, MinTRL, power, and Bayesian oFDR;
-# **Section 3** defines our hypotheses, research questions, and frozen falsification rule; **Section 4** builds a
-# zero-skill AR(1) bootstrap placebo from real crypto return tails; **Sections 5–6** report findings on one month and
-# across all 31 symbol-months; **Section 7** outlines open extensions.
+# - Notebook implements and tests the 2026 standard on real Binance perpetual futures trades.
+# - **Section 2** derives the jointly non-Normal and AR(1) autocorrelated Sharpe variance formula, MinTRL, power, and Bayesian oFDR.
+# - **Section 3** defines our hypotheses, research questions, and frozen falsification rule.
+# - **Section 4** builds a zero-skill AR(1) bootstrap placebo from real crypto return tails.
+# - **Sections 5–6** report findings on one month and across all 31 symbol-months.
+# - **Section 7** outlines open extensions.
 #
 # > **From [quantresearch.org](https://quantresearch.org/) & AFML (Ch. 14 §14.2–14.9, Snippets 14.1–14.5, Table 14.1 · Audible PDF pp. 120–130).** Companion slides:
 # > [ORIE 5256 Lecture 6/10 — Backtesting II](https://ssrn.com/abstract=3261943) ·
@@ -49,6 +49,7 @@
 # > Companion paper: [*The Deflated Sharpe Ratio: A Unified Framework* (JPM 2026)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7198158).
 #
 # ## 2 · Background
+#
 # Let $r_1, \dots, r_T$ be a stationary return stream with per-observation Sharpe ratio $\widehat{SR} = \bar r / s_r$,
 # skewness $\gamma_3$, non-excess kurtosis $\gamma_4$, and lag-1 autocorrelation $\rho \in (-1, 1)$.
 #
@@ -71,9 +72,9 @@
 #    + \frac{1 + \rho^2}{1 - \rho^2}\,\frac{\gamma_4 - 1}{4}\,\widehat{SR}^2. \tag{2.1d}
 # \end{aligned}$$
 #
-#    Setting $\rho = 0$ in (2.1d) recovers Bailey & López de Prado (2012) (`quantresearch.org/PSR.py.txt`, AFML §14.7.2);
-#    setting $\gamma_3 = 0, \gamma_4 = 3, \rho = 0$ recovers the naive i.i.d. Normal factor $1 + \tfrac{1}{2}\widehat{SR}^2$.
-# 2. **Probabilistic Sharpe Ratio (PSR) and Minimum Track Record Length (MinTRL):**
+# - Setting $\rho = 0$ in (2.1d) recovers Bailey & López de Prado (2012) (`quantresearch.org/PSR.py.txt`, AFML §14.7.2).
+# - Setting $\gamma_3 = 0, \gamma_4 = 3, \rho = 0$ recovers the naive i.i.d. Normal factor $1 + \tfrac{1}{2}\widehat{SR}^2$.
+# - **Probabilistic Sharpe Ratio (PSR) and Minimum Track Record Length (MinTRL):**
 #
 # $$\operatorname{PSR}(SR^*) = \Phi\!\left(\frac{(\widehat{SR} - SR^*)\sqrt{T - 1}}{\sqrt{v(\rho)}}\right), \qquad
 # \operatorname{MinTRL}(\alpha) = 1 + v(\rho)\!\left(\frac{Z_{1-\alpha}}{\widehat{SR} - SR^*}\right)^2. \tag{2.2}$$
@@ -127,29 +128,34 @@
 # | **DSR ($N_{\text{eff}}$) & Bayesian oFDR** (eq. 2.3–2.4) | Yes | Yes | **Yes** |
 #
 # ## 3 · Hypotheses and research questions
+#
 # ### 3.1 Hypothesis
+#
 # * **H1.** Violating the i.i.d. Normal assumption inflates 5% Sharpe-test false alarms on autocorrelated non-Normal
 #   returns, while the 2026 AR(1)+non-Normal PSR restores 5% calibration and materially shifts single-test PSR on real
 #   crypto strategy searches.
 #
 # ### 3.2 Research questions
+#
 # * **RQ 3.1** On zero-skill AR(1) ($\rho = 0.5$) resamples of real crypto dollar-bar returns, what 5% false-alarm
 #   rates do naive i.i.d. Normal PSR, AFML-2018 i.i.d. PSR, and 2026 AR(1)+non-Normal PSR produce?
 # * **RQ 3.2** On real 48-rule gross searches over Binance perpetual dollar bars, how much does the AR(1)+non-Normal
 #   adjustment move `PSR` (`|psr_naive - psr_ar1|`) and `MinTRL`, compared with multiple testing (`DSR`, $N_{\text{eff}}$)
 #   and Bayesian `oFDR`?
 #
-# **Falsification rule** (frozen in `research/claims.yml` before running the sweep): **H1**
-# (`ch14-sharpe-inference-pitfalls`) is **supported** if at $\rho = 0.5$ the naive i.i.d. Normal 5% false-alarm
-# interval lies above 10%, the AR(1) non-Normal PSR interval lies below 10%, **and** on real 48-rule gross winners
-# `|psr_naive - psr_ar1|` has a 95% cluster interval above `0.02`; **mixed** if the placebo calibration holds without
-# the `> 0.02` real-winner shift; and **not supported** if placebo calibration fails.
+# - **Falsification rule** (frozen in `research/claims.yml` before running the sweep):
+# - **H1** (`ch14-sharpe-inference-pitfalls`) is **supported** if at $\rho = 0.5$ the naive i.i.d. Normal 5% false-alarm interval lies above 10%,
+# - the AR(1) non-Normal PSR interval lies below 10%, **and** on real 48-rule gross winners `|psr_naive - psr_ar1|` has a 95% cluster interval above `0.02`;
+# - **mixed** if placebo calibration holds without the `> 0.02` real-winner shift;
+# - **not supported** if placebo calibration fails.
 #
 # ## 4 · Method
+#
 # ### 4.1 Real crypto tails + AR(1) zero-skill placebo
-# On 3,000 scale-free dollar bars per month, we demean the real log-returns (`r0 = r - r.mean()`, preserving real
-# skewness and heavy tails with true $SR = 0$), bootstrap with replacement, and pass through a stationary AR(1) filter
-# across $\rho \in \{0.0, 0.25, 0.5, 0.75\}$.
+#
+# - On 3,000 scale-free dollar bars per month, demean the real log-returns (`r0 = r - r.mean()`), preserving real skewness and heavy tails with true $SR = 0$.
+# - Bootstrap with replacement.
+# - Pass through a stationary AR(1) filter across $\rho \in \{0.0, 0.25, 0.5, 0.75\}$.
 
 # %%
 # %matplotlib inline
@@ -166,6 +172,7 @@ print(f"{len(r):,} dollar-bar returns, skew = {pd.Series(r).skew():.2f}, kurtosi
 
 # %% [markdown]
 # ### 🧭 Predict first
+#
 # Take 200 zero-skill AR(1) return streams ($\rho = 0.5$) bootstrapped from this month's real crypto return tails. In
 # what **percentage** of streams will the naive 5% i.i.d. Normal Sharpe test (`PSR > 0.95`) raise a false alarm?
 
@@ -174,6 +181,7 @@ my_prediction = None  # ✏️ e.g. 5
 
 # %% [markdown]
 # ## 5 · Findings on one month
+#
 # > *RQ 3.1 On zero-skill AR(1) streams driven by real crypto return tails, how do false alarms scale with $\rho$?*
 
 # %%
@@ -185,10 +193,10 @@ ax.set_ylabel("false-alarm rate (PSR > 0.95)")
 placebo.round(3)
 
 # %% [markdown]
-# Notice how both the naive Gaussian test and the AFML-2018 i.i.d. PSR climb sharply above the dashed 5% line as
-# $\rho$ rises, because at $SR = 0$ the higher-moment terms vanish while $(1+\rho)/(1-\rho)$ triples variance already
-# at $\rho = 0.5$ and hits $7\times$ at $\rho = 0.75$. Only the 2026 AR(1)+non-Normal PSR tracks the 5% line across
-# every $\rho$.
+# - Both the naive Gaussian test and the AFML-2018 i.i.d. PSR climb sharply above the dashed 5% line as $\rho$ rises.
+# - At $SR = 0$, the higher-moment terms vanish.
+# - $(1+\rho)/(1-\rho)$ triples variance already at $\rho = 0.5$ and hits $7\times$ at $\rho = 0.75$.
+# - Only the 2026 AR(1)+non-Normal PSR tracks the 5% line across every $\rho$.
 #
 # > *RQ 3.2 Full 2026 inference dashboard on the winning gross rule from this month's 48-rule search:*
 
@@ -219,9 +227,11 @@ pd.Series({
 
 # %% [markdown]
 # ### ✏️ Your turn: Minimum Track Record Length (`min_trl`)
-# Implement `my_min_trl(returns, benchmark, alpha)` from equation (2.2) (using the non-Normal i.i.d. variance
-# `stats.sharpe_var(returns)` and returning `np.inf` whenever `sharpe(returns) <= benchmark`). Compare against
-# `stats.min_trl` (matching `quantresearch.org/PSR.py.txt`).
+#
+# - Implement `my_min_trl(returns, benchmark, alpha)` from equation (2.2).
+# - Use the non-Normal i.i.d. variance `stats.sharpe_var(returns)`.
+# - Return `np.inf` whenever `sharpe(returns) <= benchmark`.
+# - Compare against `stats.min_trl` (matching `quantresearch.org/PSR.py.txt`).
 
 # %%
 def my_min_trl(returns, benchmark: float = 0.0, alpha: float = 0.05) -> float:
@@ -232,10 +242,13 @@ check(my_min_trl, stats.min_trl, best, 0.0, 0.05)
 
 # %% [markdown]
 # ## 6 · Findings beyond one month
+#
 # ### 6.1 Interpreting the panel
-# The frozen panel (`research/results/14x.csv`) runs both the 200-draw AR(1) bootstrap placebo ($\rho \in \{0, 0.5\}$)
-# and the 48-rule gross-search inference dashboard across all 31 symbol-months (6 Binance perpetuals, 23 calendar
-# months), reporting 95% calendar-month cluster bootstrap intervals (`afml.stats.cluster_ci`).
+#
+# - Frozen panel: `research/results/14x.csv`.
+# - Runs both the 200-draw AR(1) bootstrap placebo ($\rho \in \{0, 0.5\}$) and the 48-rule gross-search inference dashboard.
+# - Covers all 31 symbol-months (6 Binance perpetuals, 23 calendar months).
+# - Reports 95% calendar-month cluster bootstrap intervals (`afml.stats.cluster_ci`).
 
 # %%
 panel = experiments.panel("14x")
@@ -263,26 +276,27 @@ display(experiments.summarise(
 
 # %% [markdown]
 # ### 6.2 On autocorrelated crypto returns ($\rho = 0.5$), AR(1) PSR slashes false alarms from 18.3% back to 5.2%
+#
 # > *RQ 3.1 On zero-skill AR(1) ($\rho = 0.5$) resamples of real crypto dollar-bar returns, what 5% false-alarm rates
 # > do naive i.i.d. Normal PSR, AFML-2018 i.i.d. PSR, and 2026 AR(1)+non-Normal PSR produce?*
 #
-# The placebo calibration result is clean and decisive. At $\rho = 0.5$, the naive i.i.d. Normal test over-rejects at
-# **18.3%** (`95% CI [17.1%, 19.2%]`, well above 10%) and AFML-2018 i.i.d. PSR is virtually identical at **18.2%**
-# (`[17.1%, 19.2%]`). Switching to the 2026 AR(1)+non-Normal variance formula restores calibration straight back to
-# **5.2%** (`[4.5%, 5.8%]`, strictly below 10% and right on the nominal 5% rate). At $\rho = 0$, all three tests sit
-# near 5.7%–5.8%, confirming that serial correlation is the dominant driver of false-positive inflation near the null.
+# - Placebo calibration result is clean and decisive.
+# - At $\rho = 0.5$, the naive i.i.d. Normal test over-rejects at **18.3%** (`95% CI [17.1%, 19.2%]`, well above 10%).
+# - AFML-2018 i.i.d. PSR is virtually identical at **18.2%** (`[17.1%, 19.2%]`).
+# - Switching to the 2026 AR(1)+non-Normal variance formula restores calibration to **5.2%** (`[4.5%, 5.8%]`, strictly below 10% and right on the nominal 5% rate).
+# - At $\rho = 0$, all three tests sit near 5.7%–5.8%, confirming that serial correlation is the dominant driver of false-positive inflation near the null.
 #
 # ### 6.3 On liquid crypto bar searches, single-test PSR barely moves — multiple testing and Bayesian oFDR dominate
+#
 # > *RQ 3.2 On real 48-rule gross searches over Binance perpetual dollar bars, how much does the AR(1)+non-Normal
 # > adjustment move `PSR` (`|psr_naive - psr_ar1|`) and `MinTRL`, compared with multiple testing (`DSR`, $N_{\text{eff}}$)
 # > and Bayesian `oFDR`?*
 #
-# **Candid nuance and why the verdict is `mixed`.** Across our 31 real symbol-months, the third pre-committed
-# condition (`|psr_naive - psr_ar1| > 0.02`) is **not** met: `psr_abs_diff` averages just **0.0033** (`[0.0021, 0.0049]`,
-# maximum `0.0152`), and `min_trl_ar1` (`2,942` bars) sits close to `min_trl_naive` (`2,895` bars). Why? Even though
-# kurtosis is huge (`best_kurt = 26.5`), per-bar Sharpe is small (`best_sharpe = 0.0345`, so $SR^2 \approx 0.0012$)
-# and liquid Binance perpetual rules exhibit very little lag-1 return autocorrelation (`best_rho1 = 0.0155`) — unlike
-# smoothed monthly hedge-fund or illiquid private-asset returns where $\rho \in [0.2, 0.6]$ and monthly $SR \sim 0.3$.
+# - **Candid nuance and why the verdict is `mixed`.**
+# - Across our 31 real symbol-months, the third pre-committed condition (`|psr_naive - psr_ar1| > 0.02`) is **not** met: `psr_abs_diff` averages just **0.0033** (`[0.0021, 0.0049]`, maximum `0.0152`).
+# - `min_trl_ar1` (`2,942` bars) sits close to `min_trl_naive` (`2,895` bars).
+# - Why? Even though kurtosis is huge (`best_kurt = 26.5`), per-bar Sharpe is small (`best_sharpe = 0.0345`, so $SR^2 \approx 0.0012$).
+# - Liquid Binance perpetual rules exhibit very little lag-1 return autocorrelation (`best_rho1 = 0.0155`) — unlike smoothed monthly hedge-fund or illiquid private-asset returns where $\rho \in [0.2, 0.6]$ and monthly $SR \sim 0.3$.
 #
 # By contrast, the *other* two pillars of López de Prado, Lipton & Zoonekynd (2026) transform the conclusion completely:
 # * **Effective trials & DSR:** the 48 correlated rules collapse to just **$N_{\text{eff}} = 3.63$** (`[3.40, 3.82]`)
@@ -309,6 +323,7 @@ display(experiments.summarise(
 #   multiple testing and low base rates than by lag-1 return smoothing.
 #
 # ## 7 · Future research and exercises
+#
 # 1. **Full Chapter 14 backtest tear-sheet (AFML Ex 14.2, Ex 14.3, Snippets 14.3–14.4).** On the winning rule `best`,
 #    compute positive/negative HHI return concentration ($h^+, h^-$), monthly bet-time HHI ($h^{[t]}$), and 95th-percentile
 #    Drawdown and Time under Water. Does a high Sharpe hide concentrated outlier luck?
